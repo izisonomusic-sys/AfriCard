@@ -210,7 +210,7 @@ const $=id=>document.getElementById(id);let mode='login';let currentUser=null;le
    const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='Afficher les données de la carte';btn.style.marginTop='8px';
    const panel=document.createElement('div');panel.className='notice hidden';panel.style.marginTop='8px';
    let hideTimer=null;
-   btn.onclick=async()=>{btn.disabled=true;btn.textContent='Chargement sécurisé…';panel.classList.remove('hidden');panel.textContent='Récupération temporaire des données…';try{
+   const revealCardDetails=async()=>{btn.disabled=true;btn.textContent='Chargement sécurisé…';panel.classList.remove('hidden');panel.textContent='Récupération temporaire des données…';try{
     const result=await monerailsApi({action:'card_details',card_id:c.id});const d=result.details||{};
     const fullNumber=d.number||d.pan||'';const cvvValue=d.cvc||d.cvv||'';const expMonth=d.exp_month||'';const expYear=d.exp_year||'';
     if(!fullNumber&&!cvvValue&&!expMonth&&!expYear)throw new Error('Monerails n’a retourné aucune donnée de carte. Vérifiez les droits d’accès aux détails de carte.');
@@ -224,8 +224,8 @@ const $=id=>document.getElementById(id);let mode='login';let currentUser=null;le
     if(hideTimer)clearTimeout(hideTimer);
     hideTimer=setTimeout(()=>{pan.textContent='••••  ••••  ••••  '+(c.last4||'••••');expiry.innerHTML='EXPIRE<br><b>MM/AA</b>';cvv.innerHTML='CVV<br><b>•••</b>';panel.replaceChildren();panel.textContent='Données masquées. Cliquez à nouveau pour les afficher.';btn.disabled=false;btn.textContent='Afficher les données de la carte'},60000);
     btn.disabled=false;btn.textContent='Masquer les données';
-    btn.onclick=()=>{if(hideTimer)clearTimeout(hideTimer);pan.textContent='••••  ••••  ••••  '+(c.last4||'••••');expiry.innerHTML='EXPIRE<br><b>MM/AA</b>';cvv.innerHTML='CVV<br><b>•••</b>';panel.replaceChildren();panel.classList.add('hidden');btn.textContent='Afficher les données de la carte';btn.onclick=arguments.callee};
-   }catch(err){panel.textContent=err.message;btn.disabled=false;btn.textContent='Réessayer'}};
+    btn.onclick=()=>{if(hideTimer)clearTimeout(hideTimer);pan.textContent='••••  ••••  ••••  '+(c.last4||'••••');expiry.innerHTML='EXPIRE<br><b>MM/AA</b>';cvv.innerHTML='CVV<br><b>•••</b>';panel.replaceChildren();panel.classList.add('hidden');btn.textContent='Afficher les données de la carte';btn.onclick=revealCardDetails};
+   }catch(err){panel.textContent=err.message;btn.disabled=false;btn.textContent='Réessayer'}};btn.onclick=revealCardDetails;
    row.append(btn,panel);
    const fund=document.createElement('button');fund.type='button';fund.className='secondary';fund.textContent='Recharger cette carte';fund.style.margin='8px 0 0 8px';fund.onclick=()=>{navigate('recharge');const sel=$('selectedCardPage');if(sel)sel.value=c.id};row.appendChild(fund);
   }else if(c.status==='frozen'||c.status==='blocked'){
