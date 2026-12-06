@@ -975,11 +975,11 @@ function makePickerButton(side){
  btn.addEventListener('click',()=>openExchangePicker(side));
  heading.appendChild(btn);refreshPickerButton(side);
 }
-function refreshPickerButton(side){const b=document.querySelector('[data-picker-side="'+side+'"]');if(!b)return;const t=currentPickerType(side);b.querySelector('.picker-icon').textContent=t==='crypto'?'₿':'📱';b.querySelector('.picker-label').textContent=t==='crypto'?'Crypto':'Mobile Money'}
+function refreshPickerButton(side){const b=document.querySelector('[data-picker-side="'+side+'"]');if(!b)return;const t=currentPickerType(side);b.querySelector('.picker-icon').textContent=t==='crypto'?'₿':'📱';const cfg=pickerSideConfig[side];const selected=t==='crypto'?$(cfg.asset).value:$(cfg.operator).value;b.querySelector('.picker-label').textContent=selected||(t==='crypto'?'Choisir crypto':'Choisir Mobile Money')}
 function renderPicker(){
  const search=$('exchangePickerSearch').value.trim().toLowerCase(),kind=exchangePickerKind,side=exchangePickerSide;
  document.querySelectorAll('[data-picker-kind]').forEach(b=>b.classList.toggle('active',b.dataset.pickerKind===kind));
- const countryHost=$('exchangePickerCountries');countryHost.replaceChildren();
+ const countryHost=$('exchangePickerCountries');countryHost.hidden=kind==='crypto';countryHost.replaceChildren();
  const all=document.createElement('button');all.type='button';all.className='exchange-country-chip'+(exchangePickerCountry==='ALL'?' active':'');all.textContent='🌍 Tous';all.onclick=()=>{exchangePickerCountry='ALL';renderPicker()};countryHost.appendChild(all);
  westAfricaExchangeCountries.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='exchange-country-chip'+(exchangePickerCountry===c.code?' active':'');b.textContent=(exchangeFlag[c.code]||'🏳️')+' '+c.code;b.onclick=()=>{exchangePickerCountry=c.code;renderPicker()};countryHost.appendChild(b)});
  const host=$('exchangePickerItems');host.replaceChildren();
