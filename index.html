@@ -199,7 +199,7 @@ window.addEventListener('unhandledrejection',event=>{
 <label class="field af-recharge-field"><span>Première recharge de la carte</span><div class="af-recharge-input"><input id="firstCardRecharge" type="number" min="1" step="1" value="1" readonly><b>USD</b></div><small>AfriCard : création 5 $ + recharge 1 $ · minimum 1 $</small></label>
 <div class="af-payment-heading">Payer <strong>6 $</strong> avec</div>
 <div class="payment-method-choices af-payment-choices">
-<label class="payment-method-choice selected" data-payment-choice="wallet"><input type="radio" name="cardPaymentMethod" value="wallet" checked><span class="af-payment-logo">₮ ◎</span><span><b>Portefeuille</b></span><span class="af-radio-mark"></span></label>
+<label class="payment-method-choice selected" data-payment-choice="wallet"><input type="radio" name="cardPaymentMethod" value="wallet" checked><span class="af-payment-logo">▣</span><span><b>Portefeuille</b></span><span class="af-radio-mark"></span></label>
 <label class="payment-method-choice" data-payment-choice="mobile_money"><input type="radio" name="cardPaymentMethod" value="mobile_money"><span class="af-payment-logo af-mobile-logos">MTN · Moov</span><span><b>Mobile Money</b><small>Flooz, MTN, Moov, Wave…</small></span><span class="af-radio-mark"></span></label>
 </div>
 <span id="cardPriceXof" class="hidden">Calcul en cours…</span><div id="fxRateMeta" class="hidden"></div><div class="reference-note" id="cardProgramStatus" role="status" aria-live="polite">Vérification du programme de cartes…</div><div class="reference-note hidden" id="cardOrderStatus" role="status" aria-live="polite"></div>
@@ -399,7 +399,7 @@ document.querySelectorAll('input[name="cardPaymentMethod"]').forEach(r=>r.addEve
  const selected=r.value;document.querySelectorAll('.payment-method-choice').forEach(x=>x.classList.toggle('selected',x.dataset.paymentChoice===selected));
  if(r.checked&&selected==='mobile_money'){if(cardFxQuote)$('mobileCardPriceXof').textContent='· '+Number(cardFxQuote.xof_amount).toLocaleString('fr-FR')+' FCFA';navigate('cardMobileMoney');loadCardPaymentOperators($('cardPaymentCountry').value)}
 }));
-let activeCardPaymentIntent=null;let cardIdsBeforeOrder=[];$('backFromCardMobileMoney').onclick=()=>navigate('cardOrder',{replace:true});
+let activeCardPaymentIntent=null;let cardPaymentPollTimer=null,cardPaymentPollAttempts=0;let cardIdsBeforeOrder=[];$('backFromCardMobileMoney').onclick=()=>navigate('cardOrder',{replace:true});
 function setCardIssuanceMessage(message,kind='pending'){
  const box=$('cardIssuanceStatus');if(!box)return;box.textContent=message;box.className=kind==='success'?'notice success':kind==='error'?'notice error':'notice card-issuance-pending';box.classList.remove('hidden');
 }
@@ -428,6 +428,25 @@ async function finishCardPayment(result){
  $('cardMobileMoneyStatus').className='notice success';
  setCardIssuanceMessage('Paiement confirmé. Votre carte est en cours de création. La page sera actualisée automatiquement dès que l’émetteur aura terminé.','pending');
  navigate('cards');await loadCards();startCardIssuancePolling();return true;
+}
+function startCardPaymentPolling(){
+ if(!activeCardPaymentIntent||cardPaymentPollTimer)return;cardPaymentPollAttempts=0;
+ cardPaymentPollTimer=setInterval(async()=>{
+  cardPaymentPollAttempts++;
+  try{
+   const latest=await monerailsApi({action:'check_collection',payment_intent_id:activeCardPaymentIntent});
+   if(await finishCardPayment(latest)){clearInterval(cardPaymentPollTimer);cardPaymentPollTimer=null;return}
+   const state=String(latest.status||'').toLowerCase();
+   if(['failed','expired'].includes(state)){
+    $('cardMobileMoneyStatus').textContent=latest.failure_message||'Le paiement n’a pas abouti. Vous pouvez vérifier vos informations et recommencer.';
+    $('cardMobileMoneyStatus').className='notice error';clearInterval(cardPaymentPollTimer);cardPaymentPollTimer=null;return;
+   }
+   if(cardPaymentPollAttempts>=36){
+    $('cardMobileMoneyStatus').textContent='Le paiement est toujours en attente. Confirmez la demande sur votre téléphone puis appuyez sur « Vérifier le paiement ».';
+    clearInterval(cardPaymentPollTimer);cardPaymentPollTimer=null;
+   }
+  }catch(e){if(cardPaymentPollAttempts>=36){$('cardMobileMoneyStatus').textContent='Impossible de confirmer automatiquement le paiement. Appuyez sur « Vérifier le paiement » pour réessayer.';clearInterval(cardPaymentPollTimer);cardPaymentPollTimer=null}}
+ },8000);
 }
 async function showCardPaymentResult(result){
  const box=$('cardPaymentFollowup');box.classList.remove('hidden');box.className='notice';box.replaceChildren();
@@ -465,7 +484,7 @@ $('cardMobileMoneyForm').onsubmit=async e=>{
   status.textContent='Envoi de la demande de paiement à Monerails…';
   cardIdsBeforeOrder=userCards.map(card=>card.id);const result=await monerailsApi({action:'create_card_mobile_money',display_name:displayName,network:selectedCardNetwork,color_key:selectedCardColor,amount_xof:Number(cardFxQuote.xof_amount),country,operator,phone,customer_name:first+' '+last,idempotency_key:crypto.randomUUID()});
   activeCardPaymentIntent=result.payment_intent_id||null;
-  if(!await finishCardPayment(result)){status.textContent='Demande envoyée. Confirmez le paiement sur votre téléphone ou dans la fenêtre sécurisée ci-dessous.';status.className='notice success';await showCardPaymentResult(result)}
+  if(!await finishCardPayment(result)){status.textContent='Demande envoyée. Confirmez le paiement sur votre téléphone ou dans la fenêtre sécurisée ci-dessous.';status.className='notice success';await showCardPaymentResult(result);startCardPaymentPolling()}
  }catch(err){status.textContent=err.message;status.className='notice error'}finally{btn.disabled=false}
 };
 $('confirmCardOrder').onclick=async()=>{
