@@ -402,14 +402,23 @@ try {
   ({createClient}=await import('https://esm.sh/@supabase/supabase-js@2.89.0?bundle'));
  } catch (secondaryCdnError) {
   console.warn('AfriCart Supabase CDN fallback 2:',secondaryCdnError);
-  await new Promise((resolve,reject)=>{
+  const loadSupabaseUmd=(src)=>new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.src='https://unpkg.com/@supabase/supabase-js@2.89.0/dist/umd/supabase.min.js';
-   script.onload=resolve;script.onerror=()=>reject(new Error('Impossible de charger le module Supabase depuis les trois sources.'));
+   const timeout=setTimeout(()=>{script.remove();reject(new Error('Délai dépassé pour le chargement du SDK Supabase : '+src))},12000);
+   script.src=src;
+   script.async=true;
+   script.onload=()=>{clearTimeout(timeout);if(window.supabase?.createClient)resolve();else reject(new Error('Le SDK est chargé mais createClient est absent : '+src))};
+   script.onerror=()=>{clearTimeout(timeout);script.remove();reject(new Error('Échec du chargement du SDK Supabase : '+src))};
    document.head.appendChild(script);
   });
+  try {
+   await loadSupabaseUmd('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js');
+  } catch (umdPrimaryError) {
+   console.warn('AfriCart Supabase UMD fallback 1:',umdPrimaryError);
+   await loadSupabaseUmd('https://unpkg.com/@supabase/supabase-js@2.89.0/dist/umd/supabase.js');
+  }
   createClient=window.supabase?.createClient;
-  if(!createClient)throw new Error('Le SDK Supabase est indisponible. Vérifiez votre connexion.');
+  if(!createClient)throw new Error('Le SDK Supabase est indisponible après les quatre méthodes de chargement.');
  }
 }
 const supabase=createClient('https://hytgdeihbaqmgynojmrk.supabase.co','sb_publishable_ybzyLVmVx9CKTplBeBD8cw_LuBMxvXs',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -953,6 +962,6 @@ $('profileEditForm').onsubmit=async e=>{e.preventDefault();if(!currentUser)retur
 let activeAuthUserId=null;let authBootstrapReady=false;$('signOutBtn').onclick=async()=>{const {error}=await supabase.auth.signOut();if(error){$('profileGeneralStatus').textContent='Déconnexion impossible : '+error.message;$('profileGeneralStatus').className='notice error';$('profileGeneralStatus').classList.remove('hidden')}};
 async function syncAuthSession(session){if(session?.user){if(activeAuthUserId===session.user.id&&!$('appView').classList.contains('hidden')){document.documentElement.classList.remove('auth-pending');return}activeAuthUserId=session.user.id;document.documentElement.classList.remove('auth-pending');try{await openApp(session.user)}catch(error){console.error('AfriCart dashboard startup:',error);$('appView').classList.add('hidden');$('publicView').classList.add('hidden');$('authView').classList.remove('hidden');$('status').textContent="Votre session est reconnue, mais le tableau de bord n'a pas pu se charger. Actualisez la page ou réessayez."; $('status').className='notice error'}return}activeAuthUserId=null;$('appView').classList.add('hidden');$('authView').classList.add('hidden');$('publicView').classList.remove('hidden');document.documentElement.classList.remove('auth-pending')}
 supabase.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')queueMicrotask(()=>syncAuthSession(null))});
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('/sw.js?v=africart-pwa-v49-auth-repair',{updateViaCache:'none'});await reg.update();if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)w.postMessage({type:'SKIP_WAITING'})})});let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;window.location.reload()}})}catch(e){console.warn('PWA update:',e)}})}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('/sw.js?v=africart-pwa-v50-auth-sdk-fix',{updateViaCache:'none'});await reg.update();if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)w.postMessage({type:'SKIP_WAITING'})})});let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;window.location.reload()}})}catch(e){console.warn('PWA update:',e)}})}
 let bootSession=null;try{const sessionResult=await Promise.race([supabase.auth.getSession(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Session restore timeout after 12 seconds')),12000))]);if(sessionResult.error)throw sessionResult.error;bootSession=sessionResult.data?.session||null}catch(sessionError){console.error('AfriCart session restore:',sessionError);document.documentElement.classList.remove('auth-pending');$('publicView').classList.add('hidden');$('authView').classList.remove('hidden');$('status').textContent="Impossible de restaurer votre session pour le moment. Vérifiez votre connexion puis réessayez. Votre compte n'a pas été supprimé."; $('status').className='notice error'}authBootstrapReady=true;window.__afriAuthBootComplete=true;clearTimeout(window.__afriAuthBootWatchdog);if(bootSession)await syncAuthSession(bootSession);else if(!$('authView').classList.contains('hidden')){}else await syncAuthSession(null);
 </script></body></html>
