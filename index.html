@@ -8,11 +8,11 @@ function afriShowBootError(message){
   status.className='notice error';
  }
 }
-window.addEventListener('error',()=>{
- if(!window.__afriAuthBootComplete)afriShowBootError("Le service de connexion n’a pas pu démarrer. Vérifiez votre connexion puis réessayez. Votre compte et votre session ne sont pas supprimés.");
+window.addEventListener('error',event=>{
+ if(!window.__afriAuthBootComplete){const detail=event?.message?(' Détail technique : '+event.message):'';const stage=window.__afriBootStage?(' Étape : '+window.__afriBootStage+'.'):'';afriShowBootError("Le service de connexion n’a pas pu démarrer. Vérifiez votre connexion puis réessayez."+stage+detail+" Aucun compte ni paiement n’a été modifié.");}
 });
-window.addEventListener('unhandledrejection',()=>{
- if(!window.__afriAuthBootComplete)afriShowBootError("Le chargement du service sécurisé a échoué. Réessayez lorsque votre connexion sera rétablie. Votre compte et votre session ne sont pas supprimés.");
+window.addEventListener('unhandledrejection',event=>{
+ if(!window.__afriAuthBootComplete){const detail=event?.reason?.message?(' Détail technique : '+event.reason.message):'';const stage=window.__afriBootStage?(' Étape : '+window.__afriBootStage+'.'):'';afriShowBootError("Le chargement du service sécurisé a échoué. Réessayez lorsque votre connexion sera rétablie."+stage+detail+" Aucun compte ni paiement n’a été modifié.");}
 });
 </script><meta name="description" content="AfriCart, votre portefeuille et vos cartes virtuelles."><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="AfriCart"><title>AfriCart — Espace financier</title>
 <style>
@@ -393,35 +393,31 @@ document.getElementById('authForm')?.addEventListener('submit',event=>{
 });
 </script>
 <script type="module">
+window.__afriBootStage='sdk-loading';
+const loadSupabaseUmd=(src)=>new Promise((resolve,reject)=>{
+ const script=document.createElement('script');
+ const timeout=setTimeout(()=>{script.remove();reject(new Error('Timeout SDK Supabase: '+src))},10000);
+ script.src=src;script.async=true;
+ script.onload=()=>{clearTimeout(timeout);if(window.supabase?.createClient)resolve();else reject(new Error('SDK chargé sans createClient: '+src))};
+ script.onerror=()=>{clearTimeout(timeout);script.remove();reject(new Error('Échec CDN Supabase: '+src))};
+ document.head.appendChild(script);
+});
 let createClient;
-try {
- ({createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm'));
-} catch (primaryCdnError) {
- console.warn('AfriCart Supabase CDN fallback 1:',primaryCdnError);
- try {
-  ({createClient}=await import('https://esm.sh/@supabase/supabase-js@2.89.0?bundle'));
- } catch (secondaryCdnError) {
-  console.warn('AfriCart Supabase CDN fallback 2:',secondaryCdnError);
-  const loadSupabaseUmd=(src)=>new Promise((resolve,reject)=>{
-   const script=document.createElement('script');
-   const timeout=setTimeout(()=>{script.remove();reject(new Error('Délai dépassé pour le chargement du SDK Supabase : '+src))},12000);
-   script.src=src;
-   script.async=true;
-   script.onload=()=>{clearTimeout(timeout);if(window.supabase?.createClient)resolve();else reject(new Error('Le SDK est chargé mais createClient est absent : '+src))};
-   script.onerror=()=>{clearTimeout(timeout);script.remove();reject(new Error('Échec du chargement du SDK Supabase : '+src))};
-   document.head.appendChild(script);
-  });
-  try {
-   await loadSupabaseUmd('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js');
-  } catch (umdPrimaryError) {
-   console.warn('AfriCart Supabase UMD fallback 1:',umdPrimaryError);
-   await loadSupabaseUmd('https://unpkg.com/@supabase/supabase-js@2.89.0/dist/umd/supabase.js');
-  }
-  createClient=window.supabase?.createClient;
-  if(!createClient)throw new Error('Le SDK Supabase est indisponible après les quatre méthodes de chargement.');
+try{
+ await loadSupabaseUmd('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js');
+}catch(primaryError){
+ console.warn('AfriCart CDN jsDelivr indisponible:',primaryError);
+ try{
+  await loadSupabaseUmd('https://unpkg.com/@supabase/supabase-js@2.89.0/dist/umd/supabase.js');
+ }catch(secondaryError){
+  console.error('AfriCart CDN unpkg indisponible:',secondaryError);
+  throw new Error('Impossible de charger le SDK Supabase depuis jsDelivr et unpkg. '+(secondaryError.message||''));
  }
 }
+createClient=window.supabase?.createClient;
+if(typeof createClient!=='function')throw new Error('SDK Supabase chargé mais createClient indisponible.');
 const supabase=createClient('https://hytgdeihbaqmgynojmrk.supabase.co','sb_publishable_ybzyLVmVx9CKTplBeBD8cw_LuBMxvXs',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+window.__afriBootStage='supabase-ready';
 window.__afriSupabaseReady=true;
 const $=id=>document.getElementById(id);let mode='login';let currentUser=null;let userCards=[];function showAuth(m='login'){$('publicView').classList.add('hidden');$('authView').classList.remove('hidden');setMode(m);window.scrollTo({top:0,behavior:'smooth'})}$('publicLogin').onclick=$('heroLogin').onclick=()=>showAuth('login');$('publicSignup').onclick=$('heroSignup').onclick=()=>showAuth('signup');function showModal(kind){$('actionModal').classList.remove('hidden');$('depositFields').classList.toggle('hidden',kind!=='deposit');$('topupFields').classList.toggle('hidden',!['recharge','card_topup'].includes(kind));$('modalStatus').classList.add('hidden');const cfg={recharge:['Recharger une carte','Choisissez une carte et un montant. AfriCart vérifiera le solde du portefeuille avant toute demande.','Le solde peut être vérifié, mais le crédit réel attend la connexion de l’émetteur.'],deposit:['Déposer sur mon portefeuille','Renseignez les informations nécessaires pour préparer votre dépôt.','Le paiement ne sera pas envoyé tant que le prestataire Mobile Money ou bancaire n’est pas connecté.'],card_topup:['Recharger mes cartes','Choisissez la carte à alimenter depuis votre portefeuille.','Aucun débit ne sera effectué avant l’intégration et la confirmation de l’émetteur.'],card:['Créer une carte AfriCart','L’émission réelle sera disponible après intégration du partenaire et validation KYC.','Cette demande ne crée pas encore de carte réelle.']};const x=cfg[kind]||cfg.deposit;$('modalTitle').textContent=x[0];$('modalText').textContent=x[1];$('modalNotice').textContent=x[2];$('modalConfirm').textContent=kind==='deposit'?'Préparer le dépôt':(['recharge','card_topup'].includes(kind)?'Vérifier le solde':'Continuer');$('modalConfirm').onclick=()=>submitAction(kind);if(['recharge','card_topup'].includes(kind))loadCards()}async function loadCards(){const sel=$('selectedCard');sel.replaceChildren();const pageSel=$('selectedCardPage');if(pageSel)pageSel.replaceChildren();if(!currentUser){sel.add(new Option('Connectez-vous pour voir vos cartes',''));if(pageSel)pageSel.add(new Option('Connectez-vous pour voir vos cartes',''));return}const {data,error}=await supabase.from('cards').select('id,display_name,last4,currency,status,balance_usd_cents,network,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false});userCards=data||[];if(error||!userCards.length){sel.add(new Option('Aucune carte émise pour le moment',''));sel.disabled=true;if(pageSel){pageSel.add(new Option('Aucune carte émise pour le moment',''));pageSel.disabled=true}renderCards();return}sel.disabled=false;sel.add(new Option('Sélectionner une carte',''));if(pageSel){pageSel.disabled=false;pageSel.add(new Option('Sélectionner une carte',''))}userCards.forEach(c=>{const label=(c.display_name||'Carte AfriCart')+' •••• '+(c.last4||'----')+' — '+(c.status||'statut');sel.add(new Option(label,c.id));if(pageSel)pageSel.add(new Option(label,c.id))});renderCards();loadCardTransactions()}async function loadCardTransactions(){const host=$('cardTransactionsList');if(!host||!currentUser)return;const [tx,fees]=await Promise.all([supabase.from('card_provider_transactions').select('provider_transaction_id,merchant,amount_usd_cents,status,provider_created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(30),supabase.from('card_transaction_fee_accruals').select('provider_transaction_id,fee_xof,status').eq('user_id',currentUser.id)]);if(tx.error){host.textContent='Impossible de charger les paiements par carte.';host.className='empty';return}const feeMap=new Map((fees.data||[]).map(x=>[x.provider_transaction_id,x]));host.replaceChildren();if(!tx.data?.length){host.className='empty';host.textContent='Aucun paiement par carte enregistré pour le moment.';return}host.className='recent-list';tx.data.forEach(t=>{const row=document.createElement('div');row.className='recent-item';const info=document.createElement('div');info.className='recent-info';const title=document.createElement('b');title.textContent=t.merchant||'Achat par carte';const date=document.createElement('small');date.textContent=t.provider_created_at?new Date(t.provider_created_at).toLocaleString('fr-FR'):t.status;const fee=feeMap.get(t.provider_transaction_id);const sub=document.createElement('small');sub.textContent=t.transaction_type==='card.authorization_declined'?(fee?'Frais fixe de 0,50 USD pour tentative refusée · '+(fee.status==='collected'?'prélevés ('+Number(fee.fee_xof).toLocaleString('fr-FR')+' FCFA)':'en attente du prochain dépôt'):'Tentative refusée · frais fixe de 0,50 USD'):'Transaction réussie · aucun frais AfriCart de conversion';info.append(title,date,sub);const amount=document.createElement('div');amount.className='recent-amount debit';amount.textContent=(Number(t.amount_usd_cents||0)/100).toFixed(2)+' USD';row.append(info,amount);host.appendChild(row)})}function renderCards(){
  const host=$('cardsList');if(!host)return;host.replaceChildren();
@@ -851,9 +847,10 @@ const exchangeCryptoAssets=[
 ];function notice(t,type=''){const n=$('status');n.textContent=t;n.className='notice '+type}
 function setMode(m){mode=m;$('loginTab').classList.toggle('active',m==='login');$('signupTab').classList.toggle('active',m==='signup');$('nameField').classList.toggle('hidden',m!=='signup');$('phoneField').classList.toggle('hidden',m!=='signup');$('countryField').classList.toggle('hidden',m!=='signup');$('referralCodeField').classList.toggle('hidden',m!=='signup');$('confirmField').classList.toggle('hidden',m!=='signup');$('authTitle').textContent=m==='login'?'Connexion':'Créer mon compte';$('authSub').textContent=m==='login'?'Accédez à votre espace AfriCart.':'Rejoignez AfriCart en quelques instants.';$('submitBtn').textContent=m==='login'?'Se connecter':'Créer mon compte';$('password').value='';$('confirmPassword').value='';$('status').textContent='';$('status').className='notice hidden'}
 $('signupReferralCode').value=new URLSearchParams(location.search).get('ref')||'';$('loginTab').onclick=()=>setMode('login');$('signupTab').onclick=()=>setMode('signup');
+window.__afriBootStage='auth-form-binding';
 document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.toggle),show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Masquer':'Afficher'});
 $('authForm').onsubmit=async e=>{e.preventDefault();const email=$('email').value.trim(),password=$('password').value;if(!email||!password){notice('Renseignez votre e-mail et votre mot de passe.','error');return}if(mode==='signup'){if(!$('fullName').value.trim()){notice('Veuillez saisir votre nom complet.','error');return}if(!$('countryCode').value){notice('Sélectionnez votre pays de résidence.','error');return}if(password.length<8){notice('Le mot de passe doit contenir au moins 8 caractères.','error');return}if(password!==$('confirmPassword').value){notice('Les mots de passe ne correspondent pas.','error');return}}$('submitBtn').disabled=true;notice('Connexion en cours…');try{if(mode==='signup'){const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin,data:{full_name:$('fullName').value.trim(),phone:$('phone').value.trim(),country_code:$('countryCode').value,referral_code:$('signupReferralCode').value.trim().toUpperCase()}}});if(error)throw error;if(data.session)await syncAuthSession(data.session);else notice('Compte créé. Consultez votre e-mail et confirmez votre adresse pour pouvoir vous connecter.','success')}else{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;await syncAuthSession(data.session)}}catch(err){notice(err.message||'Une erreur est survenue.','error')}finally{$('submitBtn').disabled=false}};
-window.__afriAuthFormReady=true;
+window.__afriAuthFormReady=true;window.__afriBootStage='auth-form-ready';
 async function loadReferralDashboard(){
  const codeEl=$('myReferralCode'),linkEl=$('myReferralLink'),host=$('referralRows'),status=$('referralStatus');
  if(!currentUser||!codeEl)return;
