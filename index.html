@@ -266,7 +266,7 @@ window.addEventListener('unhandledrejection',event=>{
 <p class="exchange-intro">Vérifiez vos coordonnées, le montant et le portefeuille de destination avant de continuer.</p>
 <div class="section"><div id="exchangeReviewRows" class="exchange-summary"></div><div class="exchange-summary-row"><span>Frais prestataire</span><strong>Calcul après connexion API</strong></div><div class="exchange-summary-row"><span>Frais AfriCart</span><strong>Affichés avant paiement</strong></div><div class="exchange-summary-row"><span>Montant net reçu</span><strong>En attente du devis</strong></div>
 <div class="exchange-unavailable" id="exchangeProviderNotice">Le prestataire crypto n’est pas encore connecté. Votre demande est enregistrée comme brouillon, mais aucun paiement ne sera lancé et aucune crypto ne sera envoyée pour le moment.</div>
-<button type="button" class="primary full" id="exchangePayButton">Payer</button><div id="exchangePayStatus" class="notice hidden" role="status" aria-live="polite"></div></div>
+<button type="button" class="primary full" id="exchangePayButton">Vérifier la disponibilité</button><div id="exchangePayStatus" class="notice hidden" role="status" aria-live="polite"></div></div>
 </div></section><section id="kycPage" class="page reference-kyc-page">
 <div class="reference-page-head"><button type="button" class="reference-back" id="kycBackToCard" aria-label="Retour">‹</button><h1>Vérification KYC</h1></div>
 <div class="reference-kyc-steps"><div class="reference-kyc-track"></div><span class="reference-kyc-step active" data-kyc-indicator="1">1</span><span class="reference-kyc-step" data-kyc-indicator="2">2</span><span class="reference-kyc-step" data-kyc-indicator="3">3</span><span class="reference-kyc-step" data-kyc-indicator="4">4</span></div>
@@ -759,7 +759,7 @@ $('exchangeForm').onsubmit=async e=>{
 };
 $('exchangeBack').onclick=()=>navigate('exchange');
 $('exchangePayButton').onclick=()=>{
- const status=$('exchangePayStatus');status.textContent='Paiement indisponible pour le moment : le partenaire crypto et ses clés API doivent être activés. Aucun montant n’a été débité. Votre demande reste enregistrée.';status.className='notice error';status.classList.remove('hidden');
+ const status=$('exchangePayStatus');status.textContent='La demande est bien enregistrée, mais la conversion réelle n’est pas encore activée : le partenaire de liquidité crypto et le parcours de paiement Mobile Money doivent être reliés et testés. Aucun paiement n’a été lancé et aucune cryptomonnaie n’a été envoyée.';status.className='notice error';status.classList.remove('hidden');
 };
 setExchangeDirection('buy');
 
