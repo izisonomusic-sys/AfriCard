@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "AfriCard",
-  "short_name": "AfriCard",
+  "name": "AfriCart",
+  "short_name": "AfriCart",
   "description": "Votre portefeuille et vos cartes virtuelles.",
   "lang": "fr",
   "start_url": "/",
