@@ -106,6 +106,7 @@ window.addEventListener('unhandledrejection',event=>{
 
 .exchange-direction{display:none!important}.exchange-panel{border:1px solid #e3eaf5;border-radius:20px;background:linear-gradient(180deg,#fff,#fbfcff);padding:20px;box-shadow:0 12px 32px #18355a08}.exchange-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}.exchange-panel-heading h3{margin:0;font-size:17px;color:#14284d}.exchange-type-choice{display:grid;gap:5px;min-width:150px}.exchange-type-choice span{font-size:10px;font-weight:800;color:#8190a7;text-transform:uppercase;letter-spacing:.6px}.exchange-type-choice select{border:1px solid #dce5f2;border-radius:12px;padding:11px 34px 11px 12px;background:#f7faff;color:#17345f;font-weight:800;max-width:100%;outline:0}.exchange-type-choice select:focus{border-color:#6595f4;box-shadow:0 0 0 3px #145de815}.exchange-intro{line-height:1.7;color:#72819a;font-size:13px;max-width:760px}.exchange-grid{align-items:stretch;gap:16px}.exchange-panel .field{margin:12px 0}.exchange-panel .field input,.exchange-panel .field select{border-radius:12px;background:#f9fbff}.exchange-panel .exchange-hint{border-radius:12px;background:#f1f6ff;padding:12px;color:#637794;font-size:11px;line-height:1.6}#exchangeContinue{margin-top:18px;min-height:50px;border-radius:14px;font-size:14px;box-shadow:0 10px 22px #145de825}@media(max-width:800px){.exchange-panel{padding:16px;border-radius:17px}.exchange-panel-heading{align-items:flex-start;flex-direction:column}.exchange-type-choice{width:100%}.exchange-type-choice select{width:100%}.exchange-grid{grid-template-columns:1fr}}
 
+.exchange-picker-extra{display:grid;gap:5px;margin-top:10px}.exchange-picker-extra[hidden]{display:none!important}.exchange-picker-extra span{font-size:10px;font-weight:800;color:#829095;text-transform:uppercase;letter-spacing:.5px}.exchange-picker-extra input{width:100%;border:1px solid #e0e6e8;border-radius:12px;background:#fff;padding:11px 12px;font:inherit;font-size:13px;color:#1d3439}
 /* AfriCart exchange compact selector experience */
 .exchange-shell{max-width:760px;margin:0 auto}
 .exchange-shell>.welcome{margin-bottom:10px}
@@ -1003,27 +1004,45 @@ function selectExchangeProvider(x){
  if(exchangePickerSide==='give')$('exchangePhone').value=$('exchangePhone').value||'';
  else $('exchangeReceivePhone').value=$('exchangeReceivePhone').value||'';
  updateExchangeCurrencyNote(cfg.country,exchangePickerSide==='give'?'exchangeCurrencyNote':'exchangeReceiveCurrencyNote');
- pickerModal.classList.add('hidden');refreshPickerButton(exchangePickerSide);
+ pickerModal.classList.add('hidden');refreshPickerButton(exchangePickerSide);syncPickerExtraFields();
 }
 function selectExchangeCrypto(x){
  const cfg=pickerSideConfig[exchangePickerSide];$(cfg.asset).value=x.code;updateExchangeNetworks(cfg.asset,cfg.network);
  const give=$('exchangeGiveType'),receive=$('exchangeReceiveType');
  if(exchangePickerSide==='give')give.value='crypto';else receive.value='crypto';
- pickerModal.classList.add('hidden');syncExchangeTypes(exchangePickerSide);refreshPickerButton('give');refreshPickerButton('receive');
+ pickerModal.classList.add('hidden');syncExchangeTypes(exchangePickerSide);refreshPickerButton('give');refreshPickerButton('receive');syncPickerExtraFields();
 }
 function setPickerKind(kind){
  const side=exchangePickerSide,other=side==='give'?'receive':'give';
  if(side==='give')$('exchangeGiveType').value=kind;else $('exchangeReceiveType').value=kind;
  const otherKind=kind==='crypto'?'mobile_money':'crypto';
  if(other==='give')$('exchangeGiveType').value=otherKind;else $('exchangeReceiveType').value=otherKind;
- syncExchangeTypes(side);exchangePickerKind=kind;renderPicker();refreshPickerButton('give');refreshPickerButton('receive');
+ syncExchangeTypes(side);exchangePickerKind=kind;renderPicker();refreshPickerButton('give');refreshPickerButton('receive');syncPickerExtraFields();
 }
 document.querySelectorAll('[data-picker-kind]').forEach(b=>b.addEventListener('click',()=>setPickerKind(b.dataset.pickerKind)));
 $('exchangePickerSearch').addEventListener('input',renderPicker);
 pickerModal.querySelector('.exchange-picker-close').onclick=()=>pickerModal.classList.add('hidden');
 pickerModal.addEventListener('click',e=>{if(e.target===pickerModal)pickerModal.classList.add('hidden')});
+
+function syncPickerExtraFields(){
+ ['give','receive'].forEach(side=>{
+  const panel=(side==='give'?$('exchangeGiveFiat'):$('exchangeReceiveFiat')).parentElement;
+  let wrap=panel.querySelector('[data-picker-extra="'+side+'"]');
+  if(!wrap){wrap=document.createElement('label');wrap.className='exchange-picker-extra';wrap.dataset.pickerExtra=side;wrap.innerHTML='<span></span><input autocomplete="off">';const heading=panel.querySelector('.exchange-panel-heading');heading.after(wrap)}
+  const type=currentPickerType(side),cfg=pickerSideConfig[side];
+  const needs=type==='mobile_money'||(type==='crypto'&&side==='receive');
+  wrap.hidden=!needs;
+  if(!needs)return;
+  const isPhone=type==='mobile_money';
+  const source=$(isPhone?cfg.phone:'exchangeReceiveAddress');
+  wrap.querySelector('span').textContent=isPhone?'Numéro Mobile Money':'Adresse du portefeuille de réception';
+  const input=wrap.querySelector('input');input.type=isPhone?'tel':'text';input.placeholder=isPhone?'+228 90 00 00 00':'Collez votre adresse crypto';
+  input.value=source.value||'';
+  input.oninput=()=>{source.value=input.value};
+ });
+}
 function installExchangePicker(){
- makePickerButton('give');makePickerButton('receive');
+ makePickerButton('give');makePickerButton('receive');syncPickerExtraFields();
  const givePanel=$('exchangeGiveFiat').parentElement,receivePanel=$('exchangeReceiveFiat').parentElement;
  const giveHead=givePanel.querySelector('.exchange-panel-heading'),receiveHead=receivePanel.querySelector('.exchange-panel-heading');
  const amountGive=givePanel.querySelector('#exchangeFiatAmount')?.closest('.field');
