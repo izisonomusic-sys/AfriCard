@@ -1295,7 +1295,7 @@ let bootSession=null;try{const sessionResult=await Promise.race([supabase.auth.g
         b.querySelector('.picker-icon').textContent=s?(s.type==='crypto'?'◈':'●'):'◎';
       });
       const mode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode||'buy';
-      const amountLabel=shell.querySelector('#exchangeGiveFiat .field span');if(amountLabel)amountLabel.textContent='Montant à payer (XOF)';
+      const amountLabel=shell.querySelector('#exchangeGiveFiat .field span');const fiatCountry=mode==='buy'?(selections.give?.country||'TG'):(selections.receive?.country||'TG');const fiatCurrency=(countries.find(x=>x.code===fiatCountry)||{}).currency||'XOF';if(amountLabel)amountLabel.textContent='Montant à payer ('+fiatCurrency+')';
       const cryptoLabel=byId('exchangeCryptoAmount')?.closest('.field')?.querySelector('span');if(cryptoLabel)cryptoLabel.textContent='Montant crypto à vendre';
       const status=byId('exchangeContinue');if(status)status.textContent=mode==='buy'?"Confirmer l'achat":"Confirmer la vente";
     }
@@ -1340,7 +1340,7 @@ let bootSession=null;try{const sessionResult=await Promise.race([supabase.auth.g
             if(balanceError)throw balanceError;
             const balance=Number(data?.balance||0);
             const requested=Number(byId('exchangeFiatAmount')?.value||0);
-            const shortfall=balance<requested;status.textContent='Solde disponible : '+balance.toLocaleString('fr-FR')+' FCFA. '+(shortfall?'Votre solde est inférieur au montant demandé ('+requested.toLocaleString('fr-FR')+' FCFA). ':'')+'Aucun débit n’a été effectué : la cotation et le partenaire de conversion doivent être connectés avant de sécuriser le paiement et l’envoi de crypto.';
+            const countryCode=byId('exchangeCountry')?.value||'TG';const currency=(countries.find(x=>x.code===countryCode)||{}).currency||'XOF';const shortfall=currency==='XOF'&&balance<requested;status.textContent='Solde disponible : '+balance.toLocaleString('fr-FR')+' FCFA. '+(currency!=='XOF'?'Le montant demandé est en '+currency+' ; une cotation XOF sera nécessaire pour comparer les montants. ':shortfall?'Votre solde est inférieur au montant demandé ('+requested.toLocaleString('fr-FR')+' FCFA). ':'')+'Aucun débit n’a été effectué : la cotation et le partenaire de conversion doivent être connectés avant de sécuriser le paiement et l’envoi de crypto.';
           }else{
             status.textContent='Mode Mobile Money enregistré. Le prestataire de paiement et le partenaire de liquidité crypto ne sont pas encore reliés : aucun paiement n’a été lancé.';
           }
