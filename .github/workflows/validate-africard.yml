@@ -1,0 +1,35 @@
+name: Validate AfriCart static app
+on:
+  push:
+    branches:
+      - fix/africard-exchange-dashboard-2026-12-07
+  pull_request:
+    branches:
+      - main
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check inline JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s+type=[\"']module[\"'])?[^>]*>(.*?)</script>", html, re.I | re.S)
+          if not scripts:
+              raise SystemExit("No inline scripts found")
+          for index, script in enumerate(scripts):
+              Path(f"/tmp/inline-{index}.js").write_text(script, encoding="utf-8")
+          print(f"Extracted {len(scripts)} inline scripts")
+          PY
+          for file in /tmp/inline-*.js; do
+            if grep -q "await " "$file" && grep -q "window.__afriBootStage='waiting-for-shared-supabase-client'" "$file"; then
+              node --input-type=module --check < "$file"
+            else
+              node --check "$file"
+            fi
+          done
+      - name: Verify exchange migration is included
+        run: test -s supabase/migrations/20261207101500_add_exchange_payment_method.sql
