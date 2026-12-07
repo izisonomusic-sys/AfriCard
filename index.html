@@ -890,7 +890,7 @@ function updateExchangeNetworks(assetId,networkId){
  exchangeNetworks(asset).forEach(n=>select.add(new Option(n[1],n[0])));
 }
 function setExchangeDirection(mode){
- exchangeDirection=mode;
+ exchangeDirection=mode;window.__afriExchangeDirection=mode;
  const giveType=$('exchangeGiveType'),receiveType=$('exchangeReceiveType');
  if(giveType&&receiveType){giveType.value=mode==='buy'?'mobile_money':'crypto';receiveType.value=mode==='buy'?'crypto':'mobile_money'}
  document.querySelectorAll('[data-exchange-mode]').forEach(b=>b.classList.toggle('active',b.dataset.exchangeMode===mode));
@@ -960,7 +960,7 @@ $('exchangeForm').onsubmit=async e=>{
   exchangeRow('Pays',countryData.name);
   exchangeRow('Adresse de réception',buy?address:'Versement Mobile Money');
   $('exchangePayStatus').classList.add('hidden');
-  $('exchangeProviderNotice').textContent='Le prestataire crypto n’est pas encore connecté. Votre demande est enregistrée comme brouillon, mais aucun paiement ne sera lancé et aucune crypto ne sera envoyée pour le moment.';
+  $('exchangeProviderNotice').textContent=buy?'Votre demande d’achat est enregistrée. Choisissez Mobile Money ou votre portefeuille. Aucun débit ni envoi crypto ne sera effectué avant la connexion du partenaire de conversion.':'Votre demande de vente est enregistrée. Le transfert crypto et le versement Mobile Money seront activés après connexion du partenaire de liquidité. Aucun actif ne sera transféré pour le moment.';
   navigate('exchangeReview');
  }catch(err){$('exchangeStatus').textContent='Impossible d’enregistrer votre demande : '+(err.message||'réessayez.');$('exchangeStatus').className='notice error'}
  finally{btn.disabled=false;btn.textContent='Continuer'}
@@ -1222,9 +1222,7 @@ let bootSession=null;try{const sessionResult=await Promise.race([supabase.auth.g
       refreshPickerButtons();
     }
     function updateUnderlying(side,type,asset,network,country,operator){
-      const mode=modeFor(side,type);if((side==='give'&&mode!==window.__afriExchangeMode)||(side==='receive'&&mode!==window.__afriExchangeMode)){}
-      const tab=document.querySelector('[data-exchange-mode="'+mode+'"]');if(tab)tab.click();
-      const fiatSide=mode==='buy'?'give':'receive',cryptoSide=mode==='buy'?'receive':'give';
+      const mode=modeFor(side,type);const tab=document.querySelector('[data-exchange-mode="'+mode+'"]');if(tab)tab.click();
       if(type==='mobile_money'){
         const countryId=side==='give'?'exchangeCountry':'exchangeReceiveCountry';
         const operatorId=side==='give'?'exchangeOperator':'exchangeReceiveOperator';
@@ -1235,7 +1233,7 @@ let bootSession=null;try{const sessionResult=await Promise.race([supabase.auth.g
       }else{
         const assetId=side==='give'?'exchangeSellAsset':'exchangeBuyAsset';
         const networkId=side==='give'?'exchangeSellNetwork':'exchangeBuyNetwork';
-        const s=byId(assetId);if(s){const option=[...s.options].find(o=>o.value===asset||o.textContent.toUpperCase().includes(asset));if(option)s.value=option.value;else if(asset==='BTC_BEP20'){s.value='BTC'}else if(asset==='ETH_BEP20'){s.value='ETH'}else if(asset==='DOGE'||asset==='DOGE_BEP20'||asset==='BCH'||asset==='TON'||asset==='LTC'){s.value='USDT'}s.dispatchEvent(new Event('change',{bubbles:true}))}
+        const s=byId(assetId);if(s){const option=[...s.options].find(o=>o.value===asset||o.textContent.toUpperCase().includes(asset));if(option)s.value=option.value;else{s.add(new Option(asset,asset));s.value=asset}s.dispatchEvent(new Event('change',{bubbles:true}))}
         const n=byId(networkId);if(n){if(![...n.options].some(o=>o.value===network))n.add(new Option(network,network));n.value=network}
       }
       const countryMeta=countries.find(x=>x.code===country);
@@ -1315,7 +1313,7 @@ let bootSession=null;try{const sessionResult=await Promise.race([supabase.auth.g
       const tab=document.querySelector('[data-exchange-mode="'+(active==='buy'?'sell':'buy')+'"]');if(tab)tab.click();
       selections.give=null;selections.receive=null;shell.classList.remove('exchange-configured');refreshPickerButtons();
     };
-    document.querySelectorAll('[data-exchange-mode]').forEach(b=>b.addEventListener('click',()=>{setTimeout(()=>{selections.give=null;selections.receive=null;shell.classList.remove('exchange-configured');refreshPickerButtons()},0)}));
+    document.querySelectorAll('[data-exchange-mode]').forEach(b=>b.addEventListener('click',e=>{if(e.isTrusted){selections.give=null;selections.receive=null;shell.classList.remove('exchange-configured');refreshPickerButtons()}}));
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)closePicker()});
     refreshPickerButtons();
     const review=byId('exchangeReviewPage');
@@ -1325,6 +1323,7 @@ let bootSession=null;try{const sessionResult=await Promise.race([supabase.auth.g
         '<button type="button" data-exchange-payment="wallet">Payer avec le portefeuille<span>Vérifier le solde disponible sur votre portefeuille AfriCart.</span></button>';
       byId('exchangeProviderNotice').insertAdjacentElement('afterend',methods);
       byId('exchangePayButton').hidden=true;
+      if(window.__afriExchangeDirection==='sell')methods.hidden=true;
       methods.querySelectorAll('[data-exchange-payment]').forEach(b=>b.onclick=async()=>{
         const status=byId('exchangePayStatus');status.classList.remove('hidden');status.className='notice';status.textContent='Enregistrement de votre mode de paiement…';
         const user=window.__afriCurrentUser,orderId=window.__afriExchangeDraftId,client=window.__afriSupabaseClient;
@@ -1339,7 +1338,7 @@ let bootSession=null;try{const sessionResult=await Promise.race([supabase.auth.g
             if(balanceError)throw balanceError;
             const balance=Number(data?.balance||0);
             const requested=Number(byId('exchangeFiatAmount')?.value||0);
-            status.textContent='Solde vérifié : '+balance.toLocaleString('fr-FR')+' FCFA. Aucun débit n’a été effectué : la cotation et le prestataire de conversion doivent être connectés avant de sécuriser le paiement et l’envoi de crypto.';
+            const shortfall=balance<requested;status.textContent='Solde disponible : '+balance.toLocaleString('fr-FR')+' FCFA. '+(shortfall?'Votre solde est inférieur au montant demandé ('+requested.toLocaleString('fr-FR')+' FCFA). ':'')+'Aucun débit n’a été effectué : la cotation et le partenaire de conversion doivent être connectés avant de sécuriser le paiement et l’envoi de crypto.';
           }else{
             status.textContent='Mode Mobile Money enregistré. Le prestataire de paiement et le partenaire de liquidité crypto ne sont pas encore reliés : aucun paiement n’a été lancé.';
           }
