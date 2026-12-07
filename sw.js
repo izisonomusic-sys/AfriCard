@@ -1,4 +1,4 @@
-const CACHE_NAME = 'africart-shell-v57';
+const CACHE_NAME = 'africart-shell-v58';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 self.addEventListener('message', event => { if (event.data?.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('install', event => {
