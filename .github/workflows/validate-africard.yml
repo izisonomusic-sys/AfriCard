@@ -37,4 +37,4 @@ jobs:
             fi
           done
       - name: Verify exchange migration is included
-        run: test -s supabase/migrations/20261207101500_add_exchange_payment_method.sql
+        run: test -s supabase/migrations/20261207102320_add_exchange_payment_method.sql
