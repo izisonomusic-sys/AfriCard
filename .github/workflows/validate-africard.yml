@@ -2,6 +2,7 @@ name: Validate AfriCart static app
 on:
   push:
     branches:
+      - main
       - fix/africard-exchange-dashboard-2026-12-07
   pull_request:
     branches:
