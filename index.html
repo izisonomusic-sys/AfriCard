@@ -1132,7 +1132,7 @@ html,body{background:#fff!important;color:#172b4d}
 <form id="exchangeForm" novalidate><div class="exchange-grid">
 <div class="exchange-panel"><div class="exchange-panel-heading"><h3>VOUS PAYEZ</h3><label class="exchange-type-choice"><span>Mode de paiement</span><select id="exchangeGiveType" aria-label="Type de moyen donné"><option value="mobile_money">Mobile Money</option><option value="crypto">Cryptomonnaie</option></select></label></div>
 <div id="exchangeGiveFiat">
-<label class="field"><span>Montant à payer</span><input id="exchangeFiatAmount" type="number" min="1000" max="1500000" step="1" placeholder="De 1 000 à 1 500 000 XOF" data-required="true"></label>
+<label class="field"><span>Montant à payer</span><input id="exchangeFiatAmount" type="number" min="1000" step="1" placeholder="De 1 000 à 1 500 000 XOF" data-required="true"></label>
 <label class="field"><span>Pays</span><select id="exchangeCountry" data-required="true"></select></label><div class="exchange-currency-note" id="exchangeCurrencyNote">Devise locale</div><div class="exchange-hint">Pour le Togo : achat entre 1 000 et 1 500 000 XOF par transaction. Les autres pays suivent les limites du canal Yellow Card disponible.</div>
 <label class="field"><span>Opérateur Mobile Money</span><input id="exchangeOperator" type="text" maxlength="60" placeholder="Ex. Flooz, TMoney, Wave, MTN MoMo" data-required="true"></label>
 <label class="field"><span>Numéro Mobile Money</span><input id="exchangePhone" type="tel" maxlength="24" placeholder="Numéro au format international" data-required="true"></label>
