@@ -61,12 +61,6 @@ async function saspay(path: string, method = "GET", body?: unknown, idempotencyK
   }
   return parsed?.data ?? parsed;
 }
-function decimalXof(value: unknown): bigint {
-  const s = String(value ?? "").trim();
-  if (!/^\d+(?:\.\d{1,2})?$/.test(s)) throw new Error("SASPAY_AMOUNT_INVALID");
-  const [whole, fraction = ""] = s.split(".");
-  return BigInt(whole) + (BigInt((fraction + "00").slice(0, 2)) > 0n ? 0n : 0n);
-}
 function xofUnits(value: unknown): number {
   const s = String(value ?? "").trim();
   if (!/^\d+(?:\.0{1,2})?$/.test(s)) throw new Error("SASPAY_AMOUNT_INVALID");
@@ -84,7 +78,7 @@ async function verifyAndCredit(paymentId: string) {
     .select("*").eq("provider", "saspay").eq("provider_token", paymentId).maybeSingle();
   if (error) throw error;
   if (!intent) return { status: "not_found" };
-  if (intent.status === "succeeded") return { status: "SUCCESS", duplicate: true, payment_intent_id: intent.id };
+  if (intent.status === "succeeded") return { status: "succeeded", duplicate: true, payment_intent_id: intent.id };
 
   const result = await saspay("/payments/" + encodeURIComponent(paymentId) + "/verify/");
   const status = String(result.status || "").toUpperCase();
@@ -95,10 +89,10 @@ async function verifyAndCredit(paymentId: string) {
       metadata: { ...(intent.metadata || {}), last_verified_status: status || "UNKNOWN" },
       updated_at: new Date().toISOString(),
     }).eq("id", intent.id).neq("status", "succeeded");
-    return { payment_intent_id: intent.id, status: status || "PENDING" };
+    return { payment_intent_id: intent.id, status: status === "FAILED" ? "failed" : "pending" };
   }
 
-  const charged = xofUnits(result.charged ?? result.amount ?? intent.amount);
+  const charged = xofUnits(result.charged ?? intent.amount);
   const net = xofUnits(result.net_amount);
   const fee = charged - net;
   if (net <= 0 || fee < 0) throw new Error("SASPAY_VERIFIED_AMOUNTS_INVALID");
@@ -118,7 +112,7 @@ async function verifyAndCredit(paymentId: string) {
   if (credited.error) throw credited.error;
   return {
     payment_intent_id: intent.id,
-    status: "SUCCESS",
+    status: "succeeded",
     charged_xof: charged,
     provider_fee_xof: fee,
     net_xof: net,
@@ -222,12 +216,12 @@ async function run(req: Request) {
       }
       intent = created.data;
     }
-    if (intent.status === "succeeded") return json({ payment_intent_id: intent.id, status: "SUCCESS", reused: true });
+    if (intent.status === "succeeded") return json({ payment_intent_id: intent.id, status: "succeeded", reused: true });
     if (intent.provider_token) {
       return json({
         payment_intent_id: intent.id,
         provider_payment_id: intent.provider_token,
-        status: intent.status === "failed" ? "FAILED" : "PENDING",
+        status: intent.status === "failed" ? "failed" : "pending",
         checkout_url: intent.metadata?.checkout_url || null,
         reused: true,
       }, 202);
@@ -260,13 +254,14 @@ async function run(req: Request) {
       }).eq("id", intent.id).neq("status", "succeeded");
       if (status === "SUCCESS") {
         const verified = await verifyAndCredit(String(result.id));
-        return json({ payment_intent_id: intent.id, ...verified, checkout_url: result.checkout_url || null });
+        return json({ payment_intent_id: intent.id, ...verified, checkout_url: result.checkout_url || null, checkout_required: Boolean(result.checkout_url) });
       }
       return json({
         payment_intent_id: intent.id,
         provider_payment_id: String(result.id),
-        status: status || "PENDING",
+        status: status === "FAILED" ? "failed" : "pending",
         checkout_url: result.checkout_url || null,
+        checkout_required: Boolean(result.checkout_url),
         charged: result.charged ?? null,
         net_amount: result.net_amount ?? null,
       }, 202);
@@ -286,7 +281,7 @@ async function run(req: Request) {
       .eq("id", intentId).eq("user_id", user.id).eq("provider", "saspay").maybeSingle();
     if (error) throw error;
     if (!intent) return json({ error: "Paiement SasPay introuvable." }, 404);
-    if (intent.status === "succeeded") return json({ payment_intent_id: intent.id, status: "SUCCESS", duplicate: true });
+    if (intent.status === "succeeded") return json({ payment_intent_id: intent.id, status: "succeeded", duplicate: true });
     if (!intent.provider_token) return json({ payment_intent_id: intent.id, status: "PENDING", message: "Référence fournisseur en attente." }, 202);
     return json(await verifyAndCredit(intent.provider_token));
   }
