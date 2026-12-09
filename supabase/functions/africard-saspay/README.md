@@ -34,7 +34,7 @@ Only a verified `SUCCESS` status can credit the wallet. Pending, failed, duplica
 
 ## Database
 
-Apply `credit_wallet_deposit.sql` in the project database. The function is restricted to `service_role`; it inserts a unique ledger reference and updates the payment intent atomically.
+The SQL routine from `credit_wallet_deposit.sql` has already been installed in the connected AfriCart database. Its execution is restricted to `service_role`; it inserts a unique ledger reference and updates the payment intent atomically. Keep the SQL source file with the function so it can be added to the repository's formal migration history when the project is next synchronized with the Supabase CLI.
 
 ## Not yet enabled in the UI
 
