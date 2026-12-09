@@ -5,7 +5,7 @@ const API = "https://api.saspay.me/api/v1";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, idempotency-key, x-webhook-signature, x-webhook-timestamp, x-webhook-event",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -290,9 +290,19 @@ async function run(req: Request) {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const isWebhook = new URL(req.url).searchParams.get("webhook") === "1";
+  if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: cors });
+  // SasPay may probe the configured webhook URL with GET/HEAD before accepting it.
+  // This lightweight probe confirms availability but never processes or trusts payment data.
+  if (isWebhook && (req.method === "GET" || req.method === "HEAD")) {
+    return new Response(req.method === "HEAD" ? null : JSON.stringify({
+      service: "AfriCart SasPay webhook",
+      endpoint: "available",
+      accepts: ["POST"],
+    }), { status: 200, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  }
   if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
-  if (new URL(req.url).searchParams.get("webhook") === "1") return await webhook(req);
+  if (isWebhook) return await webhook(req);
   try {
     return await run(req);
   } catch (error: any) {
