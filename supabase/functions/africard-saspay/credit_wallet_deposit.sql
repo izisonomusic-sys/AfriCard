@@ -34,7 +34,7 @@ begin
     return jsonb_build_object('duplicate', true, 'balance_xof', v_balance);
   end if;
 
-  if p_charged_xof <= 0 or p_provider_fee_xof < 0 or p_net_xof <= 0 or p_charged_xof - p_provider_fee_xof <> p_net_xof then
+  if p_charged_xof <= 0 or p_charged_xof <> v_intent.amount or p_provider_fee_xof < 0 or p_net_xof <= 0 or p_charged_xof - p_provider_fee_xof <> p_net_xof then
     raise exception 'invalid_saspay_amounts';
   end if;
 
