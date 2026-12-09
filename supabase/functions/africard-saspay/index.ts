@@ -92,10 +92,15 @@ async function verifyAndCredit(paymentId: string) {
     return { payment_intent_id: intent.id, status: status === "FAILED" ? "failed" : "pending" };
   }
 
+  const currency = String(result.currency || intent.currency || "XOF").toUpperCase();
+  if (currency !== "XOF") throw new Error("SASPAY_VERIFIED_CURRENCY_INVALID");
   const charged = xofUnits(result.charged ?? intent.amount);
+  const expectedCharge = xofUnits(intent.amount);
   const net = xofUnits(result.net_amount);
   const fee = charged - net;
-  if (net <= 0 || fee < 0) throw new Error("SASPAY_VERIFIED_AMOUNTS_INVALID");
+  if (charged !== expectedCharge || net <= 0 || fee < 0) {
+    throw new Error("SASPAY_VERIFIED_AMOUNTS_INVALID");
+  }
 
   const credited = await db.rpc("saspay_credit_wallet_deposit", {
     p_payment_intent_id: intent.id,
@@ -120,14 +125,53 @@ async function verifyAndCredit(paymentId: string) {
   };
 }
 async function webhook(req: Request) {
+  // Read and identify the event before requiring a signing secret: SasPay sends
+  // a non-financial webhook.test probe while the merchant is registering the URL.
+  const raw = new Uint8Array(await req.arrayBuffer());
+  let event: any;
+  try { event = JSON.parse(new TextDecoder().decode(raw)); }
+  catch { return json({ error: "JSON webhook invalide." }, 400); }
+  const eventName = String(
+    req.headers.get("X-Webhook-Event") ||
+    event.event ||
+    event.type ||
+    event.event_type ||
+    event.name ||
+    event.data?.event ||
+    ""
+  ).toLowerCase();
+  const paymentIdHint = String(
+    event.data?.id ||
+    event.payment_id ||
+    event.data?.payment_id ||
+    ""
+  );
+
+  // Provider registration probes are acknowledged without financial effects.
+  if (eventName === "webhook.test" || eventName === "test" || eventName === "ping" || eventName === "webhook.ping") {
+    return json({ received: true, probe: true });
+  }
+
   const secret = env("SASPAY_WEBHOOK_SECRET");
-  if (!secret) return json({ error: "Webhook SasPay non configuré." }, 503);
+  if (!secret) {
+    // Never accept payment/payout notifications without their HMAC secret.
+    // A non-financial registration probe may be acknowledged so webhook
+    // creation can finish; no wallet operation is possible in this branch.
+    if (/transaction|payment|payout|transfer/.test(eventName) || paymentIdHint) {
+      return json({ error: "Webhook SasPay non configuré." }, 503);
+    }
+    console.log("SasPay registration probe acknowledged; signing secret not configured.", {
+      eventName: eventName || "not_provided",
+      bodyLength: raw.length,
+      bodyKeys: Object.keys(event || {}),
+    });
+    return json({ received: true, ignored: true, awaiting_webhook_secret: true });
+  }
   const timestamp = req.headers.get("X-Webhook-Timestamp") || "";
   const signature = (req.headers.get("X-Webhook-Signature") || "").toLowerCase();
   if (!/^\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) {
     return json({ error: "Horodatage webhook invalide ou expiré." }, 401);
   }
-  const raw = new Uint8Array(await req.arrayBuffer());
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const message = new Uint8Array([...new TextEncoder().encode(timestamp + "."), ...raw]);
   const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
@@ -137,9 +181,6 @@ async function webhook(req: Request) {
   for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
   if (mismatch !== 0) return json({ error: "Signature webhook invalide." }, 401);
 
-  let event: any;
-  try { event = JSON.parse(new TextDecoder().decode(raw)); } catch { return json({ error: "JSON webhook invalide." }, 400); }
-  const eventName = String(req.headers.get("X-Webhook-Event") || event.event || "").toLowerCase();
   if (eventName !== "transaction.success") return json({ received: true, ignored: true });
   const paymentId = String(event.data?.id || "");
   if (!paymentId) return json({ received: true, verification_pending: true }, 202);
