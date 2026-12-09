@@ -223,6 +223,7 @@ async function run(req: Request) {
         provider_payment_id: intent.provider_token,
         status: intent.status === "failed" ? "failed" : "pending",
         checkout_url: intent.metadata?.checkout_url || null,
+        checkout_required: Boolean(intent.metadata?.checkout_url),
         reused: true,
       }, 202);
     }
