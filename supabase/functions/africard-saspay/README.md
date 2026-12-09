@@ -1,41 +1,40 @@
-# AfriCart SasPay deposits
+# AfriCart — SasPay LIVE deposits
 
-This function is the isolated first phase of the SasPay integration. It does not replace the existing Monerails function and is not yet wired into the public deposit form.
+The AfriCart wallet deposit form is wired to the isolated `africard-saspay` Edge Function. The production provider mode is LIVE; do not configure a test API key.
 
-## Supabase secrets
+## Required Supabase Edge Function secrets
 
 Set these in Supabase Dashboard → Edge Functions → Secrets:
 
-- `SASPAY_API_KEY`: start with `sk_test_...`
-- `SASPAY_WEBHOOK_SECRET`: signing secret created in the SasPay merchant dashboard
-- `APP_URL`: public AfriCart URL (reserved for subsequent checkout/return wiring)
+- `SASPAY_API_KEY`: production key beginning with `sk_live_`
+- `SASPAY_WEBHOOK_SECRET`: signing secret generated when the webhook is created in the SasPay merchant dashboard
 
-Never put secrets in GitHub or the browser.
+Never commit secrets to GitHub or expose them in browser code. `APP_URL` is not required by this function.
 
 ## SasPay webhook
 
-Create the webhook in the SasPay dashboard with the event `transaction.success` and this URL:
+Configure the webhook in the LIVE SasPay merchant dashboard:
 
 `https://hytgdeihbaqmgynojmrk.supabase.co/functions/v1/africard-saspay?webhook=1`
 
-The handler checks the timestamp (±300 seconds) and HMAC-SHA256 signature over the raw request body before verifying the payment through SasPay.
+Subscribe to `transaction.success`. The endpoint acknowledges provider registration probes without financial side effects. Actual transaction notifications require a valid timestamp and HMAC-SHA256 signature over `timestamp + "." + raw_body`; the handler then independently verifies the payment with SasPay before crediting the wallet.
 
-## Actions
+## Edge Function actions
 
-Call the Edge Function with a signed-in AfriCart user's JWT:
+Call with an authenticated AfriCart user session:
 
-- `health`
+- `health` — reports whether the API key and webhook secret are configured and detects LIVE mode from the key prefix.
 - `countries`
 - `rates`
-- `create_deposit` with `amount_xof`, `country`, `network`, `phone`, `customer_name`, `idempotency_key`
+- `create_deposit` with `amount_xof`, `country`, `network`, `phone`, `customer_name`, and `idempotency_key`
 - `verify_payment` with `payment_intent_id`
 
-Only a verified `SUCCESS` status can credit the wallet. Pending, failed, duplicate and uncertain outcomes do not create another credit.
+The UI only offers networks discovered from the merchant rates response and does not redirect to a hosted checkout. If SasPay returns a non-empty `checkout_url`, the UI warns that the selected rail is incompatible with the no-redirect flow.
 
-## Database
+## Wallet credit safeguards
 
-The SQL routine from `credit_wallet_deposit.sql` has already been installed in the connected AfriCart database. Its execution is restricted to `service_role`; it inserts a unique ledger reference and updates the payment intent atomically. Keep the SQL source file with the function so it can be added to the repository's formal migration history when the project is next synchronized with the Supabase CLI.
+Only a provider-verified `SUCCESS` in XOF can credit the wallet. The charged amount must match the original payment intent; the net amount and provider fee must reconcile. The SQL routine is idempotent, locks the payment intent, writes a unique ledger reference, and is executable only by `service_role`. Duplicate notifications cannot create duplicate credits.
 
-## Not yet enabled in the UI
+## Production validation
 
-The existing deposit form still calls `africard-monerails`. Do not switch the UI until the SasPay test key has been added, the actual Togo network codes have been read from `rates`, and a sandbox payment + webhook + wallet-ledger test has passed.
+The Edge Function is deployed. The frontend changes are intended for the production `main` branch. Before announcing full payment readiness, perform one small, controlled LIVE Mobile Money payment with the account owner's explicit approval and verify the provider status, webhook signature, payment intent, and wallet ledger entry. Never simulate a successful payment or credit a wallet manually.
