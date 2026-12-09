@@ -1367,6 +1367,56 @@ html.auth-pending body:after{
 .exchange-picker-modal .crypto-logo-usdc{background:#2775ca!important;color:#fff!important}
 #exchangePage #exchangePhone,#exchangePage #exchangeReceivePhone{display:none!important}
 </style>
+
+<style id="africard-numbers-page-contrast-v84">
+/* Correction ciblée page Numéro : récapitulatif sombre et commandes vertes. */
+#userShell #numbersPage .number-price-panel{
+  background:linear-gradient(145deg,#171329,#211a3e 68%,#19152e)!important;
+  border:1px solid #3c315d!important;
+  color:#f7f4ff!important;
+  box-shadow:0 16px 38px rgba(23,19,41,.18)!important;
+}
+#userShell #numbersPage .number-price-heading{color:#d8d0ed!important}
+#userShell #numbersPage .number-live-dot{color:#8ce2b6!important}
+#userShell #numbersPage .number-price-row,
+#userShell #numbersPage .number-price-total{color:#d0c8e2!important}
+#userShell #numbersPage .number-price-row span{color:#c5bdd8!important}
+#userShell #numbersPage .number-price-row b{color:#fff!important}
+#userShell #numbersPage .number-price-divider{background:#514665!important}
+#userShell #numbersPage .number-price-total strong{color:#43a6ff!important}
+#userShell #numbersPage .number-quote-expiry{color:#c0b8d2!important}
+#userShell #numbersPage #refreshNumberOrders{
+  background:linear-gradient(110deg,#078b68,#0aa879)!important;
+  border:1px solid #078b68!important;color:#fff!important;
+  box-shadow:0 6px 16px rgba(7,139,104,.15)!important;
+}
+#userShell #numbersPage .number-tab{
+  background:#eff8f2!important;border:1px solid #cfe7d8!important;
+  color:#176348!important;
+}
+#userShell #numbersPage .number-tab.active{
+  background:linear-gradient(110deg,#078b68,#0aa879)!important;
+  border-color:#078b68!important;color:#fff!important;
+  box-shadow:0 5px 13px rgba(7,139,104,.14)!important;
+}
+/* Dates et calendriers : accent vert, sans modifier leur comportement. */
+#userShell input[type="date"],#userShell input[type="datetime-local"],
+#userShell input[type="month"],#userShell input[type="time"],
+#userShell .date-picker,#userShell .calendar,
+#userShell [class*="calendar"] button{
+  accent-color:#078b68!important;
+}
+#userShell input[type="date"],#userShell input[type="datetime-local"],
+#userShell input[type="month"],#userShell input[type="time"]{
+  color-scheme:light;border-color:#cfe7d8!important;
+}
+#userShell input[type="date"]:focus,#userShell input[type="datetime-local"]:focus,
+#userShell input[type="month"]:focus,#userShell input[type="time"]:focus{
+  border-color:#078b68!important;outline-color:#078b68!important;
+  box-shadow:0 0 0 3px rgba(7,139,104,.12)!important;
+}
+</style>
+
 </head><body>
 <section id="publicView" class="public-view"><header class="public-nav public-landing-part"><div class="brand">Afri<span>Cart</span></div><div class="public-links"><button class="secondary" id="publicLogin">Connexion</button><button class="primary" id="publicSignup">Créer un compte</button></div></header><main class="public-hero public-landing-part"><div class="hero-copy"><div class="eyebrow">LE COMPAGNON FINANCIER PENSÉ POUR L’AFRIQUE</div><h1>Votre argent,<br><em>plus simple. Plus libre.</em></h1><p>Portefeuille, paiements Mobile Money, cartes virtuelles, numéros virtuels et échanges de cryptomonnaies : retrouvez vos services financiers dans un seul espace.</p><div class="hero-actions"><button class="primary" id="heroSignup">Créer mon compte</button><button class="hero-login" id="heroLogin">J’ai déjà un compte →</button></div><div class="hero-proof"><span>✓ Portefeuille en XOF</span><span>✓ Achat et vente crypto</span><span>✓ Services selon disponibilité locale</span></div></div><div class="hero-visual"><div class="glow"></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="showcase-card card-back"><div class="show-top"><b>AfriCart</b><span>AFRICA</span></div><div class="chip"></div><div class="show-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; 4829</div><div class="show-bottom"><span>VOTRE ESPACE</span><b>WALLET</b></div></div><div class="showcase-card card-front"><div class="show-top"><b>AfriCart</b><span>●●</span></div><div class="chip"></div><div class="show-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; 2026</div><div class="show-bottom"><span>CARTE VIRTUELLE</span><b>XOF</b></div></div><div class="float-tag tag-one">↗ Échange crypto & fiat</div><div class="float-tag tag-two">◉ Portefeuille & Mobile Money</div></div></main><section class="public-stats public-landing-part" id="publicStats"><p class="stats-note">Chiffres fictifs de démonstration pour illustrer les objectifs de la plateforme — ils ne représentent pas des utilisateurs ou transactions réels.</p><div class="stats-grid"><article class="stat-card"><strong>12 500+</strong><span>Utilisateurs — exemple</span></article><article class="stat-card"><strong>16</strong><span>Pays ciblés — objectif</span></article><article class="stat-card"><strong>30+</strong><span>Opérateurs et moyens locaux ciblés</span></article><article class="stat-card"><strong>85 000+</strong><span>Transactions — simulation</span></article><article class="stat-card"><strong>2,4 M$</strong><span>Volume crypto & fiat — simulation</span></article><article class="stat-card"><strong>8+</strong><span>Actifs numériques envisagés</span></article><article class="stat-card"><strong>24 h/24</strong><span>Accès à votre espace en ligne</span></article><article class="stat-card"><strong>XOF</strong><span>Devise locale prise en charge dans les parcours concernés</span></article></div></section><section class="public-features public-landing-part" id="publicFeatures"><div class="eyebrow">LES SERVICES AFRICART</div><h2>Tous vos services financiers, dans un seul espace.</h2><div class="feature-grid"><article><span>▤</span><h3>Portefeuille & dépôts</h3><p>Préparez vos dépôts, consultez votre solde et suivez les mouvements de votre portefeuille en XOF.</p></article><article><span>⇄</span><h3>Achat et vente de cryptos</h3><p>Consultez les devis d’achat et de vente de cryptomonnaies, avec les frais et le montant net affichés avant confirmation.</p></article><article><span>▣</span><h3>Cartes virtuelles</h3><p>Retrouvez vos cartes, suivez leur statut et accédez aux options de recharge selon les possibilités de l’émetteur.</p></article><article><span>▣</span><h3>Numéros virtuels</h3><p>Découvrez les offres de numéros virtuels et suivez vos commandes depuis votre espace personnel.</p></article><article><span>♧</span><h3>Parrainage</h3><p>Invitez vos proches avec votre code de parrainage et suivez les commissions éligibles.</p></article><article><span>◉</span><h3>Paiements locaux</h3><p>Des parcours adaptés aux moyens de paiement disponibles dans chaque pays et auprès des partenaires connectés.</p></article><article id="publicSecurity"><span>⌑</span><h3>Sécurité du compte</h3><p>Gérez vos informations personnelles, votre mot de passe et votre vérification d’identité.</p></article><article><span>▧</span><h3>Historique des opérations</h3><p>Retrouvez le suivi de vos demandes, dépôts, recharges et échanges dans votre espace.</p></article><article><span>◌</span><h3>Fiat et actifs numériques</h3><p>Une expérience conçue pour rapprocher les monnaies locales et les actifs numériques.</p></article></div></section><section class="public-cta public-landing-part"><div><h2>Prêt à découvrir AfriCart ?</h2><p>Créez votre espace et retrouvez vos services au même endroit.<br>La disponibilité de chaque opération dépend du pays et des partenaires activés.</p></div><button class="primary" id="publicCtaSignup">Commencer gratuitement</button></section><footer class="public-footer public-landing-part"><div class="footer-main"><div class="footer-brand"><div class="brand">Afri<span>Cart</span></div><p>Une plateforme financière conçue pour rapprocher portefeuille, cartes, paiements locaux et actifs numériques en Afrique.</p><div class="footer-status"><i></i> Services disponibles progressivement selon les partenaires</div></div><div class="footer-col"><h4>Découvrir</h4><a href="#publicFeatures">Nos services</a><a href="#publicStats">AfriCart en chiffres</a><a href="#publicView">Accueil</a></div><div class="footer-col"><h4>Votre espace</h4><a href="#publicView" id="footerLogin">Connexion</a><a href="#publicView" id="footerSignup">Créer un compte</a><a href="#publicFeatures">Cartes, wallet & échanges</a></div><div class="footer-col"><h4>Assistance</h4><span>Retrouvez les coordonnées du support dans votre profil AfriCart après connexion.</span></div></div><div class="footer-bottom"><span>© 2026 AfriCart. Tous droits réservés.</span><span>Conçu pour l’Afrique · XOF</span></div></footer></section><section id="authView" class="auth-shell hidden"><div class="auth-intro"><div class="brand">Afri<span>Cart</span></div><div class="eyebrow" style="margin-top:42px">Votre espace financier africain</div><h1>Votre argent.<br>Votre liberté.</h1><p>Un espace simple pour suivre votre portefeuille, vos cartes et vos opérations. Créez votre compte pour commencer.</p></div>
 <div class="panel"><h2 id="authTitle">Connexion</h2><p class="muted" id="authSub">Accédez à votre espace AfriCart.</p><div class="tabs"><button id="loginTab" class="active">Connexion</button><button id="signupTab">Inscription</button></div>
