@@ -2040,6 +2040,7 @@ $('exchangeForm').onsubmit=async e=>{
   $('exchangePayStatus').classList.add('hidden');
   $('exchangeProviderNotice').textContent=buy?'Renseignez vos coordonnées Mobile Money pour confirmer votre achat. Le paiement ne sera lancé qu’après connexion du prestataire.':'Renseignez vos coordonnées Mobile Money pour recevoir le paiement de votre vente. Le versement sera lancé après connexion du partenaire de conversion.';
   $('exchangePayButton').hidden=false;$('exchangePayButton').textContent=buy?"Confirmer l'achat":'Confirmer la vente';
+  const route=$('exchangeCustomerRoute');if(route)route.textContent=(countryData.flag||'')+' '+countryData.name+' · '+operator;
   navigate('exchangeReview');
  }catch(err){$('exchangeStatus').textContent='Impossible d’enregistrer votre demande : '+(err.message||'réessayez.');$('exchangeStatus').className='notice error'}
  finally{btn.disabled=false;btn.textContent='Continuer'}
