@@ -1879,7 +1879,20 @@ async function submitAction(kind){const status=$('modalStatus');status.classList
  return;
 }status.textContent='La création de carte sera activée après intégration de l’émetteur et du parcours KYC. Aucune carte réelle n’a été créée.';status.classList.add('success')}async function monerailsApi(payload){
  const {data,error}=await supabase.functions.invoke('africard-monerails',{body:payload});
- if(error){let message='';try{const response=error.context?.clone?.();if(response){const body=await response.json();message=body?.error||body?.message||''}}catch{}throw new Error(message||error.message||'Service Monerails indisponible')}
+ if(error){
+  let message='',httpStatus='';
+  try{
+   const context=error.context;
+   if(context&&typeof context.clone==='function'){
+    const response=context.clone();httpStatus=response.status||'';
+    const raw=await response.text();
+    if(raw){try{const body=JSON.parse(raw);message=body?.error||body?.message||body?.detail||''}catch{message=raw.slice(0,240)}}
+   }else if(context?.message)message=context.message;
+  }catch{}
+  if(!message)message=error.message||'Service Monerails indisponible';
+  if(httpStatus&&!/HTTP\\s+\\d+/i.test(message))message+=' (HTTP '+httpStatus+')';
+  throw new Error(message);
+ }
  if(data?.error)throw new Error(data.error);
  return data;
 }
