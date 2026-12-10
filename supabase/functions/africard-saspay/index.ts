@@ -217,103 +217,7 @@ async function run(req: Request) {
     return json({ rates });
   }
   if (action === "create_deposit") {
-    const amount = Number(body.amount_xof);
-    const country = String(body.country || "TG").toUpperCase();
-    const network = String(body.network || "").trim();
-    const phone = String(body.phone || "").trim();
-    const fullName = String(body.customer_name || "").trim();
-    const parts = fullName.split(/\s+/).filter(Boolean);
-    const idem = String(body.idempotency_key || crypto.randomUUID());
-    if (!Number.isSafeInteger(amount) || amount <= 0 || !/^[A-Z]{2}$/.test(country) ||
-        !/^[a-z0-9_-]{2,64}$/i.test(network) || !/^\+?[1-9]\d{7,14}$/.test(phone) ||
-        parts.length < 2 || idem.length < 8 || idem.length > 128) {
-      return json({ error: "Montant, pays, réseau, téléphone ou nom du client invalide." }, 400);
-    }
-    const db = admin();
-    const intentKey = "saspay:" + user.id + ":" + idem;
-    let intent: any;
-    const existing = await db.from("payment_intents").select("*").eq("idempotency_key", intentKey).maybeSingle();
-    if (existing.error) throw existing.error;
-    if (existing.data) {
-      if (existing.data.user_id !== user.id) return json({ error: "Clé idempotence déjà utilisée." }, 409);
-      intent = existing.data;
-    } else {
-      const created = await db.from("payment_intents").insert({
-        user_id: user.id,
-        purpose: "wallet_deposit",
-        amount,
-        currency: "XOF",
-        provider: "saspay",
-        status: "created",
-        idempotency_key: intentKey,
-        provider_country: country,
-        provider_operator: network,
-        customer_phone: phone,
-        metadata: { customer_name: fullName, provider: "saspay" },
-      }).select("*").single();
-      if (created.error) {
-        if (created.error.code === "23505") return json({ error: "Cette demande existe déjà. Actualisez son statut." }, 409);
-        throw created.error;
-      }
-      intent = created.data;
-    }
-    if (intent.status === "succeeded") return json({ payment_intent_id: intent.id, status: "succeeded", reused: true });
-    if (intent.provider_token) {
-      return json({
-        payment_intent_id: intent.id,
-        provider_payment_id: intent.provider_token,
-        status: intent.status === "failed" ? "failed" : "pending",
-        checkout_url: intent.metadata?.checkout_url || null,
-        checkout_required: Boolean(intent.metadata?.checkout_url),
-        reused: true,
-      }, 202);
-    }
-    const customer: Record<string, string> = {
-      first_name: parts[0],
-      last_name: parts.slice(1).join(" "),
-      phone,
-    };
-    if (user.email) customer.email = user.email;
-    const requestBody = {
-      amount: amountString(amount),
-      currency: "XOF",
-      country,
-      network,
-      description: "Dépôt portefeuille AfriCart",
-      customer,
-      metadata: { africart_payment_intent_id: intent.id, africart_user_id: user.id },
-    };
-    try {
-      const result = await saspay("/payments/softpay/", "POST", requestBody, idem);
-      if (!result.id) throw new Error("SASPAY_PAYMENT_ID_MISSING");
-      const status = String(result.status || "").toUpperCase();
-      await db.from("payment_intents").update({
-        provider_token: String(result.id),
-        provider_reference: String(result.id),
-        status: status === "SUCCESS" ? "processing" : "processing",
-        metadata: { ...(intent.metadata || {}), provider: "saspay", checkout_url: result.checkout_url || null, saspay_status: status || "PENDING" },
-        updated_at: new Date().toISOString(),
-      }).eq("id", intent.id).neq("status", "succeeded");
-      if (status === "SUCCESS") {
-        const verified = await verifyAndCredit(String(result.id));
-        return json({ payment_intent_id: intent.id, ...verified, checkout_url: result.checkout_url || null, checkout_required: Boolean(result.checkout_url) });
-      }
-      return json({
-        payment_intent_id: intent.id,
-        provider_payment_id: String(result.id),
-        status: status === "FAILED" ? "failed" : "pending",
-        checkout_url: result.checkout_url || null,
-        checkout_required: Boolean(result.checkout_url),
-        charged: result.charged ?? null,
-        net_amount: result.net_amount ?? null,
-      }, 202);
-    } catch (error: any) {
-      await db.from("payment_intents").update({
-        metadata: { ...(intent.metadata || {}), provider: "saspay", provider_error: String(error?.message || error).slice(0, 300) },
-        updated_at: new Date().toISOString(),
-      }).eq("id", intent.id).neq("status", "succeeded");
-      throw error;
-    }
+    return json({ error: "Les nouveaux dépôts AfriCard sont désormais traités par Monerails." }, 410);
   }
   if (action === "verify_payment") {
     const intentId = String(body.payment_intent_id || "");
@@ -331,7 +235,8 @@ async function run(req: Request) {
 }
 
 Deno.serve(async (req: Request) => {
-  const isWebhook = new URL(req.url).searchParams.get("webhook") === "1";
+  const webhookFlag = (new URL(req.url).searchParams.get("webhook") || "").replace(/`+$/, "").trim();
+  const isWebhook = webhookFlag === "1";
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: cors });
   // SasPay may probe the configured webhook URL with GET/HEAD before accepting it.
   // This lightweight probe confirms availability but never processes or trusts payment data.
