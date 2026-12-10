@@ -386,6 +386,9 @@ window.addEventListener('unhandledrejection',event=>{if(window.__afriDashboardUi
 .operator-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 14px}
 .operator-choice{display:flex;align-items:center;gap:10px;min-height:66px;padding:12px;border:1px solid #dce5f2;border-radius:16px;background:#fff;color:#17243a;text-align:left;font:inherit;cursor:pointer;box-shadow:0 2px 8px rgba(20,50,90,.04)}
 .operator-choice.selected{border:2px solid #1768c5;background:#f0f6ff;box-shadow:0 0 0 3px rgba(23,104,197,.09)}
+.operator-choice:has(.provider-logo-tmoney){background:#f5d929!important;border-color:#e2c51d!important;color:#17365d!important}
+.operator-choice:has(.provider-logo-tmoney) .operator-choice-copy b,.operator-choice:has(.provider-logo-tmoney) .operator-choice-copy small{color:#17365d!important}
+.operator-choice:has(.provider-logo-tmoney).selected{border:2px solid #17365d!important;box-shadow:0 0 0 3px rgba(23,54,93,.12)!important}
 .operator-choice:not(:has(.provider-logo-mtn)):not(:has(.provider-logo-orange)){min-height:54px;padding:8px 9px;gap:8px}
 .operator-choice:not(:has(.provider-logo-mtn)):not(:has(.provider-logo-orange)) .provider-logo{width:32px;height:32px;flex-basis:32px;font-size:9px;opacity:.92}
 .operator-choice:not(:has(.provider-logo-mtn)):not(:has(.provider-logo-orange)) .operator-choice-copy b{font-size:12px}
@@ -1874,13 +1877,90 @@ async function submitAction(kind){const status=$('modalStatus');status.classList
   status.classList.add('success');await loadCards();
  }catch(err){status.textContent=err.message;status.classList.add('error')}
  return;
-}status.textContent='La création de carte sera activée après intégration de l’émetteur et du parcours KYC. Aucune carte réelle n’a été créée.';status.classList.add('success')}async function saspayApi(payload){const {data,error}=await supabase.functions.invoke('africard-saspay',{body:payload});if(error){let msg='';try{msg=(await error.context?.clone?.().json())?.error||''}catch{}throw new Error(msg||error.message||'Service SasPay indisponible')}if(data?.error)throw new Error(data.error);return data}
-function collectSasPayNetworks(input,out=[],inheritedCountry='',depth=0){if(depth>8||input==null)return out;if(Array.isArray(input)){input.forEach(x=>collectSasPayNetworks(x,out,inheritedCountry,depth+1));return out}if(typeof input!=='object')return out;const country=String(input.country||input.country_code||input.countryCode||input.iso_country||inheritedCountry||'').toUpperCase();const network=String(input.network||input.network_code||input.operator_code||input.provider_code||input.slug||'');const code=String(input.code||input.id||network||'');const name=String(input.display_name||input.network_name||input.operator_name||input.name||input.label||network||code);if(country&&network&&/^[A-Z]{2}$/.test(country)){out.push({country,code:network,name,otp_required:Boolean(input.otp_required),checkout_required:Boolean(input.checkout_required)})}for(const [key,value] of Object.entries(input)){const nextCountry=/^[A-Z]{2}$/.test(key.toUpperCase())?key.toUpperCase():country;collectSasPayNetworks(value,out,nextCountry,depth+1)}return out}
-let saspayRateCache=null;
-async function loadSasPayOperators(country){const sel=$('depositMethodPage');if(!sel)return;sel.replaceChildren(new Option('Chargement des moyens SasPay…',''));sel.disabled=true;try{if(!saspayRateCache)saspayRateCache=await saspayApi({action:'rates'});const raw=saspayRateCache.rates??saspayRateCache;const entries=collectSasPayNetworks(raw).filter(x=>x.country===String(country||'TG').toUpperCase());const unique=[...new Map(entries.map(x=>[x.code,x])).values()];sel.replaceChildren(new Option('Choisir un moyen de paiement',''));unique.forEach(x=>sel.add(new Option(x.name+' ('+x.code+')',x.code)));sel.disabled=!unique.length;renderOperatorChoices('depositMethodPage',unique);if(!unique.length){sel.replaceChildren(new Option('Aucun réseau SoftPay identifié pour ce pays',''));const status=$('depositPageStatus');if(status){status.textContent='SasPay ne retourne aucun réseau compatible identifiable pour ce pays. Aucun paiement ne sera lancé.';status.className='notice error'}}else{const status=$('depositPageStatus');if(status){status.textContent='';status.className='notice hidden'}}}catch(e){saspayRateCache=null;sel.replaceChildren(new Option('Moyens de paiement indisponibles — réessayez',''));sel.disabled=true;const status=$('depositPageStatus');if(status){status.textContent=e.message;status.className='notice error'}}}
-$('depositCountryPage').onchange=()=>loadSasPayOperators($('depositCountryPage').value);
-function showSasPayFollowup(r){const submit=$('depositForm').querySelector('button[type="submit"]');if(submit)submit.disabled=!['succeeded','failed'].includes(r.status);let box=$('depositFollowup');if(!box){box=document.createElement('div');box.id='depositFollowup';box.className='notice';$('depositForm').appendChild(box)}box.replaceChildren();const info=document.createElement('p');info.textContent='Référence du dépôt : '+(r.payment_intent_id||'—')+' · Statut : '+String(r.status||'pending').toUpperCase();box.appendChild(info);if(r.checkout_required){const p=document.createElement('p');p.textContent='Attention : ce réseau a renvoyé une page de paiement externe. Il ne respecte pas le parcours sans redirection demandé. Aucun lien externe ne sera ouvert ici ; choisissez un réseau SoftPay direct.';box.appendChild(p)}else if(r.status==='pending'){const p=document.createElement('p');p.textContent='Demande envoyée. Confirmez le paiement sur votre téléphone Mobile Money, puis actualisez le statut.';box.appendChild(p)}else if(r.status==='succeeded'){const p=document.createElement('p');p.textContent='Paiement confirmé. Crédit net : '+Number(r.net_xof||r.credit?.credited_xof||0).toLocaleString('fr-FR')+' FCFA.';box.appendChild(p);const status=$('depositPageStatus');if(status){status.textContent='Dépôt confirmé par SasPay. Votre portefeuille a été crédité.';status.className='notice success'}}else if(r.status==='failed'){const p=document.createElement('p');p.textContent='Paiement refusé ou échoué. Aucun crédit n’a été effectué.';box.appendChild(p)}if(r.payment_intent_id&&r.status!=='succeeded'&&r.status!=='failed'){const refresh=document.createElement('button');refresh.type='button';refresh.className='secondary';refresh.textContent='Vérifier le paiement';refresh.onclick=async()=>{refresh.disabled=true;try{const x=await saspayApi({action:'verify_payment',payment_intent_id:r.payment_intent_id});showSasPayFollowup(x)}catch(e){box.textContent=e.message}finally{refresh.disabled=false}};box.appendChild(refresh)}}
-$('depositForm').onsubmit=async e=>{e.preventDefault();const amount=Number($('depositAmountPage').value),network=$('depositMethodPage').value,phone=$('depositPhonePage').value.trim(),name=$('depositNamePage').value.trim(),country=$('depositCountryPage').value,status=$('depositPageStatus'),submit=$('depositForm').querySelector('button[type="submit"]');if(!Number.isSafeInteger(amount)||amount<1000||!network||!phone||!name){if(status){status.textContent='Renseignez un montant valide, un réseau, le téléphone et le nom du titulaire.';status.className='notice error'}return}if(submit)submit.disabled=true;if(status){status.textContent='Envoi de la demande SoftPay à SasPay…';status.className='notice'}try{const result=await saspayApi({action:'create_deposit',amount_xof:amount,country,network,phone,customer_name:name,idempotency_key:crypto.randomUUID()});showSasPayFollowup(result);if(status&&result.status==='pending'){status.textContent='Demande SasPay envoyée. Confirmez sur votre téléphone Mobile Money.';status.className='notice'}}catch(err){if(submit)submit.disabled=false;if(status){status.textContent=err.message||'Impossible de lancer le dépôt. Réessayez.';status.className='notice error'}}};$('topupForm').onsubmit=async e=>{e.preventDefault();const cardId=$('selectedCardPage').value,amount=Number($('topupAmountPage').value),status=$('topupPageStatus'),btn=$('topupForm').querySelector('button[type="submit"]');if(!cardId||!Number.isFinite(amount)||amount<1000){status.textContent='Sélectionnez une carte et saisissez un montant d’au moins 500 FCFA.';status.className='notice error';return}if(btn)btn.disabled=true;status.textContent='Conversion USD/FCFA et vérification sécurisée du portefeuille…';status.className='notice';try{const result=await monerailsApi({action:'fund_card',card_id:cardId,amount_xof:Math.round(amount),idempotency_key:crypto.randomUUID()});status.textContent=result.status==='succeeded'?'Recharge confirmée par Monerails : '+Number(result.amount_xof||amount).toLocaleString('fr-FR')+' FCFA débités et '+(Number(result.amount_usd_cents||0)/100).toFixed(2)+' USD crédités sur la carte.':'Demande de recharge reçue. '+Number(result.amount_xof||amount).toLocaleString('fr-FR')+' FCFA réservés. La carte sera mise à jour après confirmation Monerails.';status.className='notice success';await loadCards()}catch(err){status.textContent=err.message;status.className='notice error'}finally{if(btn)btn.disabled=false}};$('closeModal').onclick=()=>$('actionModal').classList.add('hidden');$('openRecharge').onclick=()=>navigate('recharge');$('openDeposit').onclick=()=>navigate('deposit');$('openHistory').onclick=()=>{navigate('home');$('recentActivity').scrollIntoView({behavior:'smooth',block:'center'})};let selectedCardColor='black',selectedCardNetwork='visa',cardFxQuote=null;
+}status.textContent='La création de carte sera activée après intégration de l’émetteur et du parcours KYC. Aucune carte réelle n’a été créée.';status.classList.add('success')}async function monerailsApi(payload){
+ const {data,error}=await supabase.functions.invoke('africard-monerails',{body:payload});
+ if(error){let message='';try{const response=error.context?.clone?.();if(response){const body=await response.json();message=body?.error||body?.message||''}}catch{}throw new Error(message||error.message||'Service Monerails indisponible')}
+ if(data?.error)throw new Error(data.error);
+ return data;
+}
+let monerailsDepositOperators=[];
+async function loadMonerailsDepositOperators(country){
+ const sel=$('depositMethodPage'),submit=$('depositForm')?.querySelector('button[type="submit"]'),status=$('depositPageStatus');
+ if(!sel)return;
+ sel.replaceChildren(new Option('Chargement des opérateurs Monerails…',''));
+ sel.disabled=true;
+ if(submit)submit.disabled=true;
+ if(status){status.textContent='';status.className='notice hidden'}
+ try{
+  const result=await monerailsApi({action:'list_operators',country});
+  const operators=Array.isArray(result.operators)?result.operators:[];
+  monerailsDepositOperators=operators;
+  sel.replaceChildren(new Option('Choisir un moyen de paiement',''));
+  operators.forEach(operator=>sel.add(new Option(operator.name,operator.code)));
+  sel.disabled=operators.length===0;
+  renderOperatorChoices('depositMethodPage',operators);
+  if(!operators.length&&status){status.textContent='Aucun opérateur Monerails disponible pour ce pays.';status.className='notice error'}
+  if(submit)submit.disabled=operators.length===0;
+ }catch(error){
+  monerailsDepositOperators=[];
+  sel.replaceChildren(new Option('Opérateurs indisponibles — réessayez',''));
+  sel.disabled=true;
+  if(submit)submit.disabled=true;
+  if(status){status.textContent=error.message||'Impossible de charger les opérateurs Monerails.';status.className='notice error'}
+ }
+}
+$('depositCountryPage').onchange=()=>loadMonerailsDepositOperators($('depositCountryPage').value);
+function showMonerailsDepositFollowup(result){
+ const box=$('depositPageStatus'),submit=$('depositForm')?.querySelector('button[type="submit"]');
+ if(!box)return;
+ box.replaceChildren();
+ const state=String(result.status||'processing').toLowerCase();
+ const done=['succeeded','failed','expired'].includes(state);
+ if(submit)submit.disabled=!done;
+ const line=document.createElement('p');
+ if(state==='succeeded'){
+  const net=Number(result.net_xof??result.credit?.credited_xof??0);
+  const fee=Number(result.provider_fee_xof??0);
+  line.textContent='Dépôt confirmé par Monerails. '+net.toLocaleString('fr-FR')+' FCFA ont été crédités sur votre portefeuille'+(fee>0?' (frais du prestataire : '+fee.toLocaleString('fr-FR')+' FCFA).':'.');
+  box.className='notice success';
+ }else if(state==='failed'||state==='expired'){
+  line.textContent=result.failure_message||result.message||'Le paiement n’a pas abouti. Aucun crédit n’a été ajouté au portefeuille.';
+  box.className='notice error';
+ }else{
+  line.textContent=result.provider_message||result.next_action?.message||'Demande envoyée à Monerails. Confirmez le paiement sur votre téléphone Mobile Money.';
+  box.className='notice';
+ }
+ box.append(line);
+ if(result.payment_intent_id&&state!=='succeeded'&&state!=='failed'&&state!=='expired'){
+  if(result.next_action?.type==='otp'){
+   const otp=document.createElement('input');otp.type='text';otp.inputMode='numeric';otp.autocomplete='one-time-code';otp.maxLength=8;otp.placeholder='Code reçu par SMS';otp.setAttribute('aria-label','Code de validation Monerails');
+   const authorize=document.createElement('button');authorize.type='button';authorize.className='primary';authorize.textContent='Valider le code';
+   authorize.addEventListener('click',async()=>{const code=otp.value.trim();if(!/^\\d{4,8}$/.test(code)){otp.setCustomValidity('Saisissez le code reçu par SMS.');otp.reportValidity();otp.setCustomValidity('');return}authorize.disabled=true;try{const updated=await monerailsApi({action:'authorize_collection',payment_intent_id:result.payment_intent_id,otp:code});showMonerailsDepositFollowup(updated)}catch(error){line.textContent=error.message;box.className='notice error'}finally{authorize.disabled=false}});
+   box.append(otp,authorize);
+   const resend=document.createElement('button');resend.type='button';resend.className='secondary';resend.textContent='Renvoyer le code';
+   resend.addEventListener('click',async()=>{resend.disabled=true;try{const updated=await monerailsApi({action:'resend_collection_otp',payment_intent_id:result.payment_intent_id});showMonerailsDepositFollowup(updated)}catch(error){line.textContent=error.message;box.className='notice error'}finally{resend.disabled=false}});
+   box.append(resend);
+  }
+  const verify=document.createElement('button');verify.type='button';verify.className='secondary';verify.textContent='Vérifier le paiement';
+  verify.addEventListener('click',async()=>{verify.disabled=true;try{const updated=await monerailsApi({action:'check_collection',payment_intent_id:result.payment_intent_id});showMonerailsDepositFollowup(updated)}catch(error){line.textContent=error.message;box.className='notice error'}finally{verify.disabled=false}});
+  box.append(verify);
+ }
+}
+$('depositForm').onsubmit=async e=>{
+ e.preventDefault();
+ const amount=Number($('depositAmountPage').value),operator=$('depositMethodPage').value,phone=$('depositPhonePage').value.trim(),name=$('depositNamePage').value.trim(),country=$('depositCountryPage').value,status=$('depositPageStatus'),submit=$('depositForm').querySelector('button[type="submit"]');
+ if(!Number.isSafeInteger(amount)||amount<1000||!operator||!phone||!name){if(status){status.textContent='Renseignez un montant valide, un opérateur, le téléphone et le nom du titulaire.';status.className='notice error'}return}
+ if(submit)submit.disabled=true;
+ if(status){status.textContent='Envoi de la demande de paiement à Monerails…';status.className='notice'}
+ try{
+  const result=await monerailsApi({action:'create_collection',amount_xof:amount,country,operator,phone,customer_name:name,idempotency_key:crypto.randomUUID()});
+  showMonerailsDepositFollowup(result);
+ }catch(error){
+  if(submit)submit.disabled=false;
+  if(status){status.textContent=error.message||'Impossible de lancer le dépôt. Réessayez.';status.className='notice error'}
+ }
+};
+$('topupForm').onsubmit=async e=>{e.preventDefault();const cardId=$('selectedCardPage').value,amount=Number($('topupAmountPage').value),status=$('topupPageStatus'),btn=$('topupForm').querySelector('button[type="submit"]');if(!cardId||!Number.isFinite(amount)||amount<1000){status.textContent='Sélectionnez une carte et saisissez un montant d’au moins 500 FCFA.';status.className='notice error';return}if(btn)btn.disabled=true;status.textContent='Conversion USD/FCFA et vérification sécurisée du portefeuille…';status.className='notice';try{const result=await monerailsApi({action:'fund_card',card_id:cardId,amount_xof:Math.round(amount),idempotency_key:crypto.randomUUID()});status.textContent=result.status==='succeeded'?'Recharge confirmée par Monerails : '+Number(result.amount_xof||amount).toLocaleString('fr-FR')+' FCFA débités et '+(Number(result.amount_usd_cents||0)/100).toFixed(2)+' USD crédités sur la carte.':'Demande de recharge reçue. '+Number(result.amount_xof||amount).toLocaleString('fr-FR')+' FCFA réservés. La carte sera mise à jour après confirmation Monerails.';status.className='notice success';await loadCards()}catch(err){status.textContent=err.message;status.className='notice error'}finally{if(btn)btn.disabled=false}};$('closeModal').onclick=()=>$('actionModal').classList.add('hidden');$('openRecharge').onclick=()=>navigate('recharge');$('openDeposit').onclick=()=>navigate('deposit');$('openHistory').onclick=()=>{navigate('home');$('recentActivity').scrollIntoView({behavior:'smooth',block:'center'})};let selectedCardColor='black',selectedCardNetwork='visa',cardFxQuote=null;
 async function loadCardFxQuote(){
   const amount=$('cardPriceXof'),meta=$('fxRateMeta');
   amount.textContent='Calcul du taux en cours…';meta.textContent='Récupération du taux de référence USD/XOF…';cardFxQuote=null;
@@ -2372,7 +2452,7 @@ async function loadWalletHistory(){
  }catch(error){status.className='notice error';status.textContent='Impossible de charger votre historique : '+(error.message||'erreur inconnue');const empty=document.createElement('div');empty.className='empty';empty.textContent='Réessayez dans quelques instants.';host.append(empty)}
 }
 $('historyRefresh').onclick=loadWalletHistory;function applyAfriTheme(choice){const root=$('userShell');const allowed=['light','dark','system'];if(!allowed.includes(choice))choice='system';const actual=choice==='system'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):choice;root.dataset.theme=actual;root.dataset.themePreference=choice;document.documentElement.style.colorScheme=actual;document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.themeChoice===choice));try{localStorage.setItem('africart-theme',choice)}catch(e){}const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',actual==='dark'?'#101827':'#ffffff')}function applyAfriDensity(choice){const root=$('userShell');root.dataset.density=choice;document.querySelectorAll('[data-density-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.densityChoice===choice));try{localStorage.setItem('africart-density',choice)}catch(e){}}let savedTheme='system',savedDensity='comfortable';try{savedTheme=localStorage.getItem('africart-theme')||'system';savedDensity=localStorage.getItem('africart-density')||'comfortable'}catch(e){}applyAfriTheme(savedTheme);applyAfriDensity(savedDensity);document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyAfriTheme(b.dataset.themeChoice);$('settingsStatus').textContent='Thème enregistré.'}));document.querySelectorAll('[data-density-choice]').forEach(b=>b.addEventListener('click',()=>{applyAfriDensity(b.dataset.densityChoice);$('settingsStatus').textContent='Affichage enregistré.'}));if(window.matchMedia){window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if($('userShell').dataset.themePreference==='system')applyAfriTheme('system')})}
-let pageHistory=[];let currentPage=null;function navigate(page,options={}){if(page==='admin')page='home';const target=$(page+'Page');if(!target)return;document.querySelector('#userShell .layout')?.classList.toggle('is-home-page',page==='home');if(currentPage&&currentPage!==page&&!options.replace){pageHistory.push(currentPage);if(pageHistory.length>40)pageHistory.shift()}if(page==='deposit')loadSasPayOperators($('depositCountryPage').value);if(page==='settings'&&$('settingsAccountEmail'))$('settingsAccountEmail').value=currentUser?.email||$('profileEmail')?.textContent||'';if(page!=='cards'){document.querySelectorAll('#cardsList .notice').forEach(p=>{p.replaceChildren();p.classList.add('hidden')})}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));target.classList.add('active');currentPage=page;watchCountrySelects();ensureUniversalBackButtons();document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===(page==='profileInfo'?'profile':page)));closeAfriDrawer();window.scrollTo({top:0,behavior:'smooth'});if(page==='numbers'){loadNumberCountries();loadNumberOrders()}if(page==='cards'&&$('cardIssuanceStatus')&&!$('cardIssuanceStatus').textContent.trim())$('cardIssuanceStatus').classList.add('hidden');if(page==='kyc'){loadMyKyc();refreshIssuerKyc()}if(page==='referrals')loadReferralDashboard();if(page==='history')loadWalletHistory()}
+let pageHistory=[];let currentPage=null;function navigate(page,options={}){if(page==='admin')page='home';const target=$(page+'Page');if(!target)return;document.querySelector('#userShell .layout')?.classList.toggle('is-home-page',page==='home');if(currentPage&&currentPage!==page&&!options.replace){pageHistory.push(currentPage);if(pageHistory.length>40)pageHistory.shift()}if(page==='deposit')loadMonerailsDepositOperators($('depositCountryPage').value);if(page==='settings'&&$('settingsAccountEmail'))$('settingsAccountEmail').value=currentUser?.email||$('profileEmail')?.textContent||'';if(page!=='cards'){document.querySelectorAll('#cardsList .notice').forEach(p=>{p.replaceChildren();p.classList.add('hidden')})}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));target.classList.add('active');currentPage=page;watchCountrySelects();ensureUniversalBackButtons();document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===(page==='profileInfo'?'profile':page)));closeAfriDrawer();window.scrollTo({top:0,behavior:'smooth'});if(page==='numbers'){loadNumberCountries();loadNumberOrders()}if(page==='cards'&&$('cardIssuanceStatus')&&!$('cardIssuanceStatus').textContent.trim())$('cardIssuanceStatus').classList.add('hidden');if(page==='kyc'){loadMyKyc();refreshIssuerKyc()}if(page==='referrals')loadReferralDashboard();if(page==='history')loadWalletHistory()}
 
 function afriCountryFlag(code){const c=String(code||'').trim().toUpperCase();if(!/^[A-Z]{2}$/.test(c))return '';return String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))}
 function decorateCountrySelect(sel){if(!sel||!/(country|Country|countryCode|issuerCountry)/.test(sel.id))return;[...sel.options].forEach(o=>{const flag=afriCountryFlag(o.value);if(flag&&!o.dataset.flagAdded){const label=o.textContent.trim();o.textContent=label.startsWith(flag)?label:flag+' '+label;o.dataset.flagAdded='1'}})}
