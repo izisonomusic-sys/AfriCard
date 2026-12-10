@@ -1,54 +1,53 @@
-# AfriCard — Monerails integration
+# AfriCard — intégration Monerails
 
-## Supabase Edge Function
+## Prestataire principal
+Monerails est le prestataire principal des flux Mobile Money, de l'émission des cartes et du KYC des titulaires de carte. Les appels passent par la fonction Supabase `africard-monerails` ; aucune clé privée Monerails ne doit être placée dans le navigateur.
 
-Function: `africard-monerails`
+## Dépôts du portefeuille
+Le formulaire de dépôt appelle désormais exclusivement les actions Monerails :
+- `list_operators` : charge la liste officielle des opérateurs XOF du pays choisi ;
+- `create_collection` : crée une demande d'encaissement côté serveur ;
+- `check_collection` : vérifie l'état de la collecte ;
+- `authorize_collection` et `resend_collection_otp` : gèrent les opérateurs qui demandent un code OTP.
 
-Webhook URL:
+Le parcours reste sur AfriCard. Le client confirme le paiement sur son téléphone ; si un code est requis, il peut le saisir dans la page AfriCard. Le portefeuille est crédité uniquement après un statut final `succeeded` et par la fonction SQL atomique `monerails_credit_collection`. Le crédit est net des frais facturés par Monerails ; ceux-ci ne sont pas des frais AfriCard.
+
+Pour les devises XOF partagées, toujours transmettre le pays exact. Le Togo utilise `country: "TG"` et XOF. Au Togo, les opérateurs documentés sont Mixx by Yas (code API généralement `TMONEY`) et Moov Money (code `MOOV`). La liste `GET /v1/operators?currency=XOF&country=TG` reste la source de vérité à chaque chargement.
+
+## Webhook Monerails
+Endpoint :
 
 `https://hytgdeihbaqmgynojmrk.supabase.co/functions/v1/africard-monerails?action=webhook`
 
-## Required Supabase Edge Function secrets
-
-Set these in Supabase → Project Settings → Edge Functions → Secrets:
-
-- `MONERAILS_API_KEY`: API key from the Monerails business account. Use an Owner or Finance key because cardholder verification and card issuance require those roles. Use a live key only in this production Supabase project. Test keys are deliberately blocked here; use a separate staging Supabase project for test mode.
-- `MONERAILS_WEBHOOK_SECRET`: signing secret (`whsec_...`) returned when the webhook endpoint is created in Monerails. Never put it in the browser or GitHub.
-
-Do not send either secret through chat or commit it to the repository.
-
-## Monerails webhook endpoint
-
-Create an HTTPS webhook endpoint in Monerails Developers → Webhooks with the URL above. Subscribe to:
-
+Dans Monerails → Developers → Webhooks, configurer les événements :
 - `collection.*`
 - `card.*`
 - `cardholder.*`
 
-Monerails sends `Monerail-Signature`; the Edge Function verifies the HMAC-SHA256 signature against the raw request body and rejects stale or invalid signatures. Events are deduplicated by event ID.
+La fonction vérifie le HMAC-SHA256 du corps brut à partir de `Monerail-Signature`, rejette les horodatages trop anciens et déduplique les événements par ID. Le webhook est nécessaire pour réconcilier automatiquement le statut même lorsque le client ferme l'application. Le bouton « Vérifier le paiement » appelle aussi l'API de récupération Monerails.
 
-## Supported customer flows
+## Secrets Supabase requis
+À configurer dans Supabase → Project Settings → Edge Functions → Secrets :
+- `MONERAILS_API_KEY` : clé Live du compte entreprise Monerails, avec les droits Owner ou Finance requis par les opérations utilisées.
+- `MONERAILS_WEBHOOK_SECRET` : secret `whsec_…` retourné à la création du webhook.
 
-- Wallet deposit: `list_operators` loads live XOF mobile-money operators for the eight supported UEMOA countries; `create_collection`, `check_collection`, `authorize_collection`, and `resend_collection_otp` handle payment and confirmation.
-- Issuer cardholder onboarding: `create_cardholder`. Didit must first approve the AfriCard profile. Monerails separately requires the cardholder's identity details and document image(s); the form sends the images directly to Monerails and does not store the raw images in AfriCard.
-- Card issue: `create_card`. Server-side wallet debit is atomic and idempotent. A confirmed issuer failure refunds the debit. An uncertain provider response stays pending until webhook reconciliation.
-- Card funding: `fund_card`. The amount is converted from XOF to USD cents, debited atomically, then sent to Monerails. Confirmed provider failures are refunded.
-- Card details: `card_details`. Full number/CVC are fetched on demand, never stored, and displayed temporarily only.
-- Card transaction history and 5% AfriCard fee accruals are recorded from `card.transaction` webhooks. If the wallet has insufficient funds, the fee remains pending and is collected from a later successful wallet deposit.
+Ne jamais envoyer ces secrets par chat, ne pas les inscrire dans GitHub et ne pas les mettre dans le front-end. Le mode test doit être exécuté sur un projet Supabase de staging distinct ; la fonction de production bloque les clés `mr_test_` et ignore les événements webhook non-Live.
 
-## Pricing and settlement rules
+## Cartes et KYC
+- `create_cardholder` transmet les informations et les images de pièce directement à Monerails.
+- `cardholder.kyc_updated` met à jour le statut Monerails du titulaire.
+- `create_card` émet la carte après validation du titulaire par Monerails et contrôle du solde émetteur.
+- `create_card_mobile_money` encaisse le paiement Mobile Money par Monerails avant l'émission.
+- `fund_card` recharge une carte via Monerails après débit serveur du portefeuille AfriCard.
+- `card_details` récupère les données sensibles de carte à la demande ; le PAN et le CVV ne sont pas stockés dans AfriCard.
 
-- Customer card order: USD 6 total.
-- Issuer call: USD 2 total — USD 1 issuer fee plus USD 1 initial card balance.
-- AfriCard creation fee: USD 5; expected gross margin before collection costs, FX spread, taxes and other costs: USD 4.
-- No AfriCard fee on deposits or card funding.
-- 5% AfriCard fee only on successful card purchases.
-- Wallet deposits are credited net of the Monerails collection fee. The provider fee is not an AfriCard fee and must be shown to the customer.
+Le KYC global AfriCard demeure distinct des autorisations individuelles de chaque fournisseur. Ne jamais transformer un statut en « vérifié » sans confirmation du fournisseur correspondant.
 
-## Production prerequisites
+## Désactivation de SasPay pour les nouveaux dépôts
+Le formulaire AfriCard n'appelle plus SasPay. L'action `create_deposit` de l'Edge Function historique `africard-saspay` retourne désormais HTTP 410. Les fonctions de vérification et le webhook SasPay restent temporairement actifs afin de réconcilier les anciens dépôts déjà ouverts ; ne pas les supprimer tant que ces dossiers ne sont pas tous terminaux.
 
-- Monerails business KYB approved and live API key enabled.
-- Monerails cards balance funded. Its card documentation currently specifies a minimum crypto top-up of USD 100.
-- Monerails webhook created and its signing secret stored in Supabase.
-- Didit Live account funded and its webhook secret stored in Supabase.
-- Complete test-mode end-to-end checks in a separate staging Supabase project. The production Edge Function rejects `mr_test_` keys and ignores non-live webhook events.
+## Règles financières
+- Aucun frais de dépôt AfriCard n'est ajouté.
+- Les frais de collecte Monerails sont affichés séparément et le portefeuille reçoit le montant net.
+- Les achats par carte restent soumis à la politique de frais AfriCard existante.
+- Ne jamais créditer le portefeuille à la simple création d'une demande ou sur un retour navigateur ; seule une confirmation Monerails signée ou une lecture authentifiée de la collecte avec statut `succeeded` peut déclencher le crédit.

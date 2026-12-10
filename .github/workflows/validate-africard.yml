@@ -37,5 +37,20 @@ jobs:
               node --check "$file"
             fi
           done
-      - name: Verify exchange migration is included
-        run: test -s supabase/migrations/20261207102320_add_exchange_payment_method.sql
+      - name: Verify source files and migrations
+        run: |
+          test -s supabase/migrations/20261207102320_add_exchange_payment_method.sql
+          test -s supabase/functions/africard-monerails/index.ts
+          test -s supabase/functions/africard-saspay/index.ts
+      - name: Package complete source archive
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          zip -r AfriCard-source.zip . \
+            -x '.git/*' 'node_modules/*' '.env' '.env.*' 'supabase/.temp/*'
+      - name: Upload source ZIP
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: AfriCard-source-${{ github.sha }}
+          path: AfriCard-source.zip
+          retention-days: 30
