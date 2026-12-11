@@ -9,11 +9,15 @@ async function syncAggregateKyc(db:any,userId:string){
  const rows=await db.from("user_provider_kyc").select("provider,status").eq("user_id",userId);
  if(rows.error)throw rows.error;
  const states=new Map((rows.data||[]).map((r:any)=>[r.provider,r.status]));
- const allVerified=states.get("monerails")==="verified"&&states.get("crypto")==="verified";
- const profileStatus=allVerified?"verified":"pending";
+ const monerails=states.get("monerails")||"not_started";
+ const cryptoStatus=states.get("crypto")||"not_started";
+ const allVerified=monerails==="verified"&&cryptoStatus==="verified";
+ const anyRejected=monerails==="rejected"||cryptoStatus==="rejected";
+ const anyNeedsReview=monerails==="needs_review"||cryptoStatus==="needs_review";
+ const profileStatus=allVerified?"verified":anyRejected?"rejected":anyNeedsReview?"needs_review":"pending";
  const up=await db.from("profiles").update({kyc_status:profileStatus,updated_at:new Date().toISOString()}).eq("id",userId);
  if(up.error)throw up.error;
- return {all_verified:allVerified,providers:{monerails:states.get("monerails")||"not_started",crypto:states.get("crypto")||"not_started"}};
+ return {all_verified:allVerified,providers:{monerails,crypto:cryptoStatus}};
 }
 
 async function authUser(req:Request){const h=req.headers.get("Authorization")||"";if(!h.startsWith("Bearer "))return null;const c=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:h}},auth:{persistSession:false,autoRefreshToken:false}});const r=await c.auth.getUser();return r.error||!r.data.user?null:r.data.user;}
@@ -129,7 +133,7 @@ async function createCardholder(user:any,b:any){
   await db.from("monerails_cardholders").update({status:v.data?.verification?.status||"in_review",provider_reason:v.data?.verification?.reason||null,country_code:country,email,phone,first_name:first,last_name:last,birth_date:birth,id_document:doc,id_number_last4:number.slice(-4),provider_payload:{status:v.data?.verification?.status||"in_review",reason:v.data?.verification?.reason||null},updated_at:new Date().toISOString()}).eq("user_id",user.id);
   const finalStatus=v.data?.verification?.status||"in_review";
   const providerStatus=finalStatus==="verified"?"verified":finalStatus==="rejected"?"rejected":finalStatus==="in_review"?"in_review":"pending";
-  const providerSave=await db.from("user_provider_kyc").upsert({user_id:user.id,provider:"monerails",status:providerStatus,provider_reference:holderId,provider_reason:v.data?.verification?.reason||null,verified_at:providerStatus==="verified"?new Date().toISOString():null,updated_at:new Date().toISOString()},{onConflict:"user_id,provider"});if(providerSave.error)throw providerSave.error;
+  const providerSave=await db.from("user_provider_kyc").upsert({user_id:user.id,provider:"monerails",status:providerStatus,provider_reference:holderId,provider_reason:v.data?.verification?.reason||null,consent_at:new Date().toISOString(),verified_at:providerStatus==="verified"?new Date().toISOString():null,updated_at:new Date().toISOString()},{onConflict:"user_id,provider"});if(providerSave.error)throw providerSave.error;
   const cryptoInit=await db.from("user_provider_kyc").upsert({user_id:user.id,provider:"crypto",status:"not_started",updated_at:new Date().toISOString()},{onConflict:"user_id,provider",ignoreDuplicates:true});if(cryptoInit.error)throw cryptoInit.error;
   await syncAggregateKyc(db,user.id);
   return json({cardholder_id:holderId,status:finalStatus});
