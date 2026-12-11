@@ -1663,16 +1663,16 @@ html.auth-pending body:after{
 </div>
 <div id="exchangeGiveCrypto" hidden>
 <label class="field"><span>Montant crypto à vendre</span><input id="exchangeCryptoAmount" type="number" min="0.00000001" step="any" placeholder="Ex. 25" data-required="true" disabled></label>
-<label class="field"><span>Cryptomonnaie</span><select id="exchangeSellAsset" data-required="true" disabled><option value="USDT">USDT</option><option value="USDC">USDC</option><option value="BTC">BTC</option><option value="BNB">BNB</option><option value="ETH">ETH</option><option value="BCH">BCH</option><option value="DOGE">DOGE</option><option value="SOL">SOL</option><option value="TRX">TRX</option><option value="XRP">XRP</option><option value="ADA">ADA</option><option value="TON">TON</option><option value="LTC">LTC</option><option value="DOT">DOT</option><option value="AVAX">AVAX</option><option value="LINK">LINK</option><option value="POL">POL</option><option value="XLM">XLM</option><option value="SHIB">SHIB</option></select></label>
+<label class="field"><span>Cryptomonnaie</span><select id="exchangeSellAsset" data-required="true" disabled><option value="USDT">USDT</option><option value="USDC">USDC</option><option value="BTC">BTC</option><option value="BNB">BNB</option><option value="ETH">ETH</option><option value="BCH">BCH</option><option value="DOGE">DOGE</option><option value="SOL">SOL</option><option value="TRX">TRX</option><option value="XRP">XRP</option><option value="ADA">ADA</option><option value="TON">TON</option><option value="LTC">LTC</option><option value="DOT">DOT</option><option value="AVAX">AVAX</option><option value="LINK">LINK</option><option value="POL">POL</option><option value="XLM">XLM</option><option value="SHIB">SHIB</option><option value="PI">PI — Pi Network</option><option value="DAI">DAI — Dai</option><option value="ATOM">ATOM — Cosmos</option><option value="NEAR">NEAR — NEAR Protocol</option><option value="SUI">SUI — Sui</option><option value="APT">APT — Aptos</option><option value="ARB">ARB — Arbitrum</option><option value="OP">OP — Optimism</option><option value="ETC">ETC — Ethereum Classic</option><option value="FIL">FIL — Filecoin</option><option value="ALGO">ALGO — Algorand</option><option value="ICP">ICP — Internet Computer</option><option value="UNI">UNI — Uniswap</option><option value="AAVE">AAVE — Aave</option></select></label>
 <label class="field"><span>Réseau blockchain</span><select id="exchangeSellNetwork" data-required="true" disabled></select></label>
-<div class="exchange-hint">Après le devis, le prestataire fournira une adresse de dépôt temporaire. Vous enverrez vos cryptos depuis votre propre portefeuille.</div><div class="exchange-hint">Pour le Togo, la contre-valeur en XOF doit être comprise entre 1 000 et 1 500 000 XOF. Elle sera contrôlée sur le devis réel Yellow Card avant toute confirmation.</div>
+<div class="exchange-hint">Catalogue étendu : les actifs visibles ne sont pas tous activés par le prestataire. Les options exécutables seront vérifiées au devis selon le pays, le réseau et les actifs autorisés. Pi Network exige une intégration officielle Pi distincte de Yellow Card.</div><div class="exchange-hint">Après le devis, le prestataire fournira une adresse de dépôt temporaire. Vous enverrez vos cryptos depuis votre propre portefeuille.</div><div class="exchange-hint">Pour le Togo, la contre-valeur en XOF doit être comprise entre 1 000 et 1 500 000 XOF. Elle sera contrôlée sur le devis réel Yellow Card avant toute confirmation.</div>
 </div></div>
 <div class="exchange-panel"><div class="exchange-panel-heading"><h3>VOUS RECEVEZ</h3><label class="exchange-type-choice"><span>Moyen reçu</span><select id="exchangeReceiveType" aria-label="Type de moyen reçu"><option value="crypto">Cryptomonnaie</option><option value="mobile_money">Mobile Money</option></select></label></div>
 <div id="exchangeReceiveCrypto">
-<label class="field"><span>Cryptomonnaie à recevoir</span><select id="exchangeBuyAsset" data-required="true"><option value="USDT">USDT — Tether</option><option value="USDC">USDC — USD Coin</option><option value="BTC">BTC — Bitcoin</option><option value="BNB">BNB</option><option value="ETH">ETH — Ethereum</option><option value="BCH">BCH — Bitcoin Cash</option><option value="DOGE">DOGE — Dogecoin</option><option value="SOL">SOL — Solana</option><option value="TRX">TRX — Tron</option><option value="XRP">XRP — XRP</option><option value="ADA">ADA — Cardano</option><option value="TON">TON — Toncoin</option><option value="LTC">LTC — Litecoin</option><option value="DOT">DOT — Polkadot</option><option value="AVAX">AVAX — Avalanche</option><option value="LINK">LINK — Chainlink</option><option value="POL">POL — Polygon</option><option value="XLM">XLM — Stellar</option><option value="SHIB">SHIB — Shiba Inu</option></select></label>
+<label class="field"><span>Cryptomonnaie à recevoir</span><select id="exchangeBuyAsset" data-required="true"><option value="USDT">USDT — Tether</option><option value="USDC">USDC — USD Coin</option><option value="BTC">BTC — Bitcoin</option><option value="BNB">BNB</option><option value="ETH">ETH — Ethereum</option><option value="BCH">BCH — Bitcoin Cash</option><option value="DOGE">DOGE — Dogecoin</option><option value="SOL">SOL — Solana</option><option value="TRX">TRX — Tron</option><option value="XRP">XRP — XRP</option><option value="ADA">ADA — Cardano</option><option value="TON">TON — Toncoin</option><option value="LTC">LTC — Litecoin</option><option value="DOT">DOT — Polkadot</option><option value="AVAX">AVAX — Avalanche</option><option value="LINK">LINK — Chainlink</option><option value="POL">POL — Polygon</option><option value="XLM">XLM — Stellar</option><option value="SHIB">SHIB — Shiba Inu</option><option value="PI">PI — Pi Network</option><option value="DAI">DAI — Dai</option><option value="ATOM">ATOM — Cosmos</option><option value="NEAR">NEAR — NEAR Protocol</option><option value="SUI">SUI — Sui</option><option value="APT">APT — Aptos</option><option value="ARB">ARB — Arbitrum</option><option value="OP">OP — Optimism</option><option value="ETC">ETC — Ethereum Classic</option><option value="FIL">FIL — Filecoin</option><option value="ALGO">ALGO — Algorand</option><option value="ICP">ICP — Internet Computer</option><option value="UNI">UNI — Uniswap</option><option value="AAVE">AAVE — Aave</option></select></label>
 <label class="field"><span>Réseau blockchain</span><select id="exchangeBuyNetwork" data-required="true"></select></label>
 <label class="field"><span>Adresse de votre portefeuille</span><input id="exchangeReceiveAddress" type="text" maxlength="180" placeholder="Collez votre adresse crypto personnelle" data-required="true"></label>
-<div class="exchange-hint">Vérifiez attentivement le réseau et l’adresse. Une transaction blockchain envoyée à une mauvaise adresse peut être irréversible.</div>
+<div class="exchange-hint">Le catalogue est élargi, mais la disponibilité réelle dépend du corridor et du prestataire activé. Pi Network requiert une intégration officielle dédiée.</div><div class="exchange-hint">Vérifiez attentivement le réseau et l’adresse. Une transaction blockchain envoyée à une mauvaise adresse peut être irréversible.</div>
 </div>
 <div id="exchangeReceiveFiat" hidden>
 <label class="field"><span>Pays de réception</span><select id="exchangeReceiveCountry" data-required="true" disabled></select></label><div class="exchange-currency-note" id="exchangeReceiveCurrencyNote">Devise locale</div>
@@ -2261,7 +2261,15 @@ function exchangeNetworks(asset){
   TRX:[['TRC20','TRON (TRC20)']],XRP:[['XRP','XRP Ledger']],ADA:[['ADA','Cardano']],
   TON:[['TON','TON']],LTC:[['LTC','Litecoin']],DOT:[['DOT','Polkadot']],
   AVAX:[['AVAX','Avalanche C-Chain']],LINK:[['ERC20','Ethereum (ERC20)']],
-  POL:[['POLYGON','Polygon']],XLM:[['XLM','Stellar']],SHIB:[['ERC20','Ethereum (ERC20)']]
+  POL:[['POLYGON','Polygon']],XLM:[['XLM','Stellar']],SHIB:[['ERC20','Ethereum (ERC20)']],
+  PI:[['PI','Pi Network Mainnet']],
+  DAI:[['ERC20','Ethereum (ERC20)'],['POLYGON','Polygon'],['ARBITRUM','Arbitrum One'],['BASE','Base']],
+  ATOM:[['COSMOS','Cosmos Hub']],NEAR:[['NEAR','NEAR Protocol']],
+  SUI:[['SUI','Sui']],APT:[['APTOS','Aptos']],
+  ARB:[['ARBITRUM','Arbitrum One']],OP:[['OPTIMISM','Optimism']],
+  ETC:[['ETC','Ethereum Classic']],FIL:[['FILECOIN','Filecoin']],
+  ALGO:[['ALGO','Algorand']],ICP:[['ICP','Internet Computer']],
+  UNI:[['ERC20','Ethereum (ERC20)']],AAVE:[['ERC20','Ethereum (ERC20)']]
  };
  return map[asset]||[];
 }
@@ -2398,11 +2406,40 @@ const exchangeMoneyProviders=[
  {country:'NG',name:'OPAY NIGERIA',logo:'OPay'},{country:'NG',name:'PALMPAY NIGERIA',logo:'PalmPay'}
 ];
 const exchangeCryptoAssets=[
- {code:'USDT',name:'Tether USD',logo:'₮',networks:['TRC20','BEP20','ERC20','POLYGON','SOL','BASE']},
- {code:'USDC',name:'USD Coin',logo:'◎',networks:['ERC20','POLYGON','BASE','SOL']},
+ {code:'USDT',name:'Tether USD',logo:'₮',networks:['TRC20','BEP20','ERC20','POLYGON','SOL','BASE'],provider:'yellowcard'},
+ {code:'USDC',name:'USD Coin',logo:'◎',networks:['ERC20','POLYGON','BASE','SOL'],provider:'yellowcard'},
+ {code:'PYUSD',name:'PayPal USD',logo:'P',networks:['ERC20'],provider:'yellowcard'},
  {code:'BTC',name:'Bitcoin',logo:'₿',networks:['BTC']},
  {code:'ETH',name:'Ethereum',logo:'Ξ',networks:['ERC20']},
- {code:'BNB',name:'BNB',logo:'◆',networks:['BEP20','BEP2']}
+ {code:'BNB',name:'BNB',logo:'◆',networks:['BEP20']},
+ {code:'BCH',name:'Bitcoin Cash',logo:'B',networks:['BCH']},
+ {code:'DOGE',name:'Dogecoin',logo:'Ð',networks:['DOGE']},
+ {code:'SOL',name:'Solana',logo:'◎',networks:['SOL']},
+ {code:'TRX',name:'TRON',logo:'T',networks:['TRC20']},
+ {code:'XRP',name:'XRP',logo:'X',networks:['XRP']},
+ {code:'ADA',name:'Cardano',logo:'₳',networks:['ADA']},
+ {code:'TON',name:'Toncoin',logo:'💎',networks:['TON']},
+ {code:'LTC',name:'Litecoin',logo:'Ł',networks:['LTC']},
+ {code:'DOT',name:'Polkadot',logo:'●',networks:['DOT']},
+ {code:'AVAX',name:'Avalanche',logo:'A',networks:['AVAX']},
+ {code:'LINK',name:'Chainlink',logo:'⬡',networks:['ERC20']},
+ {code:'POL',name:'Polygon',logo:'P',networks:['POLYGON']},
+ {code:'XLM',name:'Stellar',logo:'X',networks:['XLM']},
+ {code:'SHIB',name:'Shiba Inu',logo:'🐕',networks:['ERC20']},
+ {code:'PI',name:'Pi Network',logo:'π',networks:['PI'],provider:'pi_network'},
+ {code:'DAI',name:'Dai',logo:'◈',networks:['ERC20','POLYGON','ARBITRUM','BASE']},
+ {code:'ATOM',name:'Cosmos',logo:'⚛',networks:['COSMOS']},
+ {code:'NEAR',name:'NEAR Protocol',logo:'N',networks:['NEAR']},
+ {code:'SUI',name:'Sui',logo:'S',networks:['SUI']},
+ {code:'APT',name:'Aptos',logo:'A',networks:['APTOS']},
+ {code:'ARB',name:'Arbitrum',logo:'A',networks:['ARBITRUM']},
+ {code:'OP',name:'Optimism',logo:'O',networks:['OPTIMISM']},
+ {code:'ETC',name:'Ethereum Classic',logo:'Ξ',networks:['ETC']},
+ {code:'FIL',name:'Filecoin',logo:'F',networks:['FILECOIN']},
+ {code:'ALGO',name:'Algorand',logo:'A',networks:['ALGO']},
+ {code:'ICP',name:'Internet Computer',logo:'∞',networks:['ICP']},
+ {code:'UNI',name:'Uniswap',logo:'🦄',networks:['ERC20']},
+ {code:'AAVE',name:'Aave',logo:'A',networks:['ERC20']}
 ];function notice(t,type=''){const n=$('status');n.textContent=t;n.className='notice '+type}
 function setMode(m){mode=m;window.__afriAuthMode=m;$('loginTab').classList.toggle('active',m==='login');$('signupTab').classList.toggle('active',m==='signup');$('nameField').classList.toggle('hidden',m!=='signup');$('phoneField').classList.toggle('hidden',m!=='signup');$('countryField').classList.toggle('hidden',m!=='signup');$('referralCodeField').classList.toggle('hidden',m!=='signup');$('confirmField').classList.toggle('hidden',m!=='signup');$('authTitle').textContent=m==='login'?'Connexion':'Créer mon compte';$('authSub').textContent=m==='login'?'Accédez à votre espace AfriCart.':'Rejoignez AfriCart en quelques instants.';$('submitBtn').textContent=m==='login'?'Se connecter':'Créer mon compte';$('password').value='';$('confirmPassword').value='';$('status').textContent='';$('status').className='notice hidden'}
 $('signupReferralCode').value=new URLSearchParams(location.search).get('ref')||'';$('loginTab').onclick=()=>setMode('login');$('signupTab').onclick=()=>setMode('signup');
