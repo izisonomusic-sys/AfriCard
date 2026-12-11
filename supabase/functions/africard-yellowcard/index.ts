@@ -93,17 +93,55 @@ Deno.serve(async (req: Request) => {
       const sequence = String(event.sequenceId || "");
       if (sequence.startsWith("AFRICARD-")) {
         const orderId = sequence.slice("AFRICARD-".length);
-        const status = String(event.status || "").toLowerCase();
-        let nextStatus: string | null = null;
-        if (eventType.endsWith(".COMPLETE") || status === "complete" || status === "completed") nextStatus = "completed";
-        else if (eventType.endsWith(".FAILED") || status === "failed") nextStatus = "failed";
-        else if (eventType.includes("PROCESSING") || status === "processing" || status === "pending") nextStatus = "processing";
-        if (nextStatus) {
-          const patch: Record<string, unknown> = { status: nextStatus, updated_at: new Date().toISOString() };
-          if (event.transactionHash) patch.blockchain_tx_hash = String(event.transactionHash);
-          if (nextStatus === "failed") patch.failure_reason = String(event.error || event.errorCode || "Échec Yellow Card");
-          const { error } = await admin.from("crypto_exchange_orders").update(patch).eq("id", orderId).eq("provider_name", "Yellow Card");
-          if (error) throw error;
+        const { data: order, error: orderError } = await admin
+          .from("crypto_exchange_orders")
+          .select("id,direction,status")
+          .eq("id", orderId)
+          .eq("provider_name", "Yellow Card")
+          .maybeSingle();
+        if (orderError) throw orderError;
+        if (order) {
+          const currentStatus = String(order.status || "").toLowerCase();
+          // Un statut terminal ne doit jamais être écrasé par un ancien événement tardif.
+          if (!["completed", "failed", "cancelled", "expired"].includes(currentStatus)) {
+            const eventName = eventType;
+            const eventStatus = String(event.status || "").toLowerCase();
+            let nextStatus: string | null = null;
+            const failed = eventName.endsWith(".FAILED") || eventStatus === "failed";
+            if (failed) {
+              nextStatus = "failed";
+            } else if (order.direction === "buy_crypto") {
+              // RECEIVE.COMPLETE = fiat reçu seulement. La commande reste en traitement
+              // jusqu'à la confirmation du transfert crypto / règlement direct.
+              if (["CRYPTO_SEND.COMPLETE", "RECEIVE.SETTLEMENT_COMPLETE", "COLLECTION.SETTLEMENT_COMPLETE"].includes(eventName)) {
+                nextStatus = "completed";
+              } else if (
+                ["RECEIVE.COMPLETE", "COLLECTION.COMPLETE"].includes(eventName) ||
+                eventName.includes("PROCESSING") || eventName.includes("PENDING") ||
+                eventStatus === "processing" || eventStatus === "pending"
+              ) {
+                nextStatus = "processing";
+              }
+            } else if (order.direction === "sell_crypto") {
+              // La réception crypto n'est pas encore le versement XOF. Attendre SEND.COMPLETE.
+              if (["SEND.COMPLETE", "PAYMENT.COMPLETE"].includes(eventName)) {
+                nextStatus = "completed";
+              } else if (
+                ["CRYPTO_RECEIVE.COMPLETE", "SEND.PENDING_SETTLEMENT", "PAYMENT.PENDING_SETTLEMENT"].includes(eventName) ||
+                eventName.includes("PROCESSING") || eventName.includes("PENDING") ||
+                eventStatus === "processing" || eventStatus === "pending"
+              ) {
+                nextStatus = "processing";
+              }
+            }
+            if (nextStatus) {
+              const patch: Record<string, unknown> = { status: nextStatus, updated_at: new Date().toISOString() };
+              if (event.transactionHash) patch.blockchain_tx_hash = String(event.transactionHash);
+              if (nextStatus === "failed") patch.failure_reason = String(event.error || event.errorCode || "Échec Yellow Card");
+              const { error } = await admin.from("crypto_exchange_orders").update(patch).eq("id", orderId).eq("provider_name", "Yellow Card");
+              if (error) throw error;
+            }
+          }
         }
       }
       const { error: markError } = await admin.from("provider_events").update({ processed_at: new Date().toISOString(), processing_error: null }).eq("provider","yellowcard").eq("event_id",eventId);
