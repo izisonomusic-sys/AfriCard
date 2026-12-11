@@ -124,3 +124,20 @@ The Edge Function now includes these server actions:
 ### Remaining integration work before launch
 
 The function and schema preparation do not yet connect the public exchange screen to `save-kyc`, `channels`, `networks`, `quote` and `create-order`. The exchange screen currently continues to save drafts only. The migration in this branch must be applied to the AfriCard Supabase project before deploying the updated Edge Function. The final UI must present Yellow Card's live payment instructions for buys and the returned deposit address/tag/expiry for sells, and it must refresh order status from the backend. Do not activate either flag just to test that screen.
+
+
+## Parcours KYC unique AfriCard — Monerails + Yellow Card
+
+AfriCard now uses one customer-facing KYC form and two provider-specific decisions:
+
+1. On submission, the same identity metadata is encrypted and saved in `yellowcard_customer_kyc` through Supabase Vault (AES-256-GCM). The encryption key is generated once and remains inside Vault; only the service-role Edge Function can retrieve it through the restricted `africard_get_yellowcard_kyc_key()` RPC.
+2. The same form submission sends the identity fields and document images directly to Monerails. Monerails reviews the cardholder and returns its independent status through `cardholder.kyc_updated`.
+3. Yellow Card does not provide a standalone customer KYC-approval request in this API flow. Its API requires the customer's KYC metadata on each receive/send transaction; hard-copy documents are requested only in specific official cases. AfriCard therefore stores the same metadata securely once and automatically attaches it to the customer's first and subsequent Yellow Card orders after the Production route is enabled. Yellow Card's own screening status is tracked separately.
+4. `user_provider_kyc` is readable only by the authenticated owner (SELECT policy); all inserts/updates remain server-side. `profiles.kyc_status` is `verified` only when both provider rows are `verified`. A rejection by either provider is reflected as a global rejection, but card issuance still checks Monerails specifically.
+5. A successful Yellow Card direct-settlement order confirms acceptance of the submitted KYC metadata; `PENDING_KYC` moves the crypto status to `in_review`, and a KYC-specific rejection is recorded separately from an ordinary payment failure.
+
+**Important distinction:** the user completes one form, but the two providers do not share or inherit each other's approval. Monerails can approve the cardholder before Yellow Card performs its own screening; Yellow Card's screening begins when the first eligible transaction is submitted. No synthetic or cross-provider approval is created.
+
+The form's consent explicitly names both providers. The Yellow Card metadata vault stores identity fields only; document images are sent to Monerails and are not duplicated to Yellow Card because the API KYC metadata contract does not require hard copies for every transaction.
+
+The live exchange UI still saves drafts and `YELLOWCARD_TRANSACTIONS_ENABLED` remains false. Do not enable the flag until the KYB approval, Production credentials, channels, settlement webhooks, reconciliation and customer-facing order lifecycle are validated.
