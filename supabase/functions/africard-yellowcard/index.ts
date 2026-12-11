@@ -21,9 +21,9 @@ async function hmac(secret: string, value: string) {
 function config() {
   const apiKey = Deno.env.get("YELLOWCARD_API_KEY") || "";
   const secret = Deno.env.get("YELLOWCARD_SECRET_KEY") || "";
-  const environment = (Deno.env.get("YELLOWCARD_ENVIRONMENT") || "sandbox").toLowerCase();
-  if (!["sandbox","production"].includes(environment)) throw new Error("YELLOWCARD_ENVIRONMENT doit être sandbox ou production.");
-  const expectedBase = environment === "production" ? "https://api.yellowcard.io" : "https://sandbox.api.yellowcard.io";
+  const environment = (Deno.env.get("YELLOWCARD_ENVIRONMENT") || "production").toLowerCase();
+  if (environment !== "production") throw new Error("AfriCart utilise uniquement Yellow Card Production. Configurez les identifiants Live et YELLOWCARD_ENVIRONMENT=production.");
+  const expectedBase = "https://api.yellowcard.io";
   const base = (Deno.env.get("YELLOWCARD_BASE_URL") || expectedBase).replace(/\/$/,"");
   if (base !== expectedBase) throw new Error("L’URL Yellow Card ne correspond pas à l’environnement sélectionné : " + environment + ".");
   return { apiKey, secret, base, environment };
