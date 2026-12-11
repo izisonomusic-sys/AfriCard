@@ -1,0 +1,20 @@
+create or replace function public.admin_profit_treasury_summary_for(p_admin_id uuid)
+returns jsonb language plpgsql security definer set search_path=public as $$
+declare v_credits bigint; v_reversals bigint; v_debits bigint; v_paid bigint; v_held bigint; v_ledger jsonb; v_withdrawals jsonb; v_breakdown jsonb; v_deposits jsonb; v_fee_policy jsonb;
+begin
+ if not exists(select 1 from public.admin_roles where user_id=p_admin_id and role='admin') then raise exception 'ADMIN_ONLY'; end if;
+ select coalesce(sum(amount_xof) filter(where entry_type='credit'),0),coalesce(sum(amount_xof) filter(where entry_type='reversal'),0),coalesce(sum(amount_xof) filter(where entry_type='debit'),0) into v_credits,v_reversals,v_debits from public.africard_profit_ledger;
+ select coalesce(sum(amount_xof),0) into v_paid from public.africard_profit_withdrawals where status='succeeded';
+ select coalesce(sum(amount_xof+fee_reserve_xof),0) into v_held from public.africard_profit_withdrawals where status in ('requested','processing');
+ with sources(source_type) as (values ('card_margin'),('card_transaction_fee'),('virtual_number_margin'),('crypto_margin'),('withdrawal_fee'),('manual_adjustment')),
+ totals as (select source_type,coalesce(sum(amount_xof) filter(where entry_type='credit'),0)::bigint credits_xof,coalesce(sum(amount_xof) filter(where entry_type='reversal'),0)::bigint reversals_xof,coalesce(sum(amount_xof) filter(where entry_type='debit'),0)::bigint debits_xof from public.africard_profit_ledger group by source_type)
+ select coalesce(jsonb_agg(jsonb_build_object('source_type',s.source_type,'credits_xof',coalesce(t.credits_xof,0),'reversals_xof',coalesce(t.reversals_xof,0),'debits_xof',coalesce(t.debits_xof,0),'net_xof',coalesce(t.credits_xof,0)-coalesce(t.reversals_xof,0)-coalesce(t.debits_xof,0)) order by s.source_type),'[]'::jsonb) into v_breakdown
+ from sources s left join totals t using(source_type);
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) into v_ledger from (select source_type,source_id,entry_type,amount_xof,description,created_at from public.africard_profit_ledger order by created_at desc limit 100) x;
+ select coalesce(jsonb_agg(to_jsonb(w) order by w.created_at desc),'[]'::jsonb) into v_withdrawals from (select id,amount_xof,fee_reserve_xof,status,provider_settlement_id,provider_fee_xof,failure_code,failure_message,created_at,updated_at from public.africard_profit_withdrawals order by created_at desc limit 50) w;
+ select jsonb_build_object('succeeded_count',count(*) filter(where purpose='wallet_deposit' and status='succeeded'),'gross_collected_xof',coalesce(sum(amount) filter(where purpose='wallet_deposit' and status='succeeded'),0),'provider_fees_xof',coalesce(sum(provider_fee) filter(where purpose='wallet_deposit' and status='succeeded'),0),'customer_wallet_credits_xof',coalesce(sum(credited_amount) filter(where purpose='wallet_deposit' and status='succeeded'),0),'pending_deposit_count',count(*) filter(where purpose='wallet_deposit' and status='processing'),'pending_deposit_reserve_xof',coalesce(sum(amount) filter(where purpose='wallet_deposit' and status='processing'),0)) into v_deposits from public.payment_intents;
+ select to_jsonb(p)-'id' into v_fee_policy from public.platform_fee_policies p order by id limit 1;
+ return jsonb_build_object('gross_credits_xof',v_credits,'reversals_xof',v_reversals,'ledger_debits_xof',v_debits,'withdrawn_xof',v_paid,'reserved_xof',v_held,'available_xof',v_credits-v_reversals-v_debits-v_paid-v_held,'breakdown',v_breakdown,'deposits',v_deposits,'fee_policy',coalesce(v_fee_policy,'{}'::jsonb),'ledger',v_ledger,'withdrawals',v_withdrawals);
+end $$;
+revoke all on function public.admin_profit_treasury_summary_for(uuid) from public,anon,authenticated;
+grant execute on function public.admin_profit_treasury_summary_for(uuid) to service_role;
