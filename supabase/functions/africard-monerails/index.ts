@@ -191,9 +191,13 @@ async function fundCard(user:any,b:any){
   return json({operation_id:op,status:finalStatus,amount_xof:exactXof,amount_usd_cents:cents,rate_xof_per_usd:rate.rate});
  }catch(e:any){
   if(e.status&&e.status<500){
-   await db.rpc("monerails_refund_wallet",{p_user_id:user.id,p_amount_xof:exactXof,p_reference:"card-fund-refund:"+op,p_description:"Remboursement : recharge carte refusée",p_metadata:{operation_id:op}});
-   await db.from("monerails_provider_operations").update({status:"refunded",provider_payload:{error:e.message},updated_at:new Date().toISOString()}).eq("id",op);
-   return json({operation_id:op,error:e.code==="balance_insufficient"?"Le solde cartes de l’émetteur est insuffisant. Votre portefeuille AfriCard a été remboursé.":e.message||"Recharge refusée; portefeuille remboursé."},502);
+   const refund=await db.rpc("monerails_refund_wallet",{p_user_id:user.id,p_amount_xof:exactXof,p_reference:"card-fund-refund:"+op,p_description:"Remboursement : recharge carte refusée",p_metadata:{operation_id:op}});
+   if(refund.error){
+    await db.from("monerails_provider_operations").update({status:"refund_pending",provider_payload:{error:e.message,refund_error:refund.error.message},updated_at:new Date().toISOString()}).eq("id",op);
+    return json({operation_id:op,status:"refund_pending",error:"La recharge carte a été refusée, mais le remboursement n’a pas pu être confirmé. Contactez le support AfriCard; ne relancez pas l’opération."},503);
+   }
+   await db.from("monerails_provider_operations").update({status:"refunded",provider_payload:{error:e.message,refund_confirmed:true},updated_at:new Date().toISOString()}).eq("id",op);
+   return json({operation_id:op,status:"refunded",error:e.code==="balance_insufficient"?"Le solde cartes de l’émetteur est insuffisant. Votre portefeuille AfriCard a été remboursé.":e.message||"Recharge refusée; portefeuille remboursé."},502);
   }
   await db.from("monerails_provider_operations").update({status:"pending",provider_payload:{error:String(e.message||e),uncertain:true},updated_at:new Date().toISOString()}).eq("id",op);
   return json({operation_id:op,error:"Résultat fournisseur incertain. La demande reste en vérification; aucun nouvel essai automatique ne sera lancé."},202);
