@@ -43,10 +43,12 @@ jobs:
           deno-version: v2.x
       - name: Type-check Yellow Card edge function
         run: deno check --no-lock supabase/functions/africard-yellowcard/index.ts
+      - name: Type-check Monerails edge function
+        run: deno check --no-lock supabase/functions/africard-monerails/index.ts
       - name: Verify source files and migrations
         run: |
           test -s supabase/migrations/20261207102320_add_exchange_payment_method.sql
-          test -s supabase/migrations/20261211110000_prepare_yellowcard_kyc_and_order_metadata.sql
+          test -s supabase/migrations/20261211083729_prepare_yellowcard_shared_kyc.sql
           test -s supabase/functions/africard-yellowcard/index.ts
           test -s supabase/functions/africard-monerails/index.ts
           test -s supabase/functions/africard-saspay/index.ts
