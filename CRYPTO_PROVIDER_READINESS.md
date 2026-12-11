@@ -86,3 +86,15 @@ Until production credentials and onboarding are confirmed, the frontend must kee
 - A **sell** is not complete when the incoming crypto is merely received. It remains processing until the local-currency payout reaches `SEND.COMPLETE` (or the documented legacy equivalent).
 - The handler recognizes current v2 event families (`RECEIVE.*`, `SEND.*`, `CRYPTO_SEND.*`) and selected legacy settlement events during migration. Unknown completion events are not treated as proof of settlement.
 - Terminal order statuses are protected from late, stale events that would otherwise downgrade a completed or failed order.
+
+## Yellow Card transaction API contract (preparation)
+
+The intended live integration uses the current direct-settlement endpoints, not the deprecated collections/payments endpoints:
+
+- **Buy XOF → crypto:** quote with `transactionType: "Buy"`, then `POST /business/receive` with `recipient` KYC, a `source` Mobile Money payer account, the live receive `channelId`, a unique `sequenceId`, `localAmount`, `currency`, `country`, `customerType: "retail"`, stable `customerUID`, `forceAccept: true`, `directSettlement: true`, and `settlementInfo` containing the user's crypto wallet address, coin and network.
+- **Sell crypto → XOF:** quote with `transactionType: "Sell"`, then `POST /business/send` with `sender` KYC, a `destination` Mobile Money account (name, international phone, `accountType: "momo"`, live `networkId`), live send `channelId`, unique `sequenceId`, `localAmount`, `currency`, `country`, `reason: "other"`, `customerType: "retail"`, stable `customerUID`, `forceAccept: true`, `directSettlement: true`, and `settlementInfo` with the coin, network and crypto amount.
+- For both directions, the channel and network identifiers must be fetched from the merchant's account and filtered by country, currency, direction, type and active status. Do not use example IDs from public documentation.
+- KYC is required on every send/receive. The customer data must be collected with explicit consent and stored separately from the Monerails cardholder record; Monerails approval alone is not proof that Yellow Card's KYC payload is complete. Nigeria has extra BVN requirements.
+- Use a stable `customerUID` and a unique `sequenceId` per order. Do not retry a create call with a new sequence ID after an ambiguous provider response; reconcile by the original sequence ID first.
+
+The live receive/send actions are not exposed to the user interface yet. They remain server-side work behind the disabled transaction flag. The frontend draft button still does not trigger a provider payment.
