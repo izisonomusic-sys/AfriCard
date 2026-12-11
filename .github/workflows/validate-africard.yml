@@ -48,6 +48,7 @@ jobs:
       - name: Check admin crypto margin controls
         run: |
           node --check africard-admin-crypto-margin.js
+          node --check africard-admin-profit-treasury.js
           test -s africard-admin-crypto-margin.css
       - name: Install Deno
         uses: denoland/setup-deno@v2
@@ -57,6 +58,8 @@ jobs:
         run: deno check --no-lock supabase/functions/africard-yellowcard/index.ts
       - name: Type-check Monerails edge function
         run: deno check --no-lock supabase/functions/africard-monerails/index.ts
+      - name: Type-check profit treasury edge function
+        run: deno check --no-lock supabase/functions/africard-profit-treasury/index.ts
       - name: Verify source files and migrations
         run: |
           test -s supabase/migrations/20261207102320_add_exchange_payment_method.sql
@@ -65,9 +68,11 @@ jobs:
           test -s supabase/migrations/20261211093348_admin_crypto_margin_controls.sql
           test -s supabase/migrations/20261211093502_admin_crypto_margin_controls_security.sql
           test -s supabase/migrations/20261211094100_crypto_minimum_fee_100.sql
+          test -s supabase/migrations/20261211101500_africard_profit_treasury.sql
           test -s supabase/functions/africard-yellowcard/index.ts
           test -s supabase/functions/africard-monerails/index.ts
           test -s supabase/functions/africard-saspay/index.ts
+          test -s supabase/functions/africard-profit-treasury/index.ts
       - name: Package complete source archive
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
