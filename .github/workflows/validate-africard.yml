@@ -37,6 +37,10 @@ jobs:
               node --check "$file"
             fi
           done
+      - name: Check KYC date picker syntax and behavior
+        run: |
+          node --check africard-kyc-date-picker.js
+          node africard-kyc-date-picker.test.cjs
       - name: Install Deno
         uses: denoland/setup-deno@v2
         with:
