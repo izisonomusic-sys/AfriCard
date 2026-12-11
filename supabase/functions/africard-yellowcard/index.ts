@@ -265,9 +265,9 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     const body = JSON.parse(raw || "{}");
     const action = String(body.action || "");
-    const { apiKey, secret, base, environment } = config();
 
     if (action === "health") {
+      const { apiKey, secret, environment } = config();
       const { data: role, error } = await admin.from("admin_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
       if (error) throw error;
       if (!role) return json({ error: "Accès administrateur requis." }, 403);
@@ -338,6 +338,7 @@ Deno.serve(async (req: Request) => {
       if (statusError) throw statusError;
       return json({ saved: true, provider: "Yellow Card", status: "not_started", message: "Les informations sont enregistrées de manière sécurisée et seront jointes au premier ordre Yellow Card.", consent_at: consentAt });
     }
+    const { apiKey, secret, base, environment } = config();
     if (!apiKey || !secret) return json({ error: "API Yellow Card non configurée. Les secrets YELLOWCARD_API_KEY et YELLOWCARD_SECRET_KEY sont requis." }, 503);
 
     if (action === "channels") {
