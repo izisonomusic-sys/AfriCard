@@ -166,7 +166,7 @@ Deno.serve(async (req: Request) => {
         const orderId = sequence.slice("AFRICARD-".length);
         const { data: order, error: orderError } = await admin
           .from("crypto_exchange_orders")
-          .select("id,direction,status")
+          .select("id,user_id,direction,status")
           .eq("id", orderId)
           .eq("provider_name", "Yellow Card")
           .maybeSingle();
@@ -229,7 +229,7 @@ Deno.serve(async (req: Request) => {
             }
             if (providerKycStatus) {
               const { error: kycError } = await admin.from("user_provider_kyc").upsert({
-                user_id: orderId ? (await admin.from("crypto_exchange_orders").select("user_id").eq("id", orderId).maybeSingle()).data?.user_id : null,
+                user_id: order.user_id,
                 provider: "crypto",
                 status: providerKycStatus,
                 provider_reference: String(event.id || event.sequenceId || ""),
@@ -239,8 +239,7 @@ Deno.serve(async (req: Request) => {
                 metadata: { provider: "yellowcard", last_event: eventType, kyc_metadata_saved: true },
               }, { onConflict: "user_id,provider" });
               if (kycError) throw kycError;
-              const orderOwner = await admin.from("crypto_exchange_orders").select("user_id").eq("id", orderId).maybeSingle();
-              if (orderOwner.data?.user_id) await syncAggregateKyc(admin, orderOwner.data.user_id);
+              await syncAggregateKyc(admin, order.user_id);
             }
           }
         }
