@@ -2282,17 +2282,19 @@ async function loadCardPaymentOperators(country){
 }
 $('cardMobileMoneyForm').onsubmit=async e=>{
  e.preventDefault();const status=$('cardMobileMoneyStatus'),btn=$('submitCardMobileMoney');
- const first=$('cardPaymentFirstName').value.trim(),last=$('cardPaymentLastName').value.trim(),phone=$('cardPaymentPhone').value.trim(),operator=$('cardPaymentOperator').value,country=$('cardPaymentCountry').value,displayName=$('newCardName').value.trim();
+ let first='',last='';const phone=$('cardPaymentPhone').value.trim(),operator=$('cardPaymentOperator').value,country=$('cardPaymentCountry').value,displayName=$('newCardName').value.trim();
  if(phone.length<8||!operator){status.textContent='Renseignez le prénom, le nom, le pays, le moyen de paiement et un numéro valide.';status.className='notice error';return}
  if(!cardFxQuote){status.textContent='Le taux de change est indisponible. Retournez à la création de carte et réessayez.';status.className='notice error';return}
  btn.disabled=true;status.textContent='Vérification de votre identité et préparation du paiement…';status.className='notice';
  try{
-  const holder=await supabase.from('monerails_cardholders').select('status').eq('user_id',currentUser.id).maybeSingle();
+  const holder=await supabase.from('monerails_cardholders').select('status,first_name,last_name').eq('user_id',currentUser.id).maybeSingle();
   if(holder.error)throw new Error('Impossible de vérifier votre identité. Réessayez.');
   if(holder.data?.status!=='verified'){status.textContent='La vérification de votre pièce d’identité est obligatoire avant l’achat d’une carte.';status.className='notice error';await refreshIssuerKyc();navigate('kyc');return}
+  first=String(holder.data?.first_name||'').trim();last=String(holder.data?.last_name||'').trim();
+  if(first.length<2||last.length<2)throw new Error('Votre identité vérifiée est incomplète. Actualisez votre profil KYC avant de confirmer.');
   const ready=await monerailsApi({action:'check_card_program'});if(!ready.available)throw new Error(ready.message||'Programme de cartes indisponible.');
   status.textContent='Envoi de la demande de paiement à Monerails…';
-  cardIdsBeforeOrder=userCards.map(card=>card.id);const result=await monerailsApi({action:'create_card_mobile_money',display_name:displayName,network:selectedCardNetwork,color_key:selectedCardColor,amount_xof:Number(cardFxQuote.xof_amount),country,operator,phone,customer_name:currentUser.user_metadata?.full_name||displayName,idempotency_key:crypto.randomUUID()});
+  cardIdsBeforeOrder=userCards.map(card=>card.id);const result=await monerailsApi({action:'create_card_mobile_money',display_name:displayName,network:selectedCardNetwork,color_key:selectedCardColor,amount_xof:Number(cardFxQuote.xof_amount),country,operator,phone,customer_name:first+' '+last,idempotency_key:crypto.randomUUID()});
   activeCardPaymentIntent=result.payment_intent_id||null;
   if(!await finishCardPayment(result)){status.textContent='Demande envoyée. Confirmez le paiement sur votre téléphone ou dans la fenêtre sécurisée ci-dessous.';status.className='notice success';await showCardPaymentResult(result);startCardPaymentPolling()}
  }catch(err){status.textContent=err.message;status.className='notice error'}finally{btn.disabled=false}
