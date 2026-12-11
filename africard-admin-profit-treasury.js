@@ -42,6 +42,11 @@
         <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Montant demandé</th><th>Réserve frais</th><th>Frais fournisseur</th><th>Statut</th><th>Action</th></tr></thead><tbody id="afriProfitWithdrawals"><tr><td colspan="6">Chargement…</td></tr></tbody></table></div>
       </div>
       <div class="section" style="margin-top:16px">
+        <div class="sectionhead"><h3>Marge réelle par activité</h3><span class="muted">Uniquement les commissions effectivement acquises</span></div>
+        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Activité</th><th>Crédits</th><th>Annulations</th><th>Débits / frais</th><th>Net comptabilisé</th></tr></thead><tbody id="afriProfitBreakdown"><tr><td colspan="5">Chargement…</td></tr></tbody></table></div>
+        <p class="muted" id="afriProfitDeposits">Les dépôts clients sont des fonds dus aux clients, pas du bénéfice. Leur montant brut, les frais Monerails et le montant crédité au portefeuille sont affichés séparément.</p>
+      </div>
+      <div class="section" style="margin-top:16px">
         <div class="sectionhead"><h3>Journal des bénéfices</h3><span class="muted">100 dernières écritures</span></div>
         <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Origine</th><th>Type</th><th>Montant</th><th>Description</th></tr></thead><tbody id="afriProfitLedger"><tr><td colspan="5">Chargement…</td></tr></tbody></table></div>
         <p class="muted">Les marges crypto restent exclues tant que les opérations ne sont pas finalisées et que les frais réellement encaissés ne sont pas établis.</p>
@@ -79,11 +84,15 @@
       $('afriProfitReserved').textContent=xof(d.reserved_xof);
       const liquidity=$('afriProfitLiquidity');
       if(liquidity) {
-        if(d.provider_balance_status==='live') liquidity.textContent='Monerails XOF disponible : '+xof(d.provider_available_xof)+' · Soldes clients à protéger : '+xof(d.customer_wallet_liability_xof)+' · Solde libre après couverture : '+xof(d.provider_free_after_wallets_xof)+(Number(d.pending_card_orders||0)>0?' · Des commandes carte sont en cours : retraits bloqués.':'');
+        if(d.provider_balance_status==='live') liquidity.textContent='Monerails XOF disponible : '+xof(d.provider_available_xof)+' · Portefeuilles clients : '+xof(d.customer_wallet_liability_xof)+' · Dépôts en cours réservés : '+xof(d.pending_deposit_reserve_xof)+' · Numéros en cours réservés : '+xof(d.pending_number_reserve_xof)+' · Solde libre prudent : '+xof(d.provider_free_after_wallets_xof)+(Number(d.pending_card_orders||0)>0?' · Commandes carte en cours : retraits bloqués.':'');
         else liquidity.textContent='Solde Monerails Live non vérifié : les retraits restent bloqués tant que le solde fournisseur et les engagements clients ne peuvent pas être contrôlés.';
       }
+      const names={card_margin:'Émission de cartes',card_transaction_fee:'Commissions sur paiements carte',virtual_number_margin:'Numéros virtuels (5SIM)',crypto_margin:'Échanges crypto',withdrawal_fee:'Frais de reversement',manual_adjustment:'Ajustements'};
+      const breakdown=Array.isArray(d.breakdown)?d.breakdown:[];
+      $('afriProfitBreakdown').innerHTML=breakdown.length?breakdown.map(r=>'<tr><td>'+esc(names[r.source_type]||r.source_type)+'</td><td>'+esc(xof(r.credits_xof))+'</td><td>'+esc(xof(r.reversals_xof))+'</td><td>'+esc(xof(r.debits_xof))+'</td><td><strong>'+esc(xof(r.net_xof))+'</strong></td></tr>').join(''):'<tr><td colspan="5">Aucune marge confirmée par activité pour le moment.</td></tr>';
+      if(d.deposits){const dep=d.deposits;$('afriProfitDeposits').textContent='Dépôts Mobile Money confirmés : '+xof(dep.gross_collected_xof)+' · Frais fournisseur Monerails : '+xof(dep.provider_fees_xof)+' · Portefeuilles clients crédités : '+xof(dep.customer_wallet_credits_xof)+' · Dépôts en cours : '+Number(dep.pending_deposit_count||0)+'. Ces sommes ne sont pas comptées comme bénéfices.';}
       const ledger=Array.isArray(d.ledger)?d.ledger:[];
-      $('afriProfitLedger').innerHTML=ledger.length?ledger.map(r=>'<tr><td>'+esc(new Date(r.created_at).toLocaleString('fr-FR'))+'</td><td>'+esc(({card_margin:'Cartes',virtual_number_margin:'Numéros virtuels',crypto_margin:'Crypto',withdrawal_fee:'Frais de retrait',manual_adjustment:'Ajustement'}[r.source_type]||r.source_type))+'</td><td>'+esc(r.entry_type==='credit'?'Crédit':r.entry_type==='reversal'?'Annulation':'Débit')+'</td><td>'+esc(xof(r.amount_xof))+'</td><td>'+esc(r.description)+'</td></tr>').join(''):'<tr><td colspan="5">Aucun bénéfice confirmé pour le moment.</td></tr>';
+      $('afriProfitLedger').innerHTML=ledger.length?ledger.map(r=>'<tr><td>'+esc(new Date(r.created_at).toLocaleString('fr-FR'))+'</td><td>'+esc((names[r.source_type]||r.source_type))+'</td><td>'+esc(r.entry_type==='credit'?'Crédit':r.entry_type==='reversal'?'Annulation':'Débit')+'</td><td>'+esc(xof(r.amount_xof))+'</td><td>'+esc(r.description)+'</td></tr>').join(''):'<tr><td colspan="5">Aucun bénéfice confirmé pour le moment.</td></tr>';
       const withdrawals=Array.isArray(d.withdrawals)?d.withdrawals:[];
       $('afriProfitWithdrawals').innerHTML=withdrawals.length?withdrawals.map(w=>{
         const action=w.status==='requested'?'<button type="button" class="secondary" data-profit-action="execute" data-id="'+esc(w.id)+'">Valider et transférer</button>':w.status==='processing'?'<button type="button" class="secondary" data-profit-action="sync" data-id="'+esc(w.id)+'">Synchroniser</button>':'—';

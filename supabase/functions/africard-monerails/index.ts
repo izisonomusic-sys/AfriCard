@@ -94,6 +94,33 @@ try{
 }
  else if(["card.transaction","card.refunded","card.reversed"].includes(type)){const tx=String(o.id||""),providerCard=String(o.card||"");const q=await db.from("cards").select("id,user_id").eq("provider_card_id",providerCard).maybeSingle();if(q.data&&tx){const amount=Math.abs(Number(o.gross||o.amount||0));const up=await db.from("card_provider_transactions").upsert({provider_transaction_id:tx,provider_event_id:eventId,user_id:q.data.user_id,card_id:q.data.id,transaction_type:type,status:o.status||"succeeded",amount_usd_cents:amount,currency:o.currency||"USD",merchant:o.counterparty||o.description||o.merchant?.name||o.merchant||null,provider_created_at:o.created_at||ev.created_at,payload:o},{onConflict:"provider_transaction_id"});if(up.error)throw up.error;if(type==="card.refunded"||type==="card.reversed"){const originalTx=String(o.source?.id||o.metadata?.original_transaction_id||tx);const f=await db.from("card_transaction_fee_accruals").select("*").eq("provider_transaction_id",originalTx).maybeSingle();if(f.data&&f.data.status==="collected"){const rf=await db.rpc("monerails_refund_wallet",{p_user_id:q.data.user_id,p_amount_xof:f.data.fee_xof,p_reference:"card-fee-reversal:"+originalTx,p_description:"Annulation de commission après remboursement carte",p_metadata:{provider_transaction_id:originalTx,refund_transaction_id:tx}});if(rf.error)throw rf.error;}if(f.data)await db.from("card_transaction_fee_accruals").update({status:"reversed"}).eq("provider_transaction_id",originalTx);}}}
  else if(type==="card.funded"||type==="card.withdrawn"){const q=await db.from("cards").select("id").eq("provider_card_id",String(o.card||"")).maybeSingle();if(q.data){const fresh=await callApi("/cards/"+String(o.card));const exactBalance=Number(fresh.data?.balance);if(Number.isFinite(exactBalance))await db.from("cards").update({balance_usd_cents:exactBalance,updated_at:new Date().toISOString()}).eq("id",q.data.id);const opType=type==="card.funded"?"card_fund":"card_withdraw",amount=Number(o.amount||o.gross||0);let pendingQuery=db.from("monerails_provider_operations").select("id").eq("card_id",q.data.id).eq("status","pending").eq("operation_type",opType);if(Number.isFinite(amount)&&amount>0)pendingQuery=pendingQuery.eq("amount_usd_cents",amount);const pending=await pendingQuery.order("created_at",{ascending:true}).limit(1).maybeSingle();if(pending.data)await db.from("monerails_provider_operations").update({status:"succeeded",provider_operation_id:String(o.id),provider_payload:o,updated_at:new Date().toISOString()}).eq("id",pending.data.id);}}else if(["card.frozen","card.unfrozen","card.terminated"].includes(type)){const providerCard=String(o.id||""),patch:any={updated_at:new Date().toISOString()};if(type==="card.frozen")patch.status="frozen";if(type==="card.unfrozen")patch.status="active";if(type==="card.terminated")patch.status="cancelled";if(typeof o.balance==="number")patch.balance_usd_cents=o.balance;const card=await db.from("cards").select("id").eq("provider_card_id",providerCard).maybeSingle();await db.from("cards").update(patch).eq("provider_card_id",providerCard);if(card.data&&type==="card.unfrozen"){await db.from("monerails_provider_operations").update({status:"succeeded",provider_payload:o,updated_at:new Date().toISOString()}).eq("card_id",card.data.id).eq("operation_type","card_unfreeze").eq("status","pending");}if(card.data&&type==="card.frozen"){await db.from("monerails_provider_operations").update({status:"succeeded",provider_payload:o,updated_at:new Date().toISOString()}).eq("card_id",card.data.id).eq("operation_type","card_freeze").eq("status","pending");}}
+
+ else if(type==="settlement.succeeded"||type==="settlement.failed"){
+  const settlementId=String(o.id||"");
+  if(settlementId){
+   const found=await db.from("africard_profit_withdrawals").select("id,status").eq("provider_settlement_id",settlementId).maybeSingle();
+   if(found.error)throw found.error;
+   if(found.data&&found.data.status==="processing"){
+    const succeeded=type==="settlement.succeeded"&&o.status==="succeeded";
+    const fee=Math.max(0,Math.round(Number(o.fee||0)));
+    if(succeeded&&fee>0){
+     const debit=await db.from("africard_profit_ledger").upsert({
+      source_type:"withdrawal_fee",source_id:found.data.id,entry_type:"debit",amount_xof:fee,
+      description:"Frais Monerails du retrait de bénéfices",
+      metadata:{settlement_id:settlementId,event_id:eventId}
+     },{onConflict:"source_type,source_id,entry_type",ignoreDuplicates:true});
+     if(debit.error)throw debit.error;
+    }
+    const saved=await db.from("africard_profit_withdrawals").update({
+     status:succeeded?"succeeded":"failed",provider_fee_xof:fee,
+     failure_code:succeeded?null:(o.failure_code||"settlement_failed"),
+     failure_message:succeeded?null:(o.failure_message||"Le reversement Monerails a échoué."),
+     completed_at:succeeded?new Date().toISOString():null,updated_at:new Date().toISOString()
+    }).eq("id",found.data.id).eq("status","processing");
+    if(saved.error)throw saved.error;
+   }
+  }
+ }
  await db.from("monerails_webhook_events").update({processed_at:new Date().toISOString()}).eq("event_id",eventId);return json({received:true,processed:true});
 }catch(e){await db.from("monerails_webhook_events").update({processing_error:String(e)}).eq("event_id",eventId);return json({received:true,processed:false,error:"Event saved but processing failed; retry required"},500);}}
 async function listOperators(user:any,b:any){const country=String(b.country||"TG").toUpperCase();if(!["BJ","BF","CI","GW","ML","NE","SN","TG"].includes(country))return json({error:"Pays non pris en charge."},400);try{const r=await callApi("/operators?currency=XOF&country="+country);return json({country,operators:(r.data?.data||[]).map((x:any)=>({code:x.code,name:x.name,country:x.country,authorization:x.authorization||[],ussd_code:x.ussd_code||null}))});}catch(e:any){return json({error:e.message||"Liste des opérateurs indisponible."},502);}}

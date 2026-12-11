@@ -69,6 +69,7 @@ jobs:
           test -s supabase/migrations/20261211093502_admin_crypto_margin_controls_security.sql
           test -s supabase/migrations/20261211094100_crypto_minimum_fee_100.sql
           test -s supabase/migrations/20261211101500_africard_profit_treasury.sql
+          test -s supabase/migrations/20261211104000_africard_profit_activity_breakdown.sql
           test -s supabase/functions/africard-yellowcard/index.ts
           test -s supabase/functions/africard-monerails/index.ts
           test -s supabase/functions/africard-saspay/index.ts
