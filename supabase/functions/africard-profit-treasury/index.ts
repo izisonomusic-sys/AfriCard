@@ -131,13 +131,28 @@ Deno.serve(async (req: Request) => {
         return reply({ error: "Retrait bloqué : configurez MONERAILS_SETTLEMENT_FEE_RESERVE_XOF avec une réserve prudente couvrant les frais maximaux de reversement." }, 503);
       }
       if (action === "sync") {
-        if (withdrawal.status !== "processing" || !withdrawal.provider_settlement_id) return reply({ error: "Aucun reversement fournisseur en cours à synchroniser." }, 409);
-        const res = await fetch("https://api.monerails.com/v1/settlements/" + encodeURIComponent(withdrawal.provider_settlement_id), {
-          headers: { Authorization: "Bearer " + apiKey, Accept: "application/json" },
-          signal: AbortSignal.timeout(10000),
-        });
+        if (withdrawal.status !== "processing") return reply({ error: "Aucun reversement fournisseur en cours à synchroniser." }, 409);
+        let res: Response;
+        if (withdrawal.provider_settlement_id) {
+          res = await fetch("https://api.monerails.com/v1/settlements/" + encodeURIComponent(withdrawal.provider_settlement_id), {
+            headers: { Authorization: "Bearer " + apiKey, Accept: "application/json" },
+            signal: AbortSignal.timeout(10000),
+          });
+        } else {
+          const age = Date.now() - new Date(withdrawal.created_at).getTime();
+          if (!Number.isFinite(age) || age > 20 * 60 * 60 * 1000) {
+            return reply({ error: "Réponse initiale incertaine depuis plus de 20 heures. Vérifiez le tableau de bord Monerails avant toute relance pour éviter un doublon." }, 409);
+          }
+          // Retry the exact same request with the stored idempotency key. Monerails replays the original result instead of paying twice.
+          res = await fetch("https://api.monerails.com/v1/settlements", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "Idempotency-Key": withdrawal.idempotency_key },
+            body: JSON.stringify({ amount: Number(withdrawal.amount_xof), currency: "XOF" }),
+            signal: AbortSignal.timeout(12000),
+          });
+        }
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) return reply({ error: "Impossible de vérifier le reversement chez Monerails." }, 502);
+        if (!res.ok) return reply({ error: "Impossible de vérifier le reversement chez Monerails.", provider_code: data?.error?.code || null }, 502);
         const finalStatus = await saveSettlementResult(db, withdrawal, data);
         return reply({ status: finalStatus || "processing", settlement: data });
       }
