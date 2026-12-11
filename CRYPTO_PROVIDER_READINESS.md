@@ -78,3 +78,11 @@ Quidax is not selected for new XOF Mobile Money crypto routes. Its existing Edge
 ## Safety boundary
 
 Until production credentials and onboarding are confirmed, the frontend must keep orders in draft/review and must not debit a user's wallet, request Mobile Money payment, or mark a crypto transfer successful. Only authenticated provider events and provider-side verification may settle an order.
+
+
+## Direct-settlement webhook rules
+
+- A **buy** is not complete at `RECEIVE.COMPLETE`: that event confirms local fiat receipt only. The order remains processing until the crypto payout/settlement completion event is authenticated.
+- A **sell** is not complete when the incoming crypto is merely received. It remains processing until the local-currency payout reaches `SEND.COMPLETE` (or the documented legacy equivalent).
+- The handler recognizes current v2 event families (`RECEIVE.*`, `SEND.*`, `CRYPTO_SEND.*`) and selected legacy settlement events during migration. Unknown completion events are not treated as proof of settlement.
+- Terminal order statuses are protected from late, stale events that would otherwise downgrade a completed or failed order.
