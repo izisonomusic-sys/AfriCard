@@ -2250,23 +2250,35 @@ $('depositForm').onsubmit=async e=>{
  }
 };
 $('topupForm').onsubmit=async e=>{e.preventDefault();const cardId=$('selectedCardPage').value,amount=Number($('topupAmountPage').value),status=$('topupPageStatus'),btn=$('topupForm').querySelector('button[type="submit"]');if(!cardId||!Number.isFinite(amount)||amount<1||amount>100000){status.textContent='Sélectionnez une carte et saisissez un montant entre 1 et 100 000 USD.';status.className='notice error';return}if(btn)btn.disabled=true;status.textContent='Validation du montant et débit sécurisé du portefeuille…';status.className='notice';try{const result=await monerailsApi({action:'fund_card',card_id:cardId,amount_usd:amount,idempotency_key:crypto.randomUUID()});status.textContent=result.status==='succeeded'?'Recharge confirmée : '+(Number(result.amount_usd_cents||0)/100).toFixed(2)+' USD crédités. Total débité : '+Number(result.amount_xof||0).toLocaleString('fr-FR')+' FCFA, dont '+Number(result.margin_xof||0).toLocaleString('fr-FR')+' FCFA de marge AfriCard.':'Demande de recharge reçue; le résultat Monerails est en attente.';status.className='notice success';await loadCards()}catch(err){status.textContent=err.message;status.className='notice error'}finally{if(btn)btn.disabled=false}};$('closeModal').onclick=()=>$('actionModal').classList.add('hidden');$('openRecharge').onclick=()=>navigate('recharge');$('openDeposit').onclick=()=>navigate('deposit');$('openHistory').onclick=()=>{navigate('home');$('recentActivity').scrollIntoView({behavior:'smooth',block:'center'})};let selectedCardColor='black',selectedCardNetwork='visa',cardFxQuote=null;
-function cardOrderAmountXof(){const recharge=Number($('firstCardRecharge')?.value||0),rate=Number(cardFxQuote?.rate_usd_xof);if(!Number.isSafeInteger(recharge)||recharge<1||recharge>10000||!Number.isFinite(rate)||rate<=0)throw new Error('Saisissez une recharge valide (minimum 1 USD) et attendez le taux de change.');return Math.round((5+recharge)*rate)}
-function updateCardOrderTotals(){const recharge=Number($('firstCardRecharge')?.value||0),valid=Number.isSafeInteger(recharge)&&recharge>=1&&recharge<=10000,total=5+(valid?recharge:0),rate=Number(cardFxQuote?.rate_usd_xof);const totalEl=$('cardOrderTotalUsd'),mobileEl=$('mobileCardTotalUsd'),xofEl=$('mobileCardPriceXof'),preview=$('cardPriceXof'),breakdown=$('cardOrderCostBreakdown');if(breakdown)breakdown.textContent=valid?'Frais de création : 5 USD · Recharge : '+recharge.toFixed(0)+' USD · Total : '+total.toFixed(0)+' USD':'Saisissez un montant entier entre 1 et 10 000 USD.';if(totalEl)totalEl.textContent=valid?total.toFixed(0)+' 
-  const amount=$('cardPriceXof'),meta=$('fxRateMeta');
-  amount.textContent='Calcul du taux en cours…';meta.textContent='Récupération du taux de référence USD/XOF…';cardFxQuote=null;
-  try{
-    const {data,error}=await supabase.functions.invoke('africard-fx-quote',{body:{}});
-    if(error||!data||!Number.isFinite(Number(data.xof_amount)))throw new Error(data?.error||error?.message||'Taux indisponible');
-    cardFxQuote=data;
-    amount.textContent=Number(data.xof_amount).toLocaleString('fr-FR')+' FCFA';if($('cardPresentationPrice'))$('cardPresentationPrice').textContent=Number(data.xof_amount).toLocaleString('fr-FR')+' FCFA';
-    const rateDate=new Date(data.rate_updated_at);
-    meta.textContent='1 USD = '+Number(data.rate_usd_xof).toLocaleString('fr-FR',{maximumFractionDigits:4})+' FCFA';updateCardOrderTotals();
-  }catch(err){
-    amount.textContent='Indisponible';
-    meta.textContent='Impossible de récupérer un taux fiable. Aucun montant ne peut être confirmé pour le moment.';
-    $('cardOrderStatus').textContent='Le taux de change est momentanément indisponible. Réessayez plus tard.';
-    $('cardOrderStatus').className='notice error';
-  }
+function cardOrderAmountXof(){
+ const recharge=Number($('firstCardRecharge')?.value||0),rate=Number(cardFxQuote?.rate_usd_xof);
+ if(!Number.isSafeInteger(recharge)||recharge<1||recharge>10000||!Number.isFinite(rate)||rate<=0)throw new Error('Saisissez une recharge valide (minimum 1 USD) et attendez le taux de change.');
+ return Math.round((5+recharge)*rate);
+}
+function updateCardOrderTotals(){
+ const recharge=Number($('firstCardRecharge')?.value||0),valid=Number.isSafeInteger(recharge)&&recharge>=1&&recharge<=10000,total=5+(valid?recharge:0),rate=Number(cardFxQuote?.rate_usd_xof);
+ const totalEl=$('cardOrderTotalUsd'),mobileEl=$('mobileCardTotalUsd'),xofEl=$('mobileCardPriceXof'),preview=$('cardPriceXof'),breakdown=$('cardOrderCostBreakdown');
+ if(breakdown)breakdown.textContent=valid?'Frais de création : 5 USD · Recharge : '+recharge.toFixed(0)+' USD · Total : '+total.toFixed(0)+' USD':'Saisissez un montant entier entre 1 et 10 000 USD.';
+ if(totalEl)totalEl.textContent=valid?total.toFixed(0)+' USD':'Montant invalide';
+ if(mobileEl)mobileEl.textContent=valid?total.toFixed(0):'—';
+ if(xofEl)xofEl.textContent=valid&&Number.isFinite(rate)?Math.round(total*rate).toLocaleString('fr-FR')+' FCFA':'Calcul en cours…';
+ if(preview&&valid&&Number.isFinite(rate))preview.textContent=Math.round(total*rate).toLocaleString('fr-FR')+' FCFA';
+}
+async function loadCardFxQuote(){
+ const amount=$('cardPriceXof'),meta=$('fxRateMeta');
+ amount.textContent='Calcul du taux en cours…';meta.textContent='Récupération du taux de référence USD/XOF…';cardFxQuote=null;
+ try{
+  const {data,error}=await supabase.functions.invoke('africard-fx-quote',{body:{}});
+  if(error||!data||!Number.isFinite(Number(data.xof_amount))||!Number.isFinite(Number(data.rate_usd_xof))||Number(data.rate_usd_xof)<=0)throw new Error(data?.error||error?.message||'Taux indisponible');
+  cardFxQuote=data;
+  amount.textContent=Number(data.xof_amount).toLocaleString('fr-FR')+' FCFA';
+  if($('cardPresentationPrice'))$('cardPresentationPrice').textContent=Number(data.xof_amount).toLocaleString('fr-FR')+' FCFA';
+  meta.textContent='1 USD = '+Number(data.rate_usd_xof).toLocaleString('fr-FR',{maximumFractionDigits:4})+' FCFA';
+  updateCardOrderTotals();
+ }catch(err){
+  amount.textContent='Indisponible';meta.textContent='Impossible de récupérer un taux fiable. Aucun montant ne peut être confirmé pour le moment.';
+  $('cardOrderStatus').textContent='Le taux de change est momentanément indisponible. Réessayez plus tard.';$('cardOrderStatus').className='notice error';
+ }
 }
 async function checkCardProgramAvailability(){
  const box=$('cardProgramStatus');if(!box||!currentUser)return false;
