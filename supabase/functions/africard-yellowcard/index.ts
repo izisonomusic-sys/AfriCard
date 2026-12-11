@@ -271,6 +271,7 @@ Deno.serve(async (req: Request) => {
       const { data: role, error } = await admin.from("admin_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
       if (error) throw error;
       if (!role) return json({ error: "Accès administrateur requis." }, 403);
+      const { data: vaultKey, error: vaultError } = await admin.rpc("africard_get_yellowcard_kyc_key");
       return json({
         provider: "Yellow Card",
         configured: Boolean(apiKey && secret),
@@ -278,8 +279,7 @@ Deno.serve(async (req: Request) => {
         secret_configured: Boolean(secret),
         environment,
         transactions_enabled: Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") === "true",
-        kyc_collection_enabled: Deno.env.get("YELLOWCARD_KYC_COLLECTION_ENABLED") === "true",
-        kyc_encryption_configured: Boolean(Deno.env.get("YELLOWCARD_KYC_ENCRYPTION_KEY")),
+        kyc_vault_configured: !vaultError && typeof vaultKey === "string" && vaultKey.length > 0,
         webhook_url: Deno.env.get("SUPABASE_URL") + "/functions/v1/africard-yellowcard?webhook=1",
       });
     }
@@ -482,7 +482,6 @@ Deno.serve(async (req: Request) => {
           ...(kyc.additionalIdType ? { additionalIdType: kyc.additionalIdType, additionalIdNumber: kyc.additionalIdNumber } : {}),
         },
         destination: sourceOrDestination,
-        localAmount: quotedLocalAmount,
         settlementInfo: { cryptoCurrency: coin, cryptoNetwork: network, cryptoAmount },
       };
 
