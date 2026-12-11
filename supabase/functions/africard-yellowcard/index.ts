@@ -240,19 +240,19 @@ Deno.serve(async (req: Request) => {
       });
     }
     if (action === "save-kyc") {
-      if (Deno.env.get("YELLOWCARD_KYC_COLLECTION_ENABLED") !== "true") {
-        return json({ error: "La collecte KYC Yellow Card reste désactivée jusqu'à l'ouverture officielle du parcours de vérification." }, 409);
-      }
-      if (!Deno.env.get("YELLOWCARD_KYC_ENCRYPTION_KEY")) return json({ error: "Le coffre KYC chiffré n'est pas configuré." }, 503);
       const k = body.kyc || body;
       const firstName = String(k.firstName || k.first_name || "").trim();
       const lastName = String(k.lastName || k.last_name || "").trim();
       const country = String(k.country || "").toUpperCase();
       const phone = String(k.phone || "").trim();
-      const address = String(k.address || "").trim();
+      const addressInput = k.address || {};
+      const address = typeof addressInput === "string"
+        ? addressInput.trim()
+        : [addressInput.line1, addressInput.city, addressInput.state].map((v: unknown) => String(v || "").trim()).filter(Boolean).join(", ");
       const dob = String(k.dob || k.birthDate || k.birth_date || "");
       const idNumber = String(k.idNumber || k.id_number || "").trim();
-      const idType = String(k.idType || k.id_type || "").trim();
+      const rawIdType = String(k.idType || k.id_type || "").trim().toLowerCase();
+      const idType = ({ national_id: "national_id", passport: "passport", driver_license: "license", voters_card: "voters_card" } as Record<string, string>)[rawIdType] || rawIdType;
       const countries = ["BJ","BF","CV","CI","GM","GH","GN","GW","LR","MR","ML","NE","NG","SN","SL","TG"];
       const birthDate = new Date(dob + "T00:00:00Z");
       const latestAdultBirth = new Date(); latestAdultBirth.setFullYear(latestAdultBirth.getFullYear() - 18);
@@ -278,7 +278,7 @@ Deno.serve(async (req: Request) => {
         dob, email, idNumber, idType,
         ...(country === "NG" ? { additionalIdType, additionalIdNumber } : {}),
       };
-      const encrypted_payload = await encryptCustomerKyc(payload);
+      const encrypted_payload = await encryptCustomerKyc(admin, payload);
       const consentAt = new Date().toISOString();
       const { error: saveError } = await admin.from("yellowcard_customer_kyc").upsert({
         user_id: user.id, encrypted_payload, encryption_version: 1,
@@ -286,12 +286,13 @@ Deno.serve(async (req: Request) => {
       }, { onConflict: "user_id" });
       if (saveError) throw saveError;
       const { error: statusError } = await admin.from("user_provider_kyc").upsert({
-        user_id: user.id, provider: "crypto", status: "pending", consent_at: consentAt,
-        verified_at: null, metadata: { provider: "yellowcard", encryption_version: 1 },
+        user_id: user.id, provider: "crypto", status: "not_started", consent_at: consentAt,
+        verified_at: null, provider_reason: null,
+        metadata: { provider: "yellowcard", encryption_version: 1, kyc_metadata_saved: true },
         updated_at: consentAt,
       }, { onConflict: "user_id,provider" });
       if (statusError) throw statusError;
-      return json({ saved: true, provider: "Yellow Card", status: "pending", consent_at: consentAt });
+      return json({ saved: true, provider: "Yellow Card", status: "not_started", message: "Les informations sont enregistrées de manière sécurisée et seront jointes au premier ordre Yellow Card.", consent_at: consentAt });
     }
     if (!apiKey || !secret) return json({ error: "API Yellow Card non configurée. Les secrets YELLOWCARD_API_KEY et YELLOWCARD_SECRET_KEY sont requis." }, 503);
 
