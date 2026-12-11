@@ -2595,7 +2595,7 @@ async function loadMyKyc(){
  const row=data||null,status=row?.status||'not_created';
  const labels={not_created:'Non commencé',pending:'En attente',in_review:'En cours d’examen',verified:'Identité validée',rejected:'Vérification refusée',failed:'Échec technique'};
  pill.textContent=labels[status]||status;pill.className='kyc-status-pill '+(status==='verified'?'approved':status==='rejected'||status==='failed'?'rejected':status==='not_created'?'':'pending');
- setProfileKycState(status==='verified'?'approved':status==='rejected'?'rejected':status==='not_created'?null:'pending');
+ 
  msg.textContent=status==='verified'?'Votre identité a été vérifiée et approuvée par Monerails. Vous pouvez demander une carte.':status==='rejected'?'Monerails n’a pas pu valider votre document. Consultez le motif et corrigez les informations avant de réessayer.':status==='in_review'?'Votre dossier est examiné par Monerails. Le statut sera actualisé automatiquement.':status==='pending'?'Votre dossier a été transmis à Monerails. Le délai indicatif annoncé est de 24 à 72 heures.':status==='failed'?'Une erreur a empêché la transmission. Vous pouvez vérifier les informations et réessayer.':'Aucun dossier transmis. Complétez le formulaire pour vérifier votre identité.';
  feedback.textContent=row?.provider_reason||(row?.id_number_last4?'Document se terminant par •••• '+row.id_number_last4:'');
  let verifiedOrSubmittedName=[row?.first_name,row?.last_name].filter(Boolean).join(' ').trim();if(!verifiedOrSubmittedName){const {data:submission}=await supabase.from('kyc_submissions').select('first_name,last_name').eq('user_id',currentUser.id).order('submitted_at',{ascending:false}).limit(1).maybeSingle();verifiedOrSubmittedName=[submission?.first_name,submission?.last_name].filter(Boolean).join(' ').trim()}if(verifiedOrSubmittedName&&!window.__afriProfileHasFullName){$('profileName').textContent=verifiedOrSubmittedName;$('profileEditName').value=verifiedOrSubmittedName;$('profileAvatarLarge').textContent=verifiedOrSubmittedName.charAt(0).toUpperCase();$('avatar').textContent=verifiedOrSubmittedName.charAt(0).toUpperCase();$('welcome').textContent='Bonjour, '+verifiedOrSubmittedName+' 👋';const {error:saveKycNameError}=await supabase.from('profiles').update({full_name:verifiedOrSubmittedName,updated_at:new Date().toISOString()}).eq('id',currentUser.id);if(saveKycNameError)console.warn('AfriCart profile name sync:',saveKycNameError.message);else window.__afriProfileHasFullName=true;}
@@ -2606,11 +2606,14 @@ async function loadMyKyc(){
   if(providerError){cryptoMessage.textContent='Statut Yellow Card momentanément indisponible.';}
   else{
    const cryptoState=(providerStates||[]).find(x=>x.provider==='crypto');
-   const state=cryptoState?.status||'not_started';
+   const cryptoStatus=cryptoState?.status||'not_started';
    const saved=cryptoState?.metadata?.kyc_metadata_saved===true;
-   cryptoMessage.textContent=state==='verified'?'Yellow Card : informations KYC acceptées après une opération validée.':
-    state==='rejected'?'Yellow Card : vérification refusée. '+(cryptoState?.provider_reason||'Consultez le support avant de réessayer.'):
-    state==='in_review'||state==='pending'?'Yellow Card : informations transmises, contrôle en attente.':
+   const globalVerified=status==='verified'&&cryptoStatus==='verified';
+   const globalRejected=status==='rejected'||cryptoStatus==='rejected';
+   setProfileKycState(globalVerified?'approved':globalRejected?'rejected':(status==='not_created'&&cryptoStatus==='not_started'?null:'pending'));
+   cryptoMessage.textContent=cryptoStatus==='verified'?'Yellow Card : informations KYC acceptées après une opération validée.':
+    cryptoStatus==='rejected'?'Yellow Card : vérification refusée. '+(cryptoState?.provider_reason||'Consultez le support avant de réessayer.'):
+    cryptoStatus==='in_review'||cryptoStatus==='pending'?'Yellow Card : informations transmises, contrôle en attente.':
     saved?'Yellow Card : dossier enregistré de façon sécurisée ; les informations seront transmises automatiquement lors de votre premier échange.':
     'Yellow Card : dossier prêt à être transmis lors de votre premier échange.';
   }
