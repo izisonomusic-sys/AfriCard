@@ -96,6 +96,22 @@ async function readCustomerKyc(admin: any, userId: string) {
   if (!data?.encrypted_payload || !data?.consent_at) return null;
   return await decryptCustomerKyc(admin, data.encrypted_payload);
 }
+async function syncAggregateKyc(admin: any, userId: string) {
+  const { data, error } = await admin.from("user_provider_kyc").select("provider,status").eq("user_id", userId);
+  if (error) throw error;
+  const states = new Map((data || []).map((row: any) => [row.provider, row.status]));
+  const monerails = states.get("monerails") || "not_started";
+  const cryptoStatus = states.get("crypto") || "not_started";
+  const allVerified = monerails === "verified" && cryptoStatus === "verified";
+  const anyRejected = monerails === "rejected" || cryptoStatus === "rejected";
+  const anyNeedsReview = monerails === "needs_review" || cryptoStatus === "needs_review";
+  const aggregate = allVerified ? "verified" : anyRejected ? "rejected" : anyNeedsReview ? "needs_review" : "pending";
+  const { error: profileError } = await admin.from("profiles").update({
+    kyc_status: aggregate, updated_at: new Date().toISOString(),
+  }).eq("id", userId);
+  if (profileError) throw profileError;
+  return { all_verified: allVerified, providers: { monerails, crypto: cryptoStatus } };
+}
 function providerRows(data: any, key: string) {
   return Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : (Array.isArray(data?.[key]) ? data[key] : []));
 }
@@ -196,6 +212,35 @@ Deno.serve(async (req: Request) => {
               if (nextStatus === "failed") patch.failure_reason = String(event.error || event.errorCode || "Échec Yellow Card");
               const { error } = await admin.from("crypto_exchange_orders").update(patch).eq("id", orderId).eq("provider_name", "Yellow Card");
               if (error) throw error;
+            }
+
+            const errorText = String(event.error || event.errorCode || "").toUpperCase();
+            let providerKycStatus: string | null = null;
+            let providerKycReason: string | null = null;
+            if (eventType === "PENDING_KYC" || eventStatus === "pending_kyc") {
+              providerKycStatus = "in_review";
+            } else if ((eventType.includes("KYC") && (eventType.includes("FAILED") || eventType.includes("REJECT"))) ||
+                       (nextStatus === "failed" && /(KYC|IDENTITY|DOCUMENT|COMPLIANCE)/.test(errorText))) {
+              providerKycStatus = "rejected";
+              providerKycReason = String(event.error || event.errorCode || "Yellow Card a refusé les informations KYC.");
+            } else if (nextStatus === "completed") {
+              // A completed direct-settlement operation confirms that Yellow Card accepted the submitted KYC metadata.
+              providerKycStatus = "verified";
+            }
+            if (providerKycStatus) {
+              const { error: kycError } = await admin.from("user_provider_kyc").upsert({
+                user_id: orderId ? (await admin.from("crypto_exchange_orders").select("user_id").eq("id", orderId).maybeSingle()).data?.user_id : null,
+                provider: "crypto",
+                status: providerKycStatus,
+                provider_reference: String(event.id || event.sequenceId || ""),
+                provider_reason: providerKycReason,
+                verified_at: providerKycStatus === "verified" ? new Date().toISOString() : null,
+                updated_at: new Date().toISOString(),
+                metadata: { provider: "yellowcard", last_event: eventType, kyc_metadata_saved: true },
+              }, { onConflict: "user_id,provider" });
+              if (kycError) throw kycError;
+              const orderOwner = await admin.from("crypto_exchange_orders").select("user_id").eq("id", orderId).maybeSingle();
+              if (orderOwner.data?.user_id) await syncAggregateKyc(admin, orderOwner.data.user_id);
             }
           }
         }
