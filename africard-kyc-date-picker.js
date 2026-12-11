@@ -77,7 +77,8 @@
     const bounds = getBounds(kind);
     const minIso = dateToIso(bounds.min);
     const maxIso = dateToIso(bounds.max);
-    let view = new Date(bounds.max.getFullYear(), bounds.max.getMonth(), 1);
+    const initialView = kind === 'birth' ? bounds.max : bounds.min;
+    let view = new Date(initialView.getFullYear(), initialView.getMonth(), 1);
 
     function close() {
       popup.hidden = true;
@@ -210,7 +211,8 @@
         const [year, month] = selected.split('-').map(Number);
         view = new Date(year, month - 1, 1);
       } else {
-        view = new Date(bounds.max.getFullYear(), bounds.max.getMonth(), 1);
+        const initialView = kind === 'birth' ? bounds.max : bounds.min;
+        view = new Date(initialView.getFullYear(), initialView.getMonth(), 1);
       }
       let viewKey = view.getFullYear() + '-' + pad(view.getMonth() + 1);
       if (viewKey < minIso.slice(0, 7)) view = new Date(bounds.min.getFullYear(), bounds.min.getMonth(), 1);
