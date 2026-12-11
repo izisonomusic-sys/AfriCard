@@ -80,7 +80,7 @@ Deno.serve(async (req: Request) => {
       if (event.apiKey && event.apiKey !== apiKey) return json({ error: "Clé API du webhook non reconnue." }, 401);
       const url = Deno.env.get("SUPABASE_URL")!;
       const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-      const eventId = String(event.id || event.sequenceId || hex(await sha256(raw)));
+      const eventId = String(event.id || hex(await sha256(raw)));
       const eventType = String(event.event || "UNKNOWN").toUpperCase();
       const { error: insertError } = await admin.from("provider_events").upsert({
         provider: "yellowcard", event_id: eventId, event_type: eventType, payload: event,
@@ -113,7 +113,7 @@ Deno.serve(async (req: Request) => {
             } else if (order.direction === "buy_crypto") {
               // RECEIVE.COMPLETE = fiat reçu seulement. La commande reste en traitement
               // jusqu'à la confirmation du transfert crypto / règlement direct.
-              if (["CRYPTO_SEND.COMPLETE", "RECEIVE.SETTLEMENT_COMPLETE", "COLLECTION.SETTLEMENT_COMPLETE"].includes(eventName)) {
+              if (["CRYPTO_SEND.COMPLETE", "CONVERT.COMPLETE", "RECEIVE.SETTLEMENT_COMPLETE", "COLLECTION.SETTLEMENT_COMPLETE"].includes(eventName)) {
                 nextStatus = "completed";
               } else if (
                 ["RECEIVE.COMPLETE", "COLLECTION.COMPLETE"].includes(eventName) ||
