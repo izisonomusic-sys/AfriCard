@@ -51,3 +51,14 @@ Le formulaire AfriCard n'appelle plus SasPay. L'action `create_deposit` de l'Edg
 - Les frais de collecte Monerails sont affichés séparément et le portefeuille reçoit le montant net.
 - Les achats par carte restent soumis à la politique de frais AfriCard existante.
 - Ne jamais créditer le portefeuille à la simple création d'une demande ou sur un retour navigateur ; seule une confirmation Monerails signée ou une lecture authentifiée de la collecte avec statut `succeeded` peut déclencher le crédit.
+
+
+## KYC unique AfriCard (Monerails + Yellow Card)
+
+Le client remplit un seul formulaire KYC dans AfriCard. Après consentement explicite :
+- le dossier d'identité est envoyé à Monerails avec les images recto/verso pour l'examen du titulaire ;
+- les métadonnées d'identité nécessaires à Yellow Card sont enregistrées une seule fois dans le coffre Supabase Vault, chiffrées AES-256-GCM ; elles seront automatiquement jointes aux transactions Yellow Card quand le parcours Production sera activé.
+
+Les décisions restent indépendantes dans `user_provider_kyc` : `monerails` et `crypto`. Le profil global n'est marqué vérifié que lorsque les deux sont vérifiés. L'accès utilisateur à cette table est en lecture sur ses propres lignes uniquement ; toutes les écritures sont effectuées par les fonctions Edge.
+
+Yellow Card exige les métadonnées KYC du client dans chaque requête receive/send et ne propose pas de validation KYC isolée dans ce parcours API. Sa validation ne peut donc intervenir qu'à l'occasion du premier ordre réel ; l'enregistrement anticipé ne signifie pas que Yellow Card a déjà approuvé le client. Les opérations restent verrouillées tant que KYB et Production ne sont pas prêts.
