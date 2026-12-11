@@ -533,6 +533,17 @@ Deno.serve(async (req: Request) => {
         updated_at: new Date().toISOString(),
       }).eq("id", order.id).eq("provider_name", "Yellow Card");
       if (savedOrderError) throw savedOrderError;
+      if (!["failed", "cancelled", "expired"].includes(nextStatus)) {
+        const { error: providerKycError } = await admin.from("user_provider_kyc").upsert({
+          user_id: user.id, provider: "crypto", status: "pending",
+          provider_reference: providerReference || sequenceId,
+          provider_reason: null, verified_at: null,
+          updated_at: new Date().toISOString(),
+          metadata: { provider: "yellowcard", kyc_metadata_saved: true, first_transaction_reference: sequenceId },
+        }, { onConflict: "user_id,provider" });
+        if (providerKycError) throw providerKycError;
+        await syncAggregateKyc(admin, user.id);
+      }
       return json({
         order_id: order.id, provider: "Yellow Card", provider_reference: providerReference || null,
         status: nextStatus, payment_details: paymentDetails,
