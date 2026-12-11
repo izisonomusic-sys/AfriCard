@@ -98,3 +98,29 @@ The intended live integration uses the current direct-settlement endpoints, not 
 - Use a stable `customerUID` and a unique `sequenceId` per order. Do not retry a create call with a new sequence ID after an ambiguous provider response; reconcile by the original sequence ID first.
 
 The live receive/send actions are not exposed to the user interface yet. They remain server-side work behind the disabled transaction flag. The frontend draft button still does not trigger a provider payment.
+
+## Secure KYC vault and gated server actions
+
+The preparation branch adds an isolated `yellowcard_customer_kyc` table. The full Yellow Card customer payload is encrypted with AES-256-GCM before it is stored; RLS is enabled and only `service_role` has table privileges. The existing Monerails cardholder data is deliberately not reused because it does not retain all fields Yellow Card requires, and the user must explicitly consent to sending their KYC data to Yellow Card.
+
+The Edge Function now includes these server actions:
+
+- `save-kyc`: validates the user-entered data and explicit consent, encrypts it, and stores it in the provider-only table. This action is separately gated.
+- `create-order`: validates the user's own draft, decrypts KYC server-side, checks that the selected channel and network are active for the requested direction, obtains a fresh quote, then submits the direct-settlement receive or send request with a stable `customerUID` and `AFRICARD-{order UUID}` sequence ID.
+- `accept-order`: only accepts a provider request that is still waiting for merchant approval. Direct-settlement requests are submitted with `forceAccept: true` by default.
+- A provider timeout or ambiguous result leaves the original order locked in processing with `submission_unknown`; the same draft cannot be resubmitted and create a duplicate payment.
+
+### Supabase secrets required when the account is ready
+
+- `YELLOWCARD_API_KEY`: Yellow Card Production API key.
+- `YELLOWCARD_SECRET_KEY`: matching Production secret.
+- `YELLOWCARD_ENVIRONMENT=production`.
+- `YELLOWCARD_BASE_URL=https://api.yellowcard.io` (optional; Production is the fixed default).
+- `YELLOWCARD_KYC_ENCRYPTION_KEY`: separate base64-encoded 32-byte random key for AES-256-GCM at-rest KYC encryption. Do not reuse the Yellow Card API secret.
+- `YELLOWCARD_KYC_COLLECTION_ENABLED=true`: only after the customer-facing consent and KYC screen is ready.
+- `YELLOWCARD_REDIRECT_URL`: valid HTTPS return URL when the selected receive channel requires hosted checkout (Côte d’Ivoire is currently documented as requiring this for receives).
+- `YELLOWCARD_TRANSACTIONS_ENABLED` must remain `false` until production channels, fee/limit behaviour, webhooks, customer UX, reconciliation, funding and controlled end-to-end approval are verified.
+
+### Remaining integration work before launch
+
+The function and schema preparation do not yet connect the public exchange screen to `save-kyc`, `channels`, `networks`, `quote` and `create-order`. The exchange screen currently continues to save drafts only. The migration in this branch must be applied to the AfriCard Supabase project before deploying the updated Edge Function. The final UI must present Yellow Card's live payment instructions for buys and the returned deposit address/tag/expiry for sells, and it must refresh order status from the backend. Do not activate either flag just to test that screen.
