@@ -59,7 +59,11 @@
     const db=await getClient();
     const {data,error}=await db.functions.invoke('africard-profit-treasury',{body:{action,...extra}});
     if(error) {
-      const detail=data?.error || error.message || 'Erreur du service de trésorerie.';
+      let payload = data || null;
+      try {
+        if (!payload && error.context && typeof error.context.json === 'function') payload = await error.context.clone().json();
+      } catch {}
+      const detail = payload?.error || payload?.message || error.message || 'Erreur du service de trésorerie.';
       throw new Error(detail);
     }
     if(data?.error)throw new Error(data.error);
