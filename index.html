@@ -2645,32 +2645,32 @@ $('exchangeForm').onsubmit=async e=>{
 };
 $('exchangeBack').onclick=()=>navigate('exchange');
 $('exchangePayButton').onclick=async()=>{
- const status=$('exchangePayStatus'),buy=window.__afriExchangeDirection==='buy';
- const first=$('exchangeCustomerFirstName')?.value.trim()||'';
- const last=$('exchangeCustomerLastName')?.value.trim()||'';
- const phone=$('exchangeCustomerPhone')?.value.trim()||'';
- const country=buy?$('exchangeCountry').value:$('exchangeReceiveCountry').value;
- const operator=(buy?$('exchangeOperator').value:$('exchangeReceiveOperator').value).trim();
- if(!first||!last||phone.replace(/\\D/g,'').length<7){
-  status.textContent='Veuillez renseigner votre nom, votre prénom et un numéro Mobile Money valide.';
-  status.className='notice error';status.classList.remove('hidden');return;
- }
- const user=window.__afriCurrentUser,orderId=window.__afriExchangeDraftId,client=window.__afriSupabaseClient;
- if(!user||!orderId||!client){status.textContent='Session ou demande introuvable. Rechargez votre espace et réessayez.';status.className='notice error';status.classList.remove('hidden');return}
- const btn=$('exchangePayButton');btn.disabled=true;btn.textContent='Enregistrement…';
+ const status=$('exchangePayStatus'),buy=window.__afriExchangeDirection==='buy',first=$('exchangeCustomerFirstName')?.value.trim()||'',last=$('exchangeCustomerLastName')?.value.trim()||'',phone=$('exchangeCustomerPhone')?.value.trim()||'';
+ const country=buy?$('exchangeCountry').value:$('exchangeReceiveCountry').value,operator=(buy?$('exchangeOperator').value:$('exchangeReceiveOperator').value).trim(),user=window.__afriCurrentUser,orderId=window.__afriExchangeDraftId,client=window.__afriSupabaseClient,btn=$('exchangePayButton');
+ if(!first||!last||! /^\+[1-9]\d{7,14}$/.test(phone)){status.textContent='Renseignez votre nom, votre prénom et un numéro au format international (+228…).';status.className='notice error';status.classList.remove('hidden');return}
+ if(!user||!orderId||!client){status.textContent='Session ou demande introuvable.';status.className='notice error';status.classList.remove('hidden');return}
+ btn.disabled=true;btn.textContent='Vérification du canal…';
+ const call=async body=>{const {data,error}=await client.functions.invoke('africard-yellowcard',{body});if(error){let m=error.message||'Erreur Yellow Card';try{const r=error.context;if(r&&typeof r.clone==='function'){const j=await r.clone().json();m=j?.error||m}}catch{}throw new Error(m)}if(data?.error)throw new Error(data.error);return data||{}};
+ const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+ const arr=(d,k)=>Array.isArray(d?.[k])?d[k]:Array.isArray(d?.data)?d.data:Array.isArray(d)?d:[];
  try{
-  const {error}=await client.from('crypto_exchange_orders').update({
-   customer_first_name:first,customer_last_name:last,mobile_money_operator:operator,
-   mobile_money_phone:phone,payment_method:'mobile_money'
-  }).eq('id',orderId).eq('user_id',user.id).eq('status','draft');
-  if(error)throw error;
-  status.textContent=buy
-   ?'Votre demande d’achat est enregistrée. Le paiement Mobile Money n’a pas encore été déclenché : le prestataire de paiement et le partenaire crypto doivent être connectés. Vous serez invité à confirmer le paiement dès leur activation.'
-   :'Votre demande de vente est enregistrée. Le versement sera effectué sur le numéro Mobile Money indiqué après connexion et confirmation du partenaire crypto. La demande reste en attente : aucun crypto n’a été débité et aucun paiement n’a encore été envoyé.';
-  status.className='notice';status.classList.remove('hidden');
- }catch(error){status.textContent='Impossible d’enregistrer vos coordonnées : '+(error.message||'réessayez.');status.className='notice error';status.classList.remove('hidden')}
- finally{btn.disabled=false;btn.textContent=buy?"Confirmer l'achat":"Confirmer la vente"}
-};
+  const {error:ue}=await client.from('crypto_exchange_orders').update({customer_first_name:first,customer_last_name:last,mobile_money_operator:operator,mobile_money_phone:phone,payment_method:'mobile_money'}).eq('id',orderId).eq('user_id',user.id).eq('status','draft');if(ue)throw ue;
+  const dir=buy?'receive':'send',currency=String((westAfricaExchangeCountries.find(c=>c.code===country)||{}).currency||'XOF').toUpperCase(),ch=arr(await call({action:'channels',country}),'channels').find(x=>String(x.country||x.countryCode||'').toUpperCase()===country&&['momo','mobilemoney'].includes(norm(x.channelType||x.type))&&(!x.currency||String(x.currency).toUpperCase()===currency)&&(dir==='receive'?['receive','receives','collection','collections','payin','inbound'].includes(norm(x.rampType||x.transactionType||x.direction)):['send','sends','payment','payments','payout','outbound'].includes(norm(x.rampType||x.transactionType||x.direction))));
+  if(!ch)throw new Error('Aucun canal Mobile Money Yellow Card actif pour ce pays et ce sens.');
+  const channelId=String(ch.id||ch.channelId||''),ns=arr(await call({action:'networks',country,channelId}),'networks'),op=norm(operator),aliases=op.includes('tmoney')||op.includes('yas')?['tmoney','yas','togocel','mixx']:op.includes('flooz')?['flooz','moov']:op.includes('moov')?['moov']:op.includes('orange')?['orange']:op.includes('wave')?['wave']:op.includes('mtn')?['mtn']:op.includes('celtis')?['celtis']:[op];
+  const net=ns.find(x=>{const t=norm([x.name,x.networkName,x.code,x.shortCode,x.provider,x.id].join(' '));return aliases.some(a=>a&&t.includes(a))})||(ns.length===1?ns[0]:null);
+  if(!channelId||!net)throw new Error('Réseau Mobile Money non reconnu par Yellow Card. Aucun paiement n’a été lancé.');
+  btn.textContent='Transmission à Yellow Card…';
+  const result=await call({action:'create-order',orderId,channelId,networkId:String(net.id||net.networkId||'')});
+  if(result.status==='awaiting_payment')await call({action:'accept-order',orderId});
+  const q=result.quote||{},host=$('exchangeQuoteSummary');if(host){host.replaceChildren();host.hidden=false;const add=(a,b)=>{const r=document.createElement('div');r.className='exchange-summary-row';const x=document.createElement('span'),y=document.createElement('strong');x.textContent=a;y.textContent=b;r.append(x,y);host.append(r)};if(buy){add('Total à payer',Number($('exchangeFiatAmount').value||0).toLocaleString('fr-FR')+' '+currency);const n=Number(result.output_amount||q.cryptoAmount||0);if(n)add('Crypto estimée reçue',n.toLocaleString('fr-FR',{maximumFractionDigits:8})+' '+$('exchangeBuyAsset').value)}else{add('Crypto à envoyer',Number($('exchangeCryptoAmount').value||0).toLocaleString('fr-FR',{maximumFractionDigits:8})+' '+$('exchangeSellAsset').value);const n=Number(result.output_amount||q.localAmount||q.convertedAmount||0);if(n)add('Mobile Money estimé',n.toLocaleString('fr-FR')+' '+currency)}}
+  const notice=$('exchangeProviderNotice');notice.replaceChildren();const h=document.createElement('b');h.textContent=buy?'Demande transmise à Yellow Card':'Adresse de dépôt crypto';notice.append(h);
+  if(buy){const p=document.createElement('p');p.textContent='Suivez les instructions Mobile Money sur votre téléphone. La crypto ne sera confirmée qu’après validation du fournisseur.';notice.append(p);const u=result.payment_details?.redirectUrl;if(u&&/^https:\/\//i.test(u)){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le paiement sécurisé';notice.append(a)}}
+  else{const addr=String(result.deposit_address||'');const p=document.createElement('p');p.textContent=addr?'Envoyez uniquement la crypto choisie sur le réseau indiqué à cette adresse :':'Adresse de dépôt non disponible. Consultez l’historique avant toute nouvelle tentative.';notice.append(p);if(addr){const c=document.createElement('code');c.textContent=addr;c.style.display='block';c.style.overflowWrap='anywhere';notice.append(c)}if(result.deposit_tag){const t=document.createElement('p');t.textContent='Tag / mémo : '+result.deposit_tag;notice.append(t)}}
+  const st=document.createElement('p');st.textContent='Statut : '+({processing:'En cours',awaiting_payment:'En attente de paiement',completed:'Terminée',failed:'Échec'}[result.status]||'En attente de confirmation')+'. Le résultat final dépend du webhook Yellow Card.';notice.append(st);
+  status.textContent='Demande enregistrée : '+orderId;status.className='notice success';status.classList.remove('hidden');btn.disabled=false;btn.textContent='Actualiser l’historique';btn.onclick=loadWalletHistory;await loadWalletHistory();
+ }catch(e){status.textContent=(e.message||'Erreur inconnue')+' Aucun paiement ne sera déclaré confirmé sans vérification serveur.';status.className='notice error';status.classList.remove('hidden');btn.disabled=false;btn.textContent=buy?'Réessayer l’achat':'Réessayer la vente'}
+ };
 setExchangeDirection('buy');
 
 /* Selecteurs visuels Mobile Money / Crypto */
@@ -2761,27 +2761,19 @@ $('profileFAQSearch').addEventListener('input',()=>{const query=$('profileFAQSea
 function setProfileAvatar(url){const img=$('profileAvatarImage'),fallback=$('profileAvatarLarge');if(url){img.src=url;img.classList.remove('hidden');fallback.classList.add('hidden')}else{img.removeAttribute('src');img.classList.add('hidden');fallback.classList.remove('hidden')}}
 $('profilePhotoInput').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;const status=$('profileGeneralStatus');if(!currentUser){status.textContent='Connectez-vous pour modifier votre photo.';status.className='notice error';status.classList.remove('hidden');return}if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){status.textContent='Choisissez une image JPG, PNG ou WebP de 5 Mo maximum.';status.className='notice error';status.classList.remove('hidden');e.target.value='';return}const button=$('profilePhotoOpen');button.disabled=true;status.textContent='Envoi de la photo…';status.className='notice';status.classList.remove('hidden');try{const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=currentUser.id+'/avatar.'+ext;const {error:uploadError}=await supabase.storage.from('avatars').upload(path,file,{upsert:true,contentType:file.type,cacheControl:'3600'});if(uploadError)throw uploadError;const {data}=supabase.storage.from('avatars').getPublicUrl(path);const avatarUrl=data.publicUrl+'?v='+Date.now();const {error:updateError}=await supabase.from('profiles').update({avatar_url:avatarUrl,updated_at:new Date().toISOString()}).eq('id',currentUser.id);if(updateError)throw updateError;setProfileAvatar(avatarUrl);status.textContent='Photo de profil mise à jour.';status.className='notice success'}catch(err){status.textContent='Impossible de mettre à jour la photo : '+(err.message||'erreur inconnue');status.className='notice error'}finally{button.disabled=false;e.target.value=''}};
 async function loadWalletHistory(){
- const host=$('historyRows'),status=$('historyStatus');
- if(!host||!currentUser)return;
- host.replaceChildren();status.className='notice';status.textContent='Chargement de votre historique…';
+ const host=$('historyRows'),status=$('historyStatus');if(!host||!currentUser)return;host.replaceChildren();status.className='notice';status.textContent='Chargement de votre historique…';
  try{
-  const {data,error}=await supabase.from('wallet_ledger').select('id,kind,amount,currency,description,created_at').order('created_at',{ascending:false}).limit(100);
-  if(error)throw error;
-  const rows=Array.isArray(data)?data:[];
-  if(!rows.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Aucune opération enregistrée pour le moment.';host.append(empty)}
-  else rows.forEach(row=>{
-   const item=document.createElement('div');item.className='recent-row history-row';
-   const ico=document.createElement('div');ico.className='recent-icon';ico.textContent=row.kind==='deposit'?'＋':row.kind==='refund'?'↶':row.kind==='referral_reward'?'🎁':'↗';
-   const info=document.createElement('div');info.className='recent-info';
-   const title=document.createElement('b');title.textContent=row.description||({deposit:'Dépôt',card_creation_debit:'Création de carte',card_funding_debit:'Recharge de carte',refund:'Remboursement',adjustment:'Ajustement',referral_reward:'Récompense de parrainage',virtual_number_debit:'Achat numéro virtuel'}[row.kind]||'Opération');
-   const date=document.createElement('small');date.textContent=row.created_at?new Date(row.created_at).toLocaleString('fr-FR'):'Date non disponible';
-   info.append(title,date);
-   const amount=document.createElement('div');amount.className='recent-amount '+(Number(row.amount)>0?'credit':'debit');amount.textContent=(Number(row.amount)>0?'+':'')+Number(row.amount||0).toLocaleString('fr-FR')+' '+(row.currency||'XOF');
-   item.append(ico,info,amount);host.append(item);
-  });
-  status.className='notice success';status.textContent=rows.length+' opération(s) chargée(s).';
- }catch(error){status.className='notice error';status.textContent='Impossible de charger votre historique : '+(error.message||'erreur inconnue');const empty=document.createElement('div');empty.className='empty';empty.textContent='Réessayez dans quelques instants.';host.append(empty)}
-}
+  const [w,c]=await Promise.all([supabase.from('wallet_ledger').select('id,kind,amount,currency,description,created_at').order('created_at',{ascending:false}).limit(100),supabase.rpc('get_my_crypto_exchange_history',{p_limit:100})]);
+  if(w.error)throw w.error;if(c.error)throw c.error;
+  const rows=[...(w.data||[]).map(x=>({...x,_kind:'wallet'})),...(c.data||[]).map(x=>({...x,_kind:'crypto'}))].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,100),labels={draft:'Brouillon',awaiting_payment:'En attente de paiement',payment_pending:'Paiement en attente',processing:'En cours',completed:'Terminée',failed:'Échec',expired:'Expirée',cancelled:'Annulée'};
+  if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent='Aucune opération enregistrée.';host.append(e)}
+  rows.forEach(row=>{const item=document.createElement('div');item.className='recent-row history-row';const ico=document.createElement('div');ico.className='recent-icon';const info=document.createElement('div');info.className='recent-info';const title=document.createElement('b'),date=document.createElement('small'),amount=document.createElement('div');amount.className='recent-amount';
+   if(row._kind==='crypto'){const buy=row.direction==='buy_crypto';ico.textContent=buy?'₿':'⇄';title.textContent=(buy?'Achat ':'Vente ')+(buy?row.output_asset:row.input_currency||'crypto');date.textContent=new Date(row.created_at).toLocaleString('fr-FR')+' · '+(labels[row.status]||'En attente');if(buy){amount.textContent=Number(row.input_amount||0).toLocaleString('fr-FR')+' '+(row.input_currency||'XOF');amount.classList.add('debit')}else{amount.textContent=Number(row.output_amount||row.input_amount||0).toLocaleString('fr-FR',{maximumFractionDigits:8})+' '+(row.status==='completed'?'XOF':row.input_currency||'crypto');amount.classList.add(row.status==='completed'?'credit':'debit')}if(row.blockchain_tx_hash){const h=document.createElement('small');h.textContent='Hash : '+row.blockchain_tx_hash;info.append(h)}}
+   else{ico.textContent=row.kind==='deposit'?'＋':row.kind==='refund'?'↶':row.kind==='referral_reward'?'🎁':'↗';title.textContent=row.description||({deposit:'Dépôt',card_creation_debit:'Création de carte',card_funding_debit:'Recharge de carte',refund:'Remboursement',adjustment:'Ajustement',referral_reward:'Récompense de parrainage',virtual_number_debit:'Achat numéro virtuel'}[row.kind]||'Opération');date.textContent=new Date(row.created_at).toLocaleString('fr-FR');amount.textContent=(Number(row.amount)>0?'+':'')+Number(row.amount||0).toLocaleString('fr-FR')+' '+(row.currency||'XOF');amount.classList.add(Number(row.amount)>0?'credit':'debit')}
+   info.prepend(title,date);item.append(ico,info,amount);host.append(item)});
+  status.className='notice success';status.textContent=rows.length+' opération(s) chargée(s), dont '+(c.data||[]).length+' échange(s) crypto.';
+ }catch(e){status.className='notice error';status.textContent='Impossible de charger votre historique : '+(e.message||'erreur inconnue');const x=document.createElement('div');x.className='empty';x.textContent='Réessayez dans quelques instants.';host.append(x)}
+ }
 $('historyRefresh').onclick=loadWalletHistory;function applyAfriTheme(choice){const root=$('userShell');const allowed=['light','dark','system'];if(!allowed.includes(choice))choice='system';const actual=choice==='system'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):choice;root.dataset.theme=actual;root.dataset.themePreference=choice;document.documentElement.style.colorScheme=actual;document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.themeChoice===choice));try{localStorage.setItem('africart-theme',choice)}catch(e){}const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',actual==='dark'?'#101827':'#ffffff')}function applyAfriDensity(choice){const root=$('userShell');root.dataset.density=choice;document.querySelectorAll('[data-density-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.densityChoice===choice));try{localStorage.setItem('africart-density',choice)}catch(e){}}let savedTheme='system',savedDensity='comfortable';try{savedTheme=localStorage.getItem('africart-theme')||'system';savedDensity=localStorage.getItem('africart-density')||'comfortable'}catch(e){}applyAfriTheme(savedTheme);applyAfriDensity(savedDensity);document.querySelectorAll('[data-theme-choice]').forEach(b=>b.addEventListener('click',()=>{applyAfriTheme(b.dataset.themeChoice);$('settingsStatus').textContent='Thème enregistré.'}));document.querySelectorAll('[data-density-choice]').forEach(b=>b.addEventListener('click',()=>{applyAfriDensity(b.dataset.densityChoice);$('settingsStatus').textContent='Affichage enregistré.'}));if(window.matchMedia){window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if($('userShell').dataset.themePreference==='system')applyAfriTheme('system')})}
 const afriAdminPanels=['Overview','Performance','Users','Cards','Transactions','Margin','Numbers','KYC'];
 function afriReadRoute(){
