@@ -70,23 +70,23 @@ function decodeB64(value: string) {
   const raw = atob(value);
   return Uint8Array.from(raw, c => c.charCodeAt(0));
 }
-function kycEncryptionSecret() {
-  const raw = Deno.env.get("YELLOWCARD_KYC_ENCRYPTION_KEY") || "";
-  if (!raw) throw new Error("YELLOWCARD_KYC_ENCRYPTION_KEY_MISSING");
-  const bytes = decodeB64(raw);
-  if (bytes.length !== 32) throw new Error("YELLOWCARD_KYC_ENCRYPTION_KEY_INVALID");
+async function kycEncryptionSecret(admin: any) {
+  const { data, error } = await admin.rpc("africard_get_yellowcard_kyc_key");
+  if (error || typeof data !== "string" || !data) throw new Error("Clé KYC Yellow Card indisponible dans Supabase Vault.");
+  const bytes = decodeB64(data);
+  if (bytes.length !== 32) throw new Error("Clé KYC Yellow Card invalide.");
   return bytes;
 }
-async function encryptCustomerKyc(value: unknown) {
-  const key = await crypto.subtle.importKey("raw", kycEncryptionSecret(), { name: "AES-GCM" }, false, ["encrypt"]);
+async function encryptCustomerKyc(admin: any, value: unknown) {
+  const key = await crypto.subtle.importKey("raw", await kycEncryptionSecret(admin), { name: "AES-GCM" }, false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(value)));
   return "v1." + b64(iv) + "." + b64(new Uint8Array(encrypted));
 }
-async function decryptCustomerKyc(value: string) {
+async function decryptCustomerKyc(admin: any, value: string) {
   const [version, ivText, dataText] = String(value || "").split(".");
   if (version !== "v1" || !ivText || !dataText) throw new Error("Dossier KYC Yellow Card illisible.");
-  const key = await crypto.subtle.importKey("raw", kycEncryptionSecret(), { name: "AES-GCM" }, false, ["decrypt"]);
+  const key = await crypto.subtle.importKey("raw", await kycEncryptionSecret(admin), { name: "AES-GCM" }, false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decodeB64(ivText) }, key, decodeB64(dataText));
   return JSON.parse(new TextDecoder().decode(plain));
 }
@@ -94,7 +94,7 @@ async function readCustomerKyc(admin: any, userId: string) {
   const { data, error } = await admin.from("yellowcard_customer_kyc").select("encrypted_payload,consent_at").eq("user_id", userId).maybeSingle();
   if (error) throw error;
   if (!data?.encrypted_payload || !data?.consent_at) return null;
-  return await decryptCustomerKyc(data.encrypted_payload);
+  return await decryptCustomerKyc(admin, data.encrypted_payload);
 }
 function providerRows(data: any, key: string) {
   return Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : (Array.isArray(data?.[key]) ? data[key] : []));
