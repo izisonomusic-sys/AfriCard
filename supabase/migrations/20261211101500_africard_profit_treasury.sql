@@ -34,6 +34,7 @@ create table if not exists public.africard_profit_withdrawals (
  updated_at timestamptz not null default now(),
  completed_at timestamptz
 );
+alter table public.africard_profit_withdrawals add column if not exists fee_reserve_xof bigint not null default 0 check (fee_reserve_xof>=0);
 create index if not exists africard_profit_withdrawals_created_idx on public.africard_profit_withdrawals(created_at desc);
 alter table public.africard_profit_withdrawals enable row level security;
 drop policy if exists "Admins read profit withdrawals" on public.africard_profit_withdrawals;
