@@ -255,22 +255,26 @@ Deno.serve(async (req: Request) => {
       const countries = ["BJ","BF","CV","CI","GM","GH","GN","GW","LR","MR","ML","NE","NG","SN","SL","TG"];
       const birthDate = new Date(dob + "T00:00:00Z");
       const latestAdultBirth = new Date(); latestAdultBirth.setFullYear(latestAdultBirth.getFullYear() - 18);
+      const email = String(user.email || "").trim().toLowerCase();
+      const dateIsExact = /^\d{4}-\d{2}-\d{2}$/.test(dob) &&
+        Number.isFinite(birthDate.getTime()) && birthDate.toISOString().slice(0, 10) === dob;
       if (body.consent !== true) return json({ error: "Le consentement explicite au transfert KYC vers Yellow Card est obligatoire." }, 400);
       if (firstName.length < 1 || firstName.length > 60 || lastName.length < 1 || lastName.length > 60 ||
           !countries.includes(country) || !/^\+[1-9]\d{7,14}$/.test(phone) ||
-          address.length < 8 || address.length > 220 || !Number.isFinite(birthDate.getTime()) ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+          address.length < 8 || address.length > 220 || !dateIsExact ||
           birthDate > latestAdultBirth || idNumber.length < 2 || idNumber.length > 80 ||
           idType.length < 2 || idType.length > 40) {
         return json({ error: "Les informations KYC sont incomplètes ou invalides. Vérifiez le nom, le pays, le téléphone international, l'adresse, la date de naissance et la pièce d'identité." }, 400);
       }
       const additionalIdType = String(k.additionalIdType || "").trim();
       const additionalIdNumber = String(k.additionalIdNumber || "").trim();
-      if (country === "NG" && (!additionalIdType || !additionalIdNumber)) {
-        return json({ error: "Pour le Nigeria, Yellow Card exige également le BVN et son type." }, 400);
+      if (country === "NG" && (additionalIdType.toUpperCase() !== "BVN" || additionalIdNumber.length < 5 || additionalIdNumber.length > 40)) {
+        return json({ error: "Pour le Nigeria, le numéro BVN et le type BVN sont également obligatoires." }, 400);
       }
       const payload = {
         firstName, lastName, name: firstName + " " + lastName, country, phone, address,
-        dob, email: String(user.email || "").trim().toLowerCase(), idNumber, idType,
+        dob, email, idNumber, idType,
         ...(country === "NG" ? { additionalIdType, additionalIdNumber } : {}),
       };
       const encrypted_payload = await encryptCustomerKyc(payload);
@@ -295,7 +299,7 @@ Deno.serve(async (req: Request) => {
       if (country && !/^[A-Z]{2}$/.test(country)) return json({ error: "Code pays invalide." }, 400);
       const data = await ycRequest("/business/channels" + (country ? "?country=" + encodeURIComponent(country) : ""));
       const rows = Array.isArray(data) ? data : (data?.data || data?.channels || []);
-      return json({ channels: rows.filter((x: any) => String(x.status || "").toLowerCase() === "active" && (!x.apiStatus || String(x.apiStatus).toLowerCase() === "active")) });
+      return json({ channels: rows.filter((x: any) => providerIsActive(x)) });
     }
     if (action === "networks") {
       const country = String(body.country || "").toUpperCase();
@@ -304,7 +308,7 @@ Deno.serve(async (req: Request) => {
       const query = new URLSearchParams({ country, channelId });
       const data = await ycRequest("/business/networks?" + query.toString());
       const rows = Array.isArray(data) ? data : (data?.data || data?.networks || []);
-      return json({ networks: rows.filter((x: any) => String(x.status || "").toLowerCase() === "active") });
+      return json({ networks: rows.filter((x: any) => providerIsActive(x)) });
     }
     if (action === "quote") {
       const transactionType = String(body.transactionType || "");
@@ -400,6 +404,14 @@ Deno.serve(async (req: Request) => {
         accountName: customerName, accountNumber: customerPhone,
         accountType: "momo", networkId,
       };
+      const needsRedirect = direction === "receive" && (
+        country === "CI" || channel.requiresRedirect === true ||
+        String(channel.redirectRequired || "").toLowerCase() === "true"
+      );
+      const redirectUrl = String(Deno.env.get("YELLOWCARD_REDIRECT_URL") || "").trim();
+      if (needsRedirect && !/^https?:\/\//i.test(redirectUrl)) {
+        return json({ error: "Ce canal exige une URL de retour sécurisée. Configurez YELLOWCARD_REDIRECT_URL avant d'accepter cette opération." }, 409);
+      }
       const common = {
         channelId, sequenceId, currency, country,
         customerType: "retail", customerUID: "africard:" + user.id,
@@ -414,6 +426,7 @@ Deno.serve(async (req: Request) => {
         },
         source: sourceOrDestination,
         localAmount,
+        ...(needsRedirect ? { redirectUrl } : {}),
         settlementInfo: { walletAddress: String(order.output_address), cryptoCurrency: coin, cryptoNetwork: network },
       } : {
         ...common,
