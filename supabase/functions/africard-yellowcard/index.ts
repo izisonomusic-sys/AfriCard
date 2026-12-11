@@ -191,7 +191,8 @@ Deno.serve(async (req: Request) => {
             }
             if (nextStatus) {
               const patch: Record<string, unknown> = { status: nextStatus, updated_at: new Date().toISOString() };
-              if (event.transactionHash) patch.blockchain_tx_hash = String(event.transactionHash);
+              const transactionHash = event.transactionHash || event.data?.transactionHash || event.settlementInfo?.transactionHash;
+              if (transactionHash) patch.blockchain_tx_hash = String(transactionHash);
               if (nextStatus === "failed") patch.failure_reason = String(event.error || event.errorCode || "Échec Yellow Card");
               const { error } = await admin.from("crypto_exchange_orders").update(patch).eq("id", orderId).eq("provider_name", "Yellow Card");
               if (error) throw error;
@@ -464,7 +465,9 @@ Deno.serve(async (req: Request) => {
       const result = providerResult?.data || providerResult;
       const providerReference = String(result?.id || result?.reference || result?.paymentId || "");
       const providerStatus = String(result?.status || "processing").toLowerCase();
-      const nextStatus = ["pending_approval", "awaiting_approval"].includes(providerStatus) ? "awaiting_payment" : "processing";
+      const nextStatus = ["pending_approval", "awaiting_approval"].includes(providerStatus)
+        ? "awaiting_payment"
+        : ["failed", "cancelled", "expired"].includes(providerStatus) ? providerStatus : "processing";
       const settlement = result?.settlementInfo || {};
       const paymentDetails = direction === "receive" ? {
         bankInfo: result?.bankInfo || null,
@@ -478,7 +481,10 @@ Deno.serve(async (req: Request) => {
         provider_payment_details: paymentDetails,
         provider_expires_at: result?.expiresAt || null,
         provider_last_status: providerStatus,
-        failure_reason: null,
+        output_amount: direction === "receive"
+          ? (Number(settlement.cryptoAmount || quote?.cryptoAmount || order.output_amount || 0) || null)
+          : quotedLocalAmount,
+        failure_reason: nextStatus === "failed" ? String(result?.error || result?.errorCode || "Échec Yellow Card") : null,
         updated_at: new Date().toISOString(),
       }).eq("id", order.id).eq("provider_name", "Yellow Card");
       if (savedOrderError) throw savedOrderError;
