@@ -115,7 +115,7 @@
     const panel=$('adminPanelMargin');
     if(panel)install();
     document.addEventListener('click',event=>{
-      if(event.target.closest('[data-admin-panel="Margin"]'))setTimeout(install,0);
+      if(event.target.closest('[data-admin-panel="Margin"]'))setTimeout(()=>{install();load();},0);
     });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
