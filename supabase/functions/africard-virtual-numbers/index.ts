@@ -153,9 +153,13 @@ Deno.serve(async(req:Request)=>{
       }
       const raw=await response.text();let bought:any;try{bought=JSON.parse(raw)}catch{bought={message:raw}}
       if(!response.ok||!bought?.id||!bought?.phone){
-        await admin.rpc("refund_virtual_number_wallet",{p_user_id:user.id,p_amount_xof:liveRetailPriceXof,p_reference:"vnum-refund:"+order.id,p_description:"Remboursement achat numéro virtuel échoué",p_metadata:{order_id:order.id,reason:bought?.message||"provider_rejected"}});
-        await admin.from("virtual_number_orders").update({status:"refunded",provider_payload:{error:bought?.message||"provider_rejected"}}).eq("id",order.id);
-        return json({error:bought?.message||"Le fournisseur n'a pas pu attribuer de numéro."},502);
+        const refund=await admin.rpc("refund_virtual_number_wallet",{p_user_id:user.id,p_amount_xof:liveRetailPriceXof,p_reference:"vnum-refund:"+order.id,p_description:"Remboursement achat numéro virtuel échoué",p_metadata:{order_id:order.id,reason:bought?.message||"provider_rejected"}});
+        if(refund.error){
+          await admin.from("virtual_number_orders").update({status:"pending",provider_payload:{error:bought?.message||"provider_rejected",refund_pending:true,refund_error:refund.error.message}}).eq("id",order.id);
+          return json({error:"Le fournisseur a refusé le numéro et le remboursement n’a pas pu être confirmé. Contactez le support AfriCard; ne relancez pas l’achat.",order_id:order.id,refund_pending:true},503);
+        }
+        await admin.from("virtual_number_orders").update({status:"refunded",provider_payload:{error:bought?.message||"provider_rejected",refund_confirmed:true}}).eq("id",order.id);
+        return json({error:bought?.message||"Le fournisseur n'a pas pu attribuer de numéro.",refunded:true},502);
       }
       const receivedPhone=String(bought.phone).trim();
       if(!/^\\+?[1-9]\\d{7,14}$/.test(receivedPhone)){
@@ -192,8 +196,12 @@ Deno.serve(async(req:Request)=>{
         result=await provider("/user/cancel/"+encodeURIComponent(o.provider_order_id),apiKey);
         const st=String(result.status||"").toUpperCase();
         if(st==="CANCELED"||st==="CANCELLED"){
-          await admin.rpc("refund_virtual_number_wallet",{p_user_id:user.id,p_amount_xof:o.charged_xof,p_reference:"vnum-refund:"+o.id,p_description:"Remboursement numéro virtuel annulé",p_metadata:{order_id:o.id,provider:"5sim"}});
-          const {data:saved,error}=await admin.from("virtual_number_orders").update({status:"refunded",provider_payload:result}).eq("id",o.id).select("*").single();
+          const refund=await admin.rpc("refund_virtual_number_wallet",{p_user_id:user.id,p_amount_xof:o.charged_xof,p_reference:"vnum-refund:"+o.id,p_description:"Remboursement numéro virtuel annulé",p_metadata:{order_id:o.id,provider:"5sim"}});
+          if(refund.error){
+            await admin.from("virtual_number_orders").update({status:"pending",provider_payload:{...result,refund_pending:true,refund_error:refund.error.message}}).eq("id",o.id);
+            return json({error:"L’annulation est confirmée par 5SIM, mais le remboursement portefeuille n’a pas pu être confirmé. Contactez le support AfriCard.",order_id:o.id,refund_pending:true},503);
+          }
+          const {data:saved,error}=await admin.from("virtual_number_orders").update({status:"refunded",provider_payload:{...result,refund_confirmed:true}}).eq("id",o.id).select("*").single();
           if(error) throw error;
           return json({order:saved,refunded:true});
         }
