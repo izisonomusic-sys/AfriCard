@@ -9,11 +9,15 @@ async function syncAggregateKyc(db:any,userId:string){
  const rows=await db.from("user_provider_kyc").select("provider,status").eq("user_id",userId);
  if(rows.error)throw rows.error;
  const states=new Map((rows.data||[]).map((r:any)=>[r.provider,r.status]));
- const allVerified=states.get("monerails")==="verified"&&states.get("crypto")==="verified";
- const profileStatus=allVerified?"verified":"pending";
+ const monerails=states.get("monerails")||"not_started";
+ const cryptoStatus=states.get("crypto")||"not_started";
+ const allVerified=monerails==="verified"&&cryptoStatus==="verified";
+ const anyRejected=monerails==="rejected"||cryptoStatus==="rejected";
+ const anyNeedsReview=monerails==="needs_review"||cryptoStatus==="needs_review";
+ const profileStatus=allVerified?"verified":anyRejected?"rejected":anyNeedsReview?"needs_review":"pending";
  const up=await db.from("profiles").update({kyc_status:profileStatus,updated_at:new Date().toISOString()}).eq("id",userId);
  if(up.error)throw up.error;
- return {all_verified:allVerified,providers:{monerails:states.get("monerails")||"not_started",crypto:states.get("crypto")||"not_started"}};
+ return {all_verified:allVerified,providers:{monerails,crypto:cryptoStatus}};
 }
 
 async function authUser(req:Request){const h=req.headers.get("Authorization")||"";if(!h.startsWith("Bearer "))return null;const c=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:h}},auth:{persistSession:false,autoRefreshToken:false}});const r=await c.auth.getUser();return r.error||!r.data.user?null:r.data.user;}
@@ -109,7 +113,7 @@ async function createCardholder(user:any,b:any){
  const doc=String(b.id_document||""),number=String(b.id_number||"").trim(),address=b.address||{};
  const line1=String(address.line1||"").trim(),city=String(address.city||"").trim(),state=String(address.state||"").trim();
  const birthTime=Date.parse(birth+"T00:00:00Z"),adult=Number.isFinite(birthTime)&&birthTime<=Date.now()-18*365.25*24*60*60*1000;
- const validImage=(v)=>typeof v==="string"&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v)&&Math.floor((v.length-v.indexOf(",")-1)*3/4)<=4*1024*1024;
+ const validImage=(v:unknown)=>typeof v==="string"&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v)&&Math.floor((v.length-v.indexOf(",")-1)*3/4)<=4*1024*1024;
  if(first.length<1||first.length>50||last.length<1||last.length>50||!email||!/^\+[1-9]\d{7,14}$/.test(phone)||!allowedCountries.includes(country)||!allowedDocs.includes(doc)||number.length<2||number.length>80||!adult)return json({error:"Vérifiez vos informations. Le titulaire doit avoir au moins 18 ans et le téléphone doit être au format international (+228…)."},400);
  if(line1.length<3||line1.length>100||city.length<2||city.length>60||state.length<2||state.length>60||/\d/.test(city)||/\d/.test(state))return json({error:"Adresse incomplète : renseignez la rue, la ville et la région/préfecture."},400);
  if(!b.documents||!validImage(b.documents.front)||(doc!=="passport"&&!validImage(b.documents.back)))return json({error:"Photos invalides : JPEG ou PNG, recto et verso (sauf passeport), 4 Mo maximum chacune."},400);
@@ -129,7 +133,7 @@ async function createCardholder(user:any,b:any){
   await db.from("monerails_cardholders").update({status:v.data?.verification?.status||"in_review",provider_reason:v.data?.verification?.reason||null,country_code:country,email,phone,first_name:first,last_name:last,birth_date:birth,id_document:doc,id_number_last4:number.slice(-4),provider_payload:{status:v.data?.verification?.status||"in_review",reason:v.data?.verification?.reason||null},updated_at:new Date().toISOString()}).eq("user_id",user.id);
   const finalStatus=v.data?.verification?.status||"in_review";
   const providerStatus=finalStatus==="verified"?"verified":finalStatus==="rejected"?"rejected":finalStatus==="in_review"?"in_review":"pending";
-  const providerSave=await db.from("user_provider_kyc").upsert({user_id:user.id,provider:"monerails",status:providerStatus,provider_reference:holderId,provider_reason:v.data?.verification?.reason||null,verified_at:providerStatus==="verified"?new Date().toISOString():null,updated_at:new Date().toISOString()},{onConflict:"user_id,provider"});if(providerSave.error)throw providerSave.error;
+  const providerSave=await db.from("user_provider_kyc").upsert({user_id:user.id,provider:"monerails",status:providerStatus,provider_reference:holderId,provider_reason:v.data?.verification?.reason||null,consent_at:new Date().toISOString(),verified_at:providerStatus==="verified"?new Date().toISOString():null,updated_at:new Date().toISOString()},{onConflict:"user_id,provider"});if(providerSave.error)throw providerSave.error;
   const cryptoInit=await db.from("user_provider_kyc").upsert({user_id:user.id,provider:"crypto",status:"not_started",updated_at:new Date().toISOString()},{onConflict:"user_id,provider",ignoreDuplicates:true});if(cryptoInit.error)throw cryptoInit.error;
   await syncAggregateKyc(db,user.id);
   return json({cardholder_id:holderId,status:finalStatus});

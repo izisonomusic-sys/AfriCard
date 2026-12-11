@@ -78,3 +78,66 @@ Quidax is not selected for new XOF Mobile Money crypto routes. Its existing Edge
 ## Safety boundary
 
 Until production credentials and onboarding are confirmed, the frontend must keep orders in draft/review and must not debit a user's wallet, request Mobile Money payment, or mark a crypto transfer successful. Only authenticated provider events and provider-side verification may settle an order.
+
+
+## Direct-settlement webhook rules
+
+- A **buy** is not complete at `RECEIVE.COMPLETE`: that event confirms local fiat receipt only. The order remains processing until the crypto payout/settlement completion event is authenticated.
+- A **sell** is not complete when the incoming crypto is merely received. It remains processing until the local-currency payout reaches `SEND.COMPLETE` (or the documented legacy equivalent).
+- The handler recognizes current v2 event families (`RECEIVE.*`, `SEND.*`, `CRYPTO_SEND.*`) and selected legacy settlement events during migration. Unknown completion events are not treated as proof of settlement.
+- Terminal order statuses are protected from late, stale events that would otherwise downgrade a completed or failed order.
+
+## Yellow Card transaction API contract (preparation)
+
+The intended live integration uses the current direct-settlement endpoints, not the deprecated collections/payments endpoints:
+
+- **Buy XOF → crypto:** quote with `transactionType: "Buy"`, then `POST /business/receive` with `recipient` KYC, a `source` Mobile Money payer account, the live receive `channelId`, a unique `sequenceId`, `localAmount`, `currency`, `country`, `customerType: "retail"`, stable `customerUID`, `forceAccept: true`, `directSettlement: true`, and `settlementInfo` containing the user's crypto wallet address, coin and network.
+- **Sell crypto → XOF:** quote with `transactionType: "Sell"`, then `POST /business/send` with `sender` KYC, a `destination` Mobile Money account (name, international phone, `accountType: "momo"`, live `networkId`), live send `channelId`, unique `sequenceId`, `localAmount`, `currency`, `country`, `reason: "other"`, `customerType: "retail"`, stable `customerUID`, `forceAccept: true`, `directSettlement: true`, and `settlementInfo` with the coin, network and crypto amount.
+- For both directions, the channel and network identifiers must be fetched from the merchant's account and filtered by country, currency, direction, type and active status. Do not use example IDs from public documentation.
+- KYC is required on every send/receive. The customer data must be collected with explicit consent and stored separately from the Monerails cardholder record; Monerails approval alone is not proof that Yellow Card's KYC payload is complete. Nigeria has extra BVN requirements.
+- Use a stable `customerUID` and a unique `sequenceId` per order. Do not retry a create call with a new sequence ID after an ambiguous provider response; reconcile by the original sequence ID first.
+
+The live receive/send actions are not exposed to the user interface yet. They remain server-side work behind the disabled transaction flag. The frontend draft button still does not trigger a provider payment.
+
+## Secure KYC vault and gated server actions
+
+The preparation branch adds an isolated `yellowcard_customer_kyc` table. The full Yellow Card customer payload is encrypted with AES-256-GCM before it is stored; RLS is enabled and only `service_role` has table privileges. The existing Monerails cardholder data is deliberately not reused because it does not retain all fields Yellow Card requires, and the user must explicitly consent to sending their KYC data to Yellow Card.
+
+The Edge Function now includes these server actions:
+
+- `save-kyc`: validates the user-entered data and explicit consent, encrypts it, and stores it in the provider-only table. This action is separately gated.
+- `create-order`: validates the user's own draft, decrypts KYC server-side, checks that the selected channel and network are active for the requested direction, obtains a fresh quote, then submits the direct-settlement receive or send request with a stable `customerUID` and `AFRICARD-{order UUID}` sequence ID.
+- `accept-order`: only accepts a provider request that is still waiting for merchant approval. Direct-settlement requests are submitted with `forceAccept: true` by default.
+- A provider timeout or ambiguous result leaves the original order locked in processing with `submission_unknown`; the same draft cannot be resubmitted and create a duplicate payment.
+
+### Supabase secrets required when the account is ready
+
+- `YELLOWCARD_API_KEY`: Yellow Card Production API key.
+- `YELLOWCARD_SECRET_KEY`: matching Production secret.
+- `YELLOWCARD_ENVIRONMENT=production`.
+- `YELLOWCARD_BASE_URL=https://api.yellowcard.io` (optional; Production is the fixed default).
+- `YELLOWCARD_KYC_ENCRYPTION_KEY`: separate base64-encoded 32-byte random key for AES-256-GCM at-rest KYC encryption. Do not reuse the Yellow Card API secret.
+- `YELLOWCARD_KYC_COLLECTION_ENABLED=true`: only after the customer-facing consent and KYC screen is ready.
+- `YELLOWCARD_REDIRECT_URL`: valid HTTPS return URL when the selected receive channel requires hosted checkout (Côte d’Ivoire is currently documented as requiring this for receives).
+- `YELLOWCARD_TRANSACTIONS_ENABLED` must remain `false` until production channels, fee/limit behaviour, webhooks, customer UX, reconciliation, funding and controlled end-to-end approval are verified.
+
+### Remaining integration work before launch
+
+The function and schema preparation do not yet connect the public exchange screen to `save-kyc`, `channels`, `networks`, `quote` and `create-order`. The exchange screen currently continues to save drafts only. The migration in this branch must be applied to the AfriCard Supabase project before deploying the updated Edge Function. The final UI must present Yellow Card's live payment instructions for buys and the returned deposit address/tag/expiry for sells, and it must refresh order status from the backend. Do not activate either flag just to test that screen.
+
+
+## Parcours KYC unique AfriCard — Monerails + Yellow Card
+
+AfriCard now uses one customer-facing KYC form and two provider-specific decisions:
+
+1. On submission, the same identity metadata is encrypted and saved in `yellowcard_customer_kyc` through Supabase Vault (AES-256-GCM). The encryption key is generated once and remains inside Vault; only the service-role Edge Function can retrieve it through the restricted `africard_get_yellowcard_kyc_key()` RPC.
+2. The same form submission sends the identity fields and document images directly to Monerails. Monerails reviews the cardholder and returns its independent status through `cardholder.kyc_updated`.
+3. Yellow Card does not provide a standalone customer KYC-approval request in this API flow. Its API requires the customer's KYC metadata on each receive/send transaction; hard-copy documents are requested only in specific official cases. AfriCard therefore stores the same metadata securely once and automatically attaches it to the customer's first and subsequent Yellow Card orders after the Production route is enabled. Yellow Card's own screening status is tracked separately.
+4. `user_provider_kyc` is readable only by the authenticated owner (SELECT policy); all inserts/updates remain server-side. `profiles.kyc_status` is `verified` only when both provider rows are `verified`. A rejection by either provider is reflected as a global rejection, but card issuance still checks Monerails specifically.
+5. A successful Yellow Card direct-settlement order confirms acceptance of the submitted KYC metadata; `PENDING_KYC` moves the crypto status to `in_review`, and a KYC-specific rejection is recorded separately from an ordinary payment failure.
+
+**Important distinction:** the user completes one form, but the two providers do not share or inherit each other's approval. Monerails can approve the cardholder before Yellow Card performs its own screening; Yellow Card's screening begins when the first eligible transaction is submitted. No synthetic or cross-provider approval is created.
+
+The form's consent explicitly names both providers. The Yellow Card metadata vault stores identity fields only; document images are sent to Monerails and are not duplicated to Yellow Card because the API KYC metadata contract does not require hard copies for every transaction.
+
+The live exchange UI still saves drafts and `YELLOWCARD_TRANSACTIONS_ENABLED` remains false. Do not enable the flag until the KYB approval, Production credentials, channels, settlement webhooks, reconciliation and customer-facing order lifecycle are validated.
