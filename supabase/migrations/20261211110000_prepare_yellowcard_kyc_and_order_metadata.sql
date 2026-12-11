@@ -36,7 +36,7 @@ create policy user_provider_kyc_read_own
   using ((select auth.uid()) = user_id);
 
 -- Generate the dedicated KYC encryption key once and keep it inside Supabase Vault.
-do $
+do $africard_kyc$
 begin
   if not exists (
     select 1 from vault.secrets
@@ -49,7 +49,7 @@ begin
     );
   end if;
 end;
-$;
+$africard_kyc$;
 
 -- The Edge Function can retrieve the key; browser roles cannot execute this function.
 create or replace function public.africard_get_yellowcard_kyc_key()
@@ -57,7 +57,7 @@ returns text
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $africard_key$
 declare
   caller_role text := current_setting('request.jwt.claim.role', true);
   secret_value text;
@@ -74,6 +74,6 @@ begin
   end if;
   return secret_value;
 end;
-$;
+$africard_key$;
 revoke all on function public.africard_get_yellowcard_kyc_key() from public, anon, authenticated;
 grant execute on function public.africard_get_yellowcard_kyc_key() to service_role;
