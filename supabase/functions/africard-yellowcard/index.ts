@@ -115,7 +115,7 @@ function validProviderChannel(row: any, country: string, currency: string, direc
     ["momo", "mobilemoney"].includes(rowType) && rampOK;
 }
 function dobForYellowCard(value: string) {
-  const m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value || ""));
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
   if (!m) throw new Error("La date de naissance KYC doit être au format AAAA-MM-JJ.");
   return m[2] + "/" + m[3] + "/" + m[1];
 }
@@ -257,7 +257,7 @@ Deno.serve(async (req: Request) => {
       const latestAdultBirth = new Date(); latestAdultBirth.setFullYear(latestAdultBirth.getFullYear() - 18);
       if (body.consent !== true) return json({ error: "Le consentement explicite au transfert KYC vers Yellow Card est obligatoire." }, 400);
       if (firstName.length < 1 || firstName.length > 60 || lastName.length < 1 || lastName.length > 60 ||
-          !countries.includes(country) || !/^\\+[1-9]\\d{7,14}$/.test(phone) ||
+          !countries.includes(country) || !/^\+[1-9]\d{7,14}$/.test(phone) ||
           address.length < 8 || address.length > 220 || !Number.isFinite(birthDate.getTime()) ||
           birthDate > latestAdultBirth || idNumber.length < 2 || idNumber.length > 80 ||
           idType.length < 2 || idType.length > 40) {
@@ -341,7 +341,7 @@ Deno.serve(async (req: Request) => {
       }
       const kyc = await readCustomerKyc(admin, user.id);
       if (!kyc) return json({ error: "Le dossier KYC Yellow Card doit être complété avec consentement avant toute transaction." }, 409);
-      if (!order.mobile_money_phone || !/^\\+[1-9]\\d{7,14}$/.test(String(order.mobile_money_phone))) return json({ error: "Le numéro Mobile Money doit être au format international (+228…)."}, 400);
+      if (!order.mobile_money_phone || !/^\+[1-9]\d{7,14}$/.test(String(order.mobile_money_phone))) return json({ error: "Le numéro Mobile Money doit être au format international (+228…)."}, 400);
       const direction = order.direction === "buy_crypto" ? "receive" : order.direction === "sell_crypto" ? "send" : null;
       if (!direction) return json({ error: "Sens d'échange invalide." }, 400);
       const country = String(order.country_code || "").toUpperCase();
@@ -432,7 +432,7 @@ Deno.serve(async (req: Request) => {
         providerResult = await ycRequest(direction === "receive" ? "/business/receive" : "/business/send", "POST", providerBody);
       } catch (providerError) {
         const message = String((providerError as Error)?.message || providerError);
-        const providerStatusMatch = /Yellow Card \\((\\d{3})\\)/.exec(message);
+        const providerStatusMatch = /Yellow Card \((\d{3})\)/.exec(message);
         const httpStatus = providerStatusMatch ? Number(providerStatusMatch[1]) : 0;
         if (httpStatus >= 400 && httpStatus < 500) {
           await admin.from("crypto_exchange_orders").update({
