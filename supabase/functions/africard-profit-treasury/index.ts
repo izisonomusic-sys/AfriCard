@@ -21,9 +21,11 @@ async function requireAdmin(req: Request) {
   });
   const { data, error } = await userClient.auth.getUser();
   if (error || !data.user) return null;
-  const db = adminDb();
-  const { data: role } = await db.from("admin_roles").select("role").eq("user_id", data.user.id).eq("role", "admin").maybeSingle();
-  return role ? { user: data.user, db } : null;
+  // Read the caller's own role through the authenticated client and its explicit RLS policy.
+  // This avoids a false 403 if the service-role key is rotated or unavailable in the Edge environment.
+  const { data: role, error: roleError } = await userClient.from("admin_roles").select("role").eq("user_id", data.user.id).eq("role", "admin").maybeSingle();
+  if (roleError || !role) return null;
+  return { user: data.user, db: adminDb() };
 }
 async function saveSettlementResult(db: any, withdrawal: any, settlement: any) {
   const status = String(settlement?.status || "");
@@ -72,12 +74,23 @@ async function providerLiquidity(db: any, apiKey: string) {
   const balance = await response.json().catch(() => ({}));
   if (!response.ok || balance?.livemode !== true) throw new Error("MONERAILS_LIVE_BALANCE_UNAVAILABLE");
   const availableXof = Number((balance.available || []).find((x: any) => x.currency === "XOF")?.amount || 0);
-  const { data: wallets, error: walletError } = await db.from("wallet_balances").select("balance").eq("currency", "XOF");
-  if (walletError) throw walletError;
-  const customerWalletLiability = (wallets || []).reduce((sum: number, row: any) => sum + Math.max(0, Number(row.balance || 0)), 0);
-  const { data: pendingCards, error: cardError } = await db.from("card_orders").select("id,status").in("status", ["pending_payment","payment_processing","payment_confirmed","card_processing","refund_pending"]).limit(1);
-  if (cardError) throw cardError;
-  return { availableXof, customerWalletLiability, freeAfterWallets: availableXof - customerWalletLiability, pendingCardOrders: (pendingCards || []).length };
+  const [walletResult, depositResult, numberResult, cardResult] = await Promise.all([
+    db.from("wallet_balances").select("balance").eq("currency", "XOF"),
+    db.from("payment_intents").select("amount").eq("purpose", "wallet_deposit").eq("status", "processing"),
+    db.from("virtual_number_orders").select("charged_xof").in("status", ["pending","waiting_sms","received","refund_pending"]),
+    db.from("card_orders").select("id,status").in("status", ["pending_payment","payment_processing","payment_confirmed","card_processing","refund_pending"]).limit(1),
+  ]);
+  if (walletResult.error) throw walletResult.error;
+  if (depositResult.error) throw depositResult.error;
+  if (numberResult.error) throw numberResult.error;
+  if (cardResult.error) throw cardResult.error;
+  const customerWalletLiability = (walletResult.data || []).reduce((sum: number, row: any) => sum + Math.max(0, Number(row.balance || 0)), 0);
+  const pendingDepositReserve = (depositResult.data || []).reduce((sum: number, row: any) => sum + Math.max(0, Number(row.amount || 0)), 0);
+  const pendingNumberReserve = (numberResult.data || []).reduce((sum: number, row: any) => sum + Math.max(0, Number(row.charged_xof || 0)), 0);
+  return { availableXof, customerWalletLiability, pendingDepositReserve, pendingNumberReserve,
+    freeAfterWallets: availableXof - customerWalletLiability - pendingDepositReserve - pendingNumberReserve,
+    pendingDeposits: (depositResult.data || []).length, pendingNumbers: (numberResult.data || []).length,
+    pendingCardOrders: (cardResult.data || []).length };
 }
 
 Deno.serve(async (req: Request) => {
@@ -99,7 +112,10 @@ Deno.serve(async (req: Request) => {
         const liquidity = await providerLiquidity(db, apiKey);
         return reply({ ...(data || {}), provider_available_xof: liquidity.availableXof,
           customer_wallet_liability_xof: liquidity.customerWalletLiability,
+          pending_deposit_reserve_xof: liquidity.pendingDepositReserve,
+          pending_number_reserve_xof: liquidity.pendingNumberReserve,
           provider_free_after_wallets_xof: liquidity.freeAfterWallets,
+          pending_deposits: liquidity.pendingDeposits, pending_numbers: liquidity.pendingNumbers,
           pending_card_orders: liquidity.pendingCardOrders,
           provider_balance_status: "live" });
       } catch {
