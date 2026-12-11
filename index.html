@@ -1920,8 +1920,8 @@ html.auth-pending body:after{
 <section id="exchangeReviewPage" class="page"><div class="exchange-review-panel">
 <div class="reference-page-head"><button type="button" class="reference-back" id="exchangeBack" aria-label="Retour">‹</button><h1>Vérifier votre échange</h1></div>
 <p class="exchange-intro">Vérifiez vos coordonnées, le montant et le portefeuille de destination avant de continuer.</p>
-<div class="section"><div id="exchangeReviewRows" class="exchange-summary"></div><div class="exchange-summary-row"><span>Frais prestataire</span><strong>Calcul après connexion API</strong></div><div class="exchange-summary-row"><span>Frais AfriCart</span><strong>Affichés avant paiement</strong></div><div class="exchange-summary-row"><span>Montant net reçu</span><strong>En attente du devis</strong></div>
-<div class="exchange-unavailable" id="exchangeProviderNotice">Le prestataire crypto n’est pas encore connecté. Votre demande est enregistrée comme brouillon, mais aucun paiement ne sera lancé et aucune crypto ne sera envoyée pour le moment.</div>
+<div class="section"><div id="exchangeReviewRows" class="exchange-summary"></div><div id="exchangeQuoteSummary" class="exchange-summary" hidden></div>
+<div class="exchange-unavailable" id="exchangeProviderNotice">Yellow Card traite directement les paiements Mobile Money et les conversions crypto pour les corridors activés. Le statut final dépend de la confirmation du fournisseur.</div>
 <button type="button" class="primary full" id="exchangePayButton">Vérifier la disponibilité</button><div id="exchangePayStatus" class="notice hidden" role="status" aria-live="polite"></div></div>
 </div></section><section id="historyPage" class="page history-page"><div class="welcome"><div><div class="eyebrow">VOTRE ACTIVITÉ</div><h1>Historique des opérations</h1><p>Retrouvez les mouvements enregistrés sur votre portefeuille AfriCart.</p></div><button type="button" class="secondary history-refresh" id="historyRefresh">↻ Actualiser</button></div><div class="section history-section"><div class="sectionhead"><h3>Toutes vos opérations</h3><span class="muted">100 dernières opérations</span></div><p id="historyStatus" class="notice" role="status" aria-live="polite">Chargement de votre historique…</p><div id="historyRows"><div class="empty">Chargement…</div></div></div></section><section id="kycPage" class="page reference-kyc-page">
 <div class="reference-page-head"><button type="button" class="reference-back" id="kycBackToCard" aria-label="Retour">‹</button><h1>Vérification KYC</h1></div>
@@ -2636,7 +2636,7 @@ $('exchangeForm').onsubmit=async e=>{
   exchangeRow('Pays',countryData.name);
   exchangeRow('Adresse de réception',buy?address:'Versement Mobile Money');
   $('exchangePayStatus').classList.add('hidden');
-  $('exchangeProviderNotice').textContent=buy?'Renseignez vos coordonnées Mobile Money pour confirmer votre achat. Le paiement ne sera lancé qu’après connexion du prestataire.':'Renseignez vos coordonnées Mobile Money pour recevoir le paiement de votre vente. Le versement sera lancé après connexion du partenaire de conversion.';
+  $('exchangeProviderNotice').textContent=buy?'Yellow Card vérifiera le canal Mobile Money et lancera l’opération après validation de votre demande.':'Yellow Card fournira les instructions de dépôt crypto puis déclenchera le versement Mobile Money après confirmation de la réception.';
   $('exchangePayButton').hidden=false;$('exchangePayButton').textContent=buy?"Confirmer l'achat":'Confirmer la vente';
   const route=$('exchangeCustomerRoute');if(route)route.textContent=(countryData.flag||'')+' '+countryData.name+' · '+operator;
   navigate('exchangeReview');
