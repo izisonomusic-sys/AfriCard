@@ -2006,7 +2006,7 @@ function showAuth(m='login'){const themeMeta=document.querySelector('meta[name="
     btn.onclick=()=>{if(hideTimer)clearTimeout(hideTimer);pan.textContent='••••  ••••  ••••  '+(c.last4||'••••');expiry.textContent='EXPIRE\\nMM/AA';cvv.textContent='CVV\\n•••';panel.replaceChildren();panel.classList.add('hidden');btn.textContent='Afficher les données de la carte';btn.onclick=revealCardDetails};
    }catch(err){panel.textContent=err.message;btn.disabled=false;btn.textContent='Réessayer'}};btn.onclick=revealCardDetails;
    row.append(btn,panel);
-   const fund=document.createElement('button');fund.type='button';fund.className='secondary';fund.textContent='Recharger cette carte';fund.style.margin='8px 0 0 8px';fund.onclick=()=>{navigate('recharge');const sel=$('selectedCardPage');if(sel)sel.value=c.id;refreshCardTopupQuote()};row.appendChild(fund);
+   const fund=document.createElement('button');fund.type='button';fund.className='secondary';fund.textContent='Recharger cette carte';fund.style.margin='8px 0 0 8px';fund.onclick=async()=>{navigate('recharge');await loadCards();const sel=$('selectedCardPage');if(sel)sel.value=c.id;refreshCardTopupQuote()};row.appendChild(fund);
   }else if(c.status==='frozen'||c.status==='blocked'){
    const msg=document.createElement('p');msg.className='notice';msg.textContent='Cette carte est bloquée. Vous pouvez demander son déblocage auprès de Monerails.';row.appendChild(msg);
    const unfreeze=document.createElement('button');unfreeze.type='button';unfreeze.className='primary';unfreeze.textContent='Débloquer la carte';
@@ -2016,8 +2016,8 @@ function showAuth(m='login'){const themeMeta=document.querySelector('meta[name="
   }
   host.appendChild(row);
  });
- const hasActive=userCards.some(c=>['active','completed','issued'].includes(String(c.status||'').toLowerCase()));
- const request=$('requestCard'),kyc=$('cardKycAction');if(request){request.textContent=hasActive?'＋ Obtenir une autre carte':'Obtenir ma carte';request.classList.toggle('af-secondary-card-cta',hasActive);}
+ const hasActive=userCards.some(c=>['active','completed','issued'].includes(String(c.status||'').toLowerCase()));const hasPending=userCards.some(c=>['pending','processing','card_processing','in_progress'].includes(String(c.status||'').toLowerCase()));
+ const request=$('requestCard'),kyc=$('cardKycAction');if(request){request.textContent=hasActive?'＋ Obtenir une autre carte':'Obtenir ma carte';request.disabled=!issuerKycVerified||hasPending;request.classList.toggle('af-secondary-card-cta',hasActive);}
  if(hasActive&&kyc)kyc.classList.add('hidden');
 }
 let cardTopupQuoteRate=null;
