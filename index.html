@@ -1615,6 +1615,30 @@ html.auth-pending body:after{
 #userShell .af-mobile-checkout .operator-choice-grid .operator-choice{min-height:58px!important;border-radius:14px!important;box-shadow:0 4px 12px rgba(20,50,90,.06)!important}
 #userShell .af-mobile-checkout .operator-choice-grid .operator-choice.selected{border:2px solid #078b68!important;background:#effaf4!important}
 #userShell .af-mobile-checkout .operator-choice-grid .provider-logo{box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+</style><style id="africard-active-card-horizontal">
+#userShell .af-card-gate-actions{display:flex;gap:10px;align-items:stretch}
+#userShell .af-card-gate-actions button{flex:1;min-width:0}
+#userShell .af-card-option-horizontal{display:grid;grid-template-columns:minmax(190px, .9fr) minmax(150px, .7fr) auto;grid-template-areas:"visual title balance" "visual status balance" "visual actions actions";align-items:center;gap:10px 16px;padding:15px;border:1px solid #dcebe3;border-radius:18px;background:linear-gradient(135deg,#fff,#f5fbf7);box-shadow:0 8px 22px rgba(18,58,42,.07)}
+#userShell .af-card-option-horizontal .africard-issued-preview{grid-area:visual;width:100%;min-width:0;max-width:310px;min-height:150px;margin:0}
+#userShell .af-card-option-horizontal>b{grid-area:title;align-self:end;font-size:14px;line-height:1.35}
+#userShell .af-card-summary-horizontal{grid-area:status;align-self:start}
+#userShell .af-card-status-horizontal{display:inline-flex;margin:0}
+#userShell .af-card-balance-horizontal{grid-area:balance;justify-self:end;align-self:center;padding:10px 13px;border-radius:12px;background:#eaf7ef;color:#075c45;font-size:13px;font-weight:900;white-space:nowrap}
+#userShell .af-card-controls-horizontal{grid-area:actions;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#userShell .af-card-controls-horizontal button{flex:1 1 150px;min-height:42px;margin:0!important;border-radius:11px;font-size:12px;font-weight:850}
+#userShell .af-card-option-horizontal>.notice{grid-column:1/-1;margin:0}
+#userShell .af-card-gate-actions.af-card-gate-active{margin-top:14px}
+#userShell .af-card-gate-actions.af-card-gate-active #requestCard{width:100%;flex:1}
+#userShell .af-card-gate-actions.af-card-gate-active #cardKycAction{display:none!important}
+@media(max-width:600px){
+ #userShell .af-card-option-horizontal{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"visual visual" "title balance" "status status" "actions actions";gap:10px;padding:12px}
+ #userShell .af-card-option-horizontal .africard-issued-preview{max-width:none;min-height:164px}
+ #userShell .af-card-option-horizontal>b{font-size:13px}
+ #userShell .af-card-balance-horizontal{font-size:12px;padding:8px 10px}
+ #userShell .af-card-controls-horizontal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #userShell .af-card-controls-horizontal button{min-width:0;padding:9px 6px;font-size:11px}
+ #userShell .af-card-gate-actions{flex-direction:column}
+}
 </style></head><body>
 <section id="publicView" class="public-view"><header class="public-nav public-landing-part"><div class="brand">Afri<span>Cart</span></div><div class="public-links"><button class="secondary" id="publicLogin">Connexion</button><button class="primary" id="publicSignup">Créer un compte</button></div></header><main class="public-hero public-landing-part"><div class="hero-copy"><div class="eyebrow">LE COMPAGNON FINANCIER PENSÉ POUR L’AFRIQUE</div><h1>Votre argent,<br><em>plus simple. Plus libre.</em></h1><p>Portefeuille, paiements Mobile Money, cartes virtuelles, numéros virtuels et échanges de cryptomonnaies : retrouvez vos services financiers dans un seul espace.</p><div class="hero-actions"><button class="primary" id="heroSignup">Créer mon compte</button><button class="hero-login" id="heroLogin">J’ai déjà un compte →</button></div><div class="hero-proof"><span>✓ Portefeuille en XOF</span><span>✓ Achat et vente crypto</span><span>✓ Services selon disponibilité locale</span></div></div><div class="hero-visual africart-banner-frame"><img class="africart-banner-image" src="/assets/africart-home-banner.webp" alt="AfriCart — votre passerelle financière en Afrique"></div></main><section class="public-stats public-landing-part" id="publicStats"><div class="stats-grid"><article class="stat-card"><strong>12 500+</strong><span>Utilisateurs — exemple</span></article><article class="stat-card"><strong>16</strong><span>Pays ciblés — objectif</span></article><article class="stat-card"><strong>30+</strong><span>Opérateurs et moyens locaux ciblés</span></article><article class="stat-card"><strong>85 000+</strong><span>Transactions — simulation</span></article><article class="stat-card"><strong>2,4 M$</strong><span>Volume crypto & fiat — simulation</span></article><article class="stat-card"><strong>8+</strong><span>Actifs numériques envisagés</span></article><article class="stat-card"><strong>24 h/24</strong><span>Accès à votre espace en ligne</span></article><article class="stat-card"><strong>XOF</strong><span>Devise locale prise en charge dans les parcours concernés</span></article></div></section><section class="public-features public-landing-part" id="publicFeatures"><div class="eyebrow">LES SERVICES AFRICART</div><h2>Tous vos services financiers, dans un seul espace.</h2><div class="feature-grid"><article><span>▤</span><h3>Portefeuille & dépôts</h3><p>Préparez vos dépôts, consultez votre solde et suivez les mouvements de votre portefeuille en XOF.</p></article><article><span>⇄</span><h3>Achat et vente de cryptos</h3><p>Consultez les devis d’achat et de vente de cryptomonnaies, avec les frais et le montant net affichés avant confirmation.</p></article><article><span>▣</span><h3>Cartes virtuelles</h3><p>Retrouvez vos cartes, suivez leur statut et accédez aux options de recharge selon les possibilités de l’émetteur.</p></article><article><span>▣</span><h3>Numéros virtuels</h3><p>Découvrez les offres de numéros virtuels et suivez vos commandes depuis votre espace personnel.</p></article><article><span>♧</span><h3>Parrainage</h3><p>Invitez vos proches avec votre code de parrainage et suivez les commissions éligibles.</p></article><article><span>◉</span><h3>Paiements locaux</h3><p>Des parcours adaptés aux moyens de paiement disponibles dans chaque pays et auprès des partenaires connectés.</p></article><article id="publicSecurity"><span>⌑</span><h3>Sécurité du compte</h3><p>Gérez vos informations personnelles, votre mot de passe et votre vérification d’identité.</p></article><article><span>▧</span><h3>Historique des opérations</h3><p>Retrouvez le suivi de vos demandes, dépôts, recharges et échanges dans votre espace.</p></article><article><span>◌</span><h3>Fiat et actifs numériques</h3><p>Une expérience conçue pour rapprocher les monnaies locales et les actifs numériques.</p></article></div></section><section class="public-cta public-landing-part"><div><h2>Prêt à découvrir AfriCart ?</h2><p>Créez votre espace et retrouvez vos services au même endroit.<br>La disponibilité de chaque opération dépend du pays et des partenaires activés.</p></div><button class="primary" id="publicCtaSignup">Commencer gratuitement</button></section><footer class="public-footer public-landing-part"><div class="footer-main"><div class="footer-brand"><div class="brand">Afri<span>Cart</span></div><p>Une plateforme financière conçue pour rapprocher portefeuille, cartes, paiements locaux et actifs numériques en Afrique.</p><div class="footer-status"><i></i> Services disponibles progressivement selon les partenaires</div></div><div class="footer-col"><h4>Découvrir</h4><a href="#publicFeatures">Nos services</a><a href="#publicStats">AfriCart en chiffres</a><a href="#publicView">Accueil</a></div><div class="footer-col"><h4>Votre espace</h4><a href="#publicView" id="footerLogin">Connexion</a><a href="#publicView" id="footerSignup">Créer un compte</a><a href="#publicFeatures">Cartes, wallet & échanges</a></div><div class="footer-col"><h4>Assistance</h4><span>Retrouvez les coordonnées du support dans votre profil AfriCart après connexion.</span></div></div><div class="footer-bottom"><span>© 2026 AfriCart. Tous droits réservés.</span><span>Conçu pour l’Afrique · XOF</span></div></footer></section><section id="authView" class="auth-shell hidden"><div class="auth-intro"><div class="brand">Afri<span>Cart</span></div><div class="eyebrow" style="margin-top:42px">Votre espace financier africain</div><h1>Votre argent.<br>Votre liberté.</h1><p>Un espace simple pour suivre votre portefeuille, vos cartes et vos opérations. Créez votre compte pour commencer.</p></div>
 <div class="panel"><h2 id="authTitle">Connexion</h2><p class="muted" id="authSub">Accédez à votre espace AfriCart.</p><div class="tabs"><button id="loginTab" class="active">Connexion</button><button id="signupTab">Inscription</button></div>
@@ -2015,7 +2039,7 @@ function showAuth(m='login'){const themeMeta=document.querySelector('meta[name="
  if(!userCards.length){host.className='empty hidden';host.textContent='';return}
  host.className='card-list';
  userCards.forEach(c=>{
-  const row=document.createElement('div');row.className='card-option';
+  const row=document.createElement('div');row.className='card-option af-card-option-horizontal';
   const visual=document.createElement('div');visual.className='africard-issued-preview';
   const top=document.createElement('div');top.className='africard-issued-top';
   const brand=document.createElement('b');brand.textContent='AfriCart';
@@ -2029,13 +2053,13 @@ function showAuth(m='login'){const themeMeta=document.querySelector('meta[name="
   bottom.append(holder,expiry,cvv);visual.append(top,pan,bottom);row.appendChild(visual);
   const cardState=String(c.status||'pending').toLowerCase();
   const title=document.createElement('b');title.textContent=(c.display_name||'Carte AfriCart')+' •••• '+(c.last4||'----');
-  const balance=document.createElement('small');balance.style.display='block';balance.textContent='Solde carte : '+(Number(c.balance_usd_cents||0)/100).toFixed(2)+' USD';row.append(title,balance);
+  const summary=document.createElement('div');summary.className='af-card-summary-horizontal';const balance=document.createElement('small');balance.className='af-card-balance-horizontal';balance.textContent='Solde · '+(Number(c.balance_usd_cents||0)/100).toFixed(2)+' USD';row.append(title,summary,balance);
   if(['pending','processing','card_processing','in_progress'].includes(cardState)){
    const pill=document.createElement('span');pill.className='card-status-pill';pill.textContent='Carte en cours de création';row.appendChild(pill);
    const msg=document.createElement('p');msg.className='card-issuance-pending';msg.textContent='Votre paiement a été reçu. L’émetteur prépare votre carte. Vous recevrez une notification dès que le numéro, la date d’expiration et le CVV seront disponibles.';row.appendChild(msg);
   }
   if(['active','completed','issued'].includes(cardState)){
-   const activePill=document.createElement('span');activePill.className='card-status-pill card-status-active';activePill.textContent='Active';row.appendChild(activePill);
+   const activePill=document.createElement('span');activePill.className='card-status-pill card-status-active af-card-status-horizontal';activePill.textContent='Active';summary.appendChild(activePill);
    const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.textContent='Afficher les données de la carte';btn.style.marginTop='8px';
    const panel=document.createElement('div');panel.className='notice hidden';panel.style.marginTop='8px';
    let hideTimer=null;
@@ -2055,8 +2079,8 @@ function showAuth(m='login'){const themeMeta=document.querySelector('meta[name="
     btn.disabled=false;btn.textContent='Masquer les données';
     btn.onclick=()=>{if(hideTimer)clearTimeout(hideTimer);pan.textContent='••••  ••••  ••••  '+(c.last4||'••••');expiry.textContent='EXPIRE\\nMM/AA';cvv.textContent='CVV\\n•••';panel.replaceChildren();panel.classList.add('hidden');btn.textContent='Afficher les données de la carte';btn.onclick=revealCardDetails};
    }catch(err){panel.textContent=err.message;btn.disabled=false;btn.textContent='Réessayer'}};btn.onclick=revealCardDetails;
-   row.append(btn,panel);
-   const fund=document.createElement('button');fund.type='button';fund.className='secondary';fund.textContent='Recharger cette carte';fund.style.margin='8px 0 0 8px';fund.onclick=async()=>{navigate('recharge');await loadCards();const sel=$('selectedCardPage');if(sel)sel.value=c.id;refreshCardTopupQuote()};row.appendChild(fund);
+   const controls=document.createElement('div');controls.className='af-card-controls-horizontal';controls.append(btn);row.append(controls,panel);
+   const fund=document.createElement('button');fund.type='button';fund.className='secondary';fund.textContent='Recharger cette carte';fund.style.margin='8px 0 0 8px';fund.onclick=async()=>{navigate('recharge');await loadCards();const sel=$('selectedCardPage');if(sel)sel.value=c.id;refreshCardTopupQuote()};controls.appendChild(fund);
   }else if(c.status==='frozen'||c.status==='blocked'){
    const msg=document.createElement('p');msg.className='notice';msg.textContent='Cette carte est bloquée. Vous pouvez demander son déblocage auprès de Monerails.';row.appendChild(msg);
    const unfreeze=document.createElement('button');unfreeze.type='button';unfreeze.className='primary';unfreeze.textContent='Débloquer la carte';
@@ -2068,7 +2092,9 @@ function showAuth(m='login'){const themeMeta=document.querySelector('meta[name="
  });
  const hasActive=userCards.some(c=>['active','completed','issued'].includes(String(c.status||'').toLowerCase()));const hasPending=userCards.some(c=>['pending','processing','card_processing','in_progress'].includes(String(c.status||'').toLowerCase()));
  const request=$('requestCard'),kyc=$('cardKycAction');if(request){request.textContent=hasActive?'＋ Obtenir une autre carte':'Obtenir ma carte';request.disabled=!issuerKycVerified||hasPending;request.classList.toggle('af-secondary-card-cta',hasActive);}
- if(hasActive&&kyc)kyc.classList.add('hidden');
+ if(kyc)kyc.classList.toggle('hidden',issuerKycVerified||hasActive);
+ const gate=$('requestCard')?.parentElement;if(gate){gate.classList.toggle('af-card-gate-active',hasActive);}
+ const emptyPreview=$('cardEmptyPreview');if(emptyPreview)emptyPreview.classList.toggle('hidden',hasActive||userCards.length>0);
 }
 let cardTopupQuoteRate=null;
 async function refreshCardTopupQuote(){
@@ -2236,7 +2262,7 @@ if($('createCardHome'))$('createCardHome').onclick=()=>openCardPresentation();$(
  const {data,error}=await supabase.from('monerails_cardholders').select('status,provider_reason').eq('user_id',currentUser.id).maybeSingle();
  if(error){box.textContent='Impossible de vérifier le statut de votre dossier. Réessayez.';box.className='notice error';return}
  const status=data?.status||'not_created';issuerKycVerified=status==='verified';
- const getCardButton=$('requestCard'),kycButton=$('cardKycAction');if(getCardButton){getCardButton.disabled=status!=='verified';getCardButton.textContent=status==='verified'?'Obtenir une carte':'Obtenir ma carte';}if(kycButton){kycButton.classList.remove('hidden');kycButton.disabled=status==='verified';kycButton.textContent=status==='verified'?'Identité vérifiée':status==='pending'||status==='in_review'?'Voir le statut KYC':status==='rejected'?'Reprendre le KYC':'Passer le KYC';}
+ const getCardButton=$('requestCard'),kycButton=$('cardKycAction');if(getCardButton){getCardButton.disabled=status!=='verified';getCardButton.textContent=status==='verified'?'Obtenir une carte':'Obtenir ma carte';}if(kycButton){kycButton.classList.toggle('hidden',status==='verified');kycButton.disabled=false;kycButton.textContent=status==='pending'||status==='in_review'?'Voir le statut KYC':status==='rejected'?'Reprendre le KYC':'Passer le KYC';}
  if(status==='verified'){
   box.textContent='Votre identité est approuvée. Vous pouvez maintenant demander une carte.';
   box.className='notice success';form.classList.add('hidden');
