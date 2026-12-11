@@ -22,7 +22,7 @@
     section.className='section';
     section.innerHTML=`
       <div class="sectionhead"><div><h3>Trésorerie et bénéfices</h3><p class="muted">Registre interne des bénéfices réellement acquis. Les fonds des clients et les opérations en attente sont exclus.</p></div><button type="button" class="secondary" id="afriProfitRefresh">↻ Actualiser</button></div>
-      <div id="afriProfitStatus" class="notice">Chargement de la trésorerie…</div><p class="muted" id="afriProfitLiquidity">Vérification du solde fournisseur et des engagements clients…</p>
+      <div id="afriProfitStatus" class="notice">Chargement de la trésorerie…</div><p class="muted" id="afriProfitLiquidity">Vérification du solde fournisseur et des engagements clients…</p><p class="muted" id="afriProfitProviders">Vérification du compte prépayé 5SIM…</p>
       <div class="admin-kpis afri-profit-kpis">
         <div class="stat"><div class="ico">💰</div><strong id="afriProfitAvailable">—</strong><small>Bénéfices disponibles</small></div>
         <div class="stat"><div class="ico">↗</div><strong id="afriProfitCredits">—</strong><small>Marges confirmées</small></div>
@@ -78,13 +78,21 @@
     if(busy)return; busy=true;
     try {
       const d=await invoke('summary');
+      const providerLine=$('afriProfitProviders');
+      try {
+        const db=await getClient();
+        const {data:five,error:fiveError}=await db.functions.invoke('africard-virtual-numbers',{body:{action:'provider-health'}});
+        if(fiveError) throw fiveError;
+        if(five?.connected) providerLine.textContent='Fournisseur de numéros 5SIM : connecté · Solde prépayé fournisseur : '+Number(five.balance||0).toLocaleString('fr-FR',{maximumFractionDigits:2})+' '+(five.currency||'crédits');
+        else providerLine.textContent='Fournisseur de numéros 5SIM : '+(five?.key_configured?'clé présente, vérification fournisseur refusée':'clé API FIVESIM_API_KEY non configurée')+'. Ce solde est séparé du solde Monerails.';
+      } catch { if(providerLine)providerLine.textContent='Solde prépayé 5SIM non vérifié. Il est indépendant du solde Monerails.'; }
       $('afriProfitAvailable').textContent=xof(d.available_xof);
       $('afriProfitCredits').textContent=xof(Number(d.gross_credits_xof||0)-Number(d.reversals_xof||0));
       $('afriProfitWithdrawn').textContent=xof(d.withdrawn_xof);
       $('afriProfitReserved').textContent=xof(d.reserved_xof);
       const liquidity=$('afriProfitLiquidity');
       if(liquidity) {
-        if(d.provider_balance_status==='live') liquidity.textContent='Monerails XOF disponible : '+xof(d.provider_available_xof)+' · Portefeuilles clients : '+xof(d.customer_wallet_liability_xof)+' · Dépôts en cours réservés : '+xof(d.pending_deposit_reserve_xof)+' · Numéros en cours réservés : '+xof(d.pending_number_reserve_xof)+' · Solde libre prudent : '+xof(d.provider_free_after_wallets_xof)+(Number(d.pending_card_orders||0)>0?' · Commandes carte en cours : retraits bloqués.':'');
+        if(d.provider_balance_status==='live') liquidity.textContent='Monerails encaissements XOF : '+xof(d.provider_available_xof)+' · Solde séparé d’émission cartes : '+(Number(d.provider_cards_balance_usd_cents||0)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' USD · Portefeuilles clients : '+xof(d.customer_wallet_liability_xof)+' · Dépôts en cours réservés : '+xof(d.pending_deposit_reserve_xof)+' · Numéros en cours réservés : '+xof(d.pending_number_reserve_xof)+' · Solde libre prudent : '+xof(d.provider_free_after_wallets_xof)+(Number(d.pending_card_orders||0)>0?' · Commandes carte en cours : retraits bloqués.':'');
         else liquidity.textContent='Solde Monerails Live non vérifié : les retraits restent bloqués tant que le solde fournisseur et les engagements clients ne peuvent pas être contrôlés.';
       }
       const names={card_margin:'Émission de cartes',card_transaction_fee:'Commissions sur paiements carte',virtual_number_margin:'Numéros virtuels (5SIM)',crypto_margin:'Échanges crypto',withdrawal_fee:'Frais de reversement',manual_adjustment:'Ajustements'};

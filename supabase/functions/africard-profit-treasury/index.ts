@@ -74,6 +74,7 @@ async function providerLiquidity(db: any, apiKey: string) {
   const balance = await response.json().catch(() => ({}));
   if (!response.ok || balance?.livemode !== true) throw new Error("MONERAILS_LIVE_BALANCE_UNAVAILABLE");
   const availableXof = Number((balance.available || []).find((x: any) => x.currency === "XOF")?.amount || 0);
+  const cardsBalanceUsdCents = Number(balance.cards?.amount || 0);
   const [walletResult, depositResult, numberResult, cardResult] = await Promise.all([
     db.from("wallet_balances").select("balance").eq("currency", "XOF"),
     db.from("payment_intents").select("amount").eq("purpose", "wallet_deposit").eq("status", "processing"),
@@ -87,7 +88,7 @@ async function providerLiquidity(db: any, apiKey: string) {
   const customerWalletLiability = (walletResult.data || []).reduce((sum: number, row: any) => sum + Math.max(0, Number(row.balance || 0)), 0);
   const pendingDepositReserve = (depositResult.data || []).reduce((sum: number, row: any) => sum + Math.max(0, Number(row.amount || 0)), 0);
   const pendingNumberReserve = (numberResult.data || []).reduce((sum: number, row: any) => sum + Math.max(0, Number(row.charged_xof || 0)), 0);
-  return { availableXof, customerWalletLiability, pendingDepositReserve, pendingNumberReserve,
+  return { availableXof, cardsBalanceUsdCents, customerWalletLiability, pendingDepositReserve, pendingNumberReserve,
     freeAfterWallets: availableXof - customerWalletLiability - pendingDepositReserve - pendingNumberReserve,
     pendingDeposits: (depositResult.data || []).length, pendingNumbers: (numberResult.data || []).length,
     pendingCardOrders: (cardResult.data || []).length };
@@ -111,6 +112,7 @@ Deno.serve(async (req: Request) => {
       try {
         const liquidity = await providerLiquidity(db, apiKey);
         return reply({ ...(data || {}), provider_available_xof: liquidity.availableXof,
+          provider_cards_balance_usd_cents: liquidity.cardsBalanceUsdCents,
           customer_wallet_liability_xof: liquidity.customerWalletLiability,
           pending_deposit_reserve_xof: liquidity.pendingDepositReserve,
           pending_number_reserve_xof: liquidity.pendingNumberReserve,
