@@ -1652,8 +1652,8 @@ html.auth-pending body:after{
   </div>
   <div class="admin-performance-panel">
     <h3>Pays cibles et activité</h3>
-    <p>Les pays apparaissent ici dès qu’une opération y est enregistrée.</p>
-    <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Pays cible</th><th>Cartes</th><th>Dépôts</th><th>Achats crypto</th><th>Ventes crypto</th><th>Numéros</th><th>Total</th></tr></thead><tbody id="adminPerfCountryRows"><tr><td colspan="7">Chargement…</td></tr></tbody></table></div>
+    <p>Les 16 marchés présents dans le sélecteur crypto sont listés. Les volumes affichés correspondent uniquement aux opérations réellement enregistrées ; cela ne signifie pas que chaque rail fournisseur est actif dans chaque pays.</p>
+    <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Marché cible</th><th>Devise</th><th>Cartes</th><th>Dépôts</th><th>Achats crypto</th><th>Ventes crypto</th><th>Numéros</th><th>Total réel</th></tr></thead><tbody id="adminPerfCountryRows"><tr><td colspan="7">Chargement…</td></tr></tbody></table></div>
   </div>
 </div>
 </section>
@@ -2701,10 +2701,24 @@ function adminPerfRenderChart(rows){
   host.append(column);
  });
 }
-function adminPerfCountryName(code){
- const names={TG:'Togo',BJ:'Bénin',BF:'Burkina Faso',CI:'Côte d’Ivoire',GW:'Guinée-Bissau',ML:'Mali',NE:'Niger',SN:'Sénégal',GH:'Ghana',NG:'Nigeria',GN:'Guinée',GM:'Gambie',LR:'Liberia',MR:'Mauritanie',CV:'Cap-Vert'};
- return names[code]||code||'—';
-}
+const adminPerfTargetMarkets=[
+ {code:'BJ',name:'Bénin',currency:'XOF'},
+ {code:'BF',name:'Burkina Faso',currency:'XOF'},
+ {code:'CV',name:'Cap-Vert',currency:'CVE'},
+ {code:'CI',name:'Côte d’Ivoire',currency:'XOF'},
+ {code:'GM',name:'Gambie',currency:'GMD'},
+ {code:'GH',name:'Ghana',currency:'GHS'},
+ {code:'GN',name:'Guinée',currency:'GNF'},
+ {code:'GW',name:'Guinée-Bissau',currency:'XOF'},
+ {code:'LR',name:'Liberia',currency:'LRD'},
+ {code:'MR',name:'Mauritanie',currency:'MRU'},
+ {code:'ML',name:'Mali',currency:'XOF'},
+ {code:'NE',name:'Niger',currency:'XOF'},
+ {code:'NG',name:'Nigeria',currency:'NGN'},
+ {code:'SN',name:'Sénégal',currency:'XOF'},
+ {code:'SL',name:'Sierra Leone',currency:'SLE'},
+ {code:'TG',name:'Togo',currency:'XOF'}
+];
 async function loadAdminPerformance(){
  const errorBox=$('adminPerfError'),refresh=$('adminPerfRefresh'),apply=$('adminPerfApply');
  if(!window.AfriAdminDatePicker){errorBox.textContent='Le calendrier administrateur n’a pas pu être chargé.';errorBox.classList.remove('hidden');return}
@@ -2744,11 +2758,13 @@ async function loadAdminPerformance(){
    x.provider,x.service,adminPerfCountryName(x.country),adminPerfCount(x.total),
    adminPerfCount(x.succeeded),adminPerfCount(x.pending),adminPerfCount(x.failed),adminPerfCount(x.draft)
   ]),8,'Aucune opération fournisseur sur cette période.');
-  adminFillRows('adminPerfCountryRows',(d.countries||[]).map(x=>[
-   adminPerfCountryName(x.country),adminPerfCount(x.card_orders),adminPerfCount(x.deposits),
-   adminPerfCount(x.crypto_buys),adminPerfCount(x.crypto_sells),
-   adminPerfCount(x.number_orders),adminPerfCount(x.total)
-  ]),7,'Aucun pays avec activité sur cette période.');
+  const activityByCountry=new Map((d.countries||[]).map(x=>[x.country,x]));
+  adminFillRows('adminPerfCountryRows',adminPerfTargetMarkets.map(m=>{
+   const x=activityByCountry.get(m.code)||{};
+   return [m.name+' ('+m.code+')',m.currency,adminPerfCount(x.card_orders),
+    adminPerfCount(x.deposits),adminPerfCount(x.crypto_buys),adminPerfCount(x.crypto_sells),
+    adminPerfCount(x.number_orders),adminPerfCount(x.total)];
+  }),8,'Aucun marché cible configuré.');
  }catch(error){
   errorBox.textContent='Impossible de charger les performances : '+(error?.message||String(error));
   errorBox.classList.remove('hidden');
