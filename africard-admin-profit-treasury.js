@@ -22,7 +22,7 @@
     section.className='section';
     section.innerHTML=`
       <div class="sectionhead"><div><h3>Trésorerie et bénéfices</h3><p class="muted">Registre interne des bénéfices réellement acquis. Les fonds des clients et les opérations en attente sont exclus.</p></div><button type="button" class="secondary" id="afriProfitRefresh">↻ Actualiser</button></div>
-      <div id="afriProfitStatus" class="notice">Chargement de la trésorerie…</div>
+      <div id="afriProfitStatus" class="notice">Chargement de la trésorerie…</div><p class="muted" id="afriProfitLiquidity">Vérification du solde fournisseur et des engagements clients…</p>
       <div class="admin-kpis afri-profit-kpis">
         <div class="stat"><div class="ico">💰</div><strong id="afriProfitAvailable">—</strong><small>Bénéfices disponibles</small></div>
         <div class="stat"><div class="ico">↗</div><strong id="afriProfitCredits">—</strong><small>Marges confirmées</small></div>
@@ -73,6 +73,11 @@
       $('afriProfitCredits').textContent=xof(Number(d.gross_credits_xof||0)-Number(d.reversals_xof||0));
       $('afriProfitWithdrawn').textContent=xof(d.withdrawn_xof);
       $('afriProfitReserved').textContent=xof(d.reserved_xof);
+      const liquidity=$('afriProfitLiquidity');
+      if(liquidity) {
+        if(d.provider_balance_status==='live') liquidity.textContent='Monerails XOF disponible : '+xof(d.provider_available_xof)+' · Soldes clients à protéger : '+xof(d.customer_wallet_liability_xof)+' · Solde libre après couverture : '+xof(d.provider_free_after_wallets_xof)+(Number(d.pending_card_orders||0)>0?' · Des commandes carte sont en cours : retraits bloqués.':'');
+        else liquidity.textContent='Solde Monerails Live non vérifié : les retraits restent bloqués tant que le solde fournisseur et les engagements clients ne peuvent pas être contrôlés.';
+      }
       const ledger=Array.isArray(d.ledger)?d.ledger:[];
       $('afriProfitLedger').innerHTML=ledger.length?ledger.map(r=>'<tr><td>'+esc(new Date(r.created_at).toLocaleString('fr-FR'))+'</td><td>'+esc(({card_margin:'Cartes',virtual_number_margin:'Numéros virtuels',crypto_margin:'Crypto',withdrawal_fee:'Frais de retrait',manual_adjustment:'Ajustement'}[r.source_type]||r.source_type))+'</td><td>'+esc(r.entry_type==='credit'?'Crédit':r.entry_type==='reversal'?'Annulation':'Débit')+'</td><td>'+esc(xof(r.amount_xof))+'</td><td>'+esc(r.description)+'</td></tr>').join(''):'<tr><td colspan="5">Aucun bénéfice confirmé pour le moment.</td></tr>';
       const withdrawals=Array.isArray(d.withdrawals)?d.withdrawals:[];
