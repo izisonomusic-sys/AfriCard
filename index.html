@@ -1561,7 +1561,7 @@ html.auth-pending body:after{
 </div>
 <div class="admin-block-title"><div><h2>Rentabilité AfriCart</h2><p>Marge calculée uniquement à partir des opérations confirmées et des coûts enregistrés.</p></div></div>
 <div class="admin-control-grid admin-finance-grid">
-<div class="admin-metric-card metric-dark"><span class="admin-metric-icon">₣</span><div><strong id="admMarginPeriod">—</strong><small>Marge nette · période choisie</small><em>Cartes + numéros + frais encaissés − commissions</em></div></div>
+<div class="admin-metric-card metric-dark"><span class="admin-metric-icon">₣</span><div><strong id="admMarginPeriod">—</strong><small>Marge nette · période choisie</small><em>Cartes + numéros + crypto confirmée + frais encaissés − commissions</em></div></div>
 <div class="admin-metric-card metric-gold"><span class="admin-metric-icon">🏦</span><div><strong id="admMarginLifetime">—</strong><small>Marge nette accumulée</small><em>Depuis le lancement de la plateforme</em></div></div>
 <div class="admin-metric-card metric-green"><span class="admin-metric-icon">▣</span><div><strong id="admCardMargin">—</strong><small>Marge cartes</small><em>Conversion au taux enregistré sur la commande</em></div></div>
 <div class="admin-metric-card metric-violet"><span class="admin-metric-icon">📱</span><div><strong id="admNumberMargin">—</strong><small>Marge numéros virtuels</small><em>Prix client − coût fournisseur</em></div></div>
@@ -1669,7 +1669,8 @@ html.auth-pending body:after{
 </div>
 <p class="muted" id="adminCryptoPolicyNote">Barème de référence ; il n’est pas appliqué aux devis clients tant que le parcours de paiement crypto n’est pas activé.</p>
 <div class="admin-kpis">
-<div class="stat"><div class="ico">💰</div><strong id="adminCryptoEarned">—</strong><small>Gain réel confirmé · XOF</small></div>
+<div class="stat"><div class="ico">💰</div><strong id="adminCryptoEarned">—</strong><small>Gain réel confirmé · période</small></div>
+<div class="stat"><div class="ico">🏦</div><strong id="adminCryptoLifetime">—</strong><small>Gain crypto depuis le lancement</small></div>
 <div class="stat"><div class="ico">↗</div><strong id="adminCryptoBuyEarned">—</strong><small>Gain réel sur les achats</small></div>
 <div class="stat"><div class="ico">↙</div><strong id="adminCryptoSellEarned">—</strong><small>Gain réel sur les ventes</small></div>
 <div class="stat"><div class="ico">◷</div><strong id="adminCryptoPotential">—</strong><small>Estimation non encaissée · XOF</small></div>
@@ -2837,6 +2838,7 @@ async function loadAdminCryptoMargin(){
   $('adminCryptoSellRate').textContent=percent(policy.sell_margin_bps);
   $('adminCryptoMinFee').textContent=adminXof(policy.minimum_fee_xof);
   $('adminCryptoEarned').textContent=adminXof(d.period_earned_xof);
+  $('adminCryptoLifetime').textContent=adminXof(d.lifetime_earned_xof);
   $('adminCryptoBuyEarned').textContent=adminXof(d.period_buy_earned_xof);
   $('adminCryptoSellEarned').textContent=adminXof(d.period_sell_earned_xof);
   $('adminCryptoPotential').textContent=adminXof(d.estimated_pending_xof);
@@ -2861,7 +2863,7 @@ async function loadAdminCryptoMargin(){
    host.appendChild(tr);
   });
   if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent='Aucune opération crypto sur la période sélectionnée.';tr.appendChild(td);host.appendChild(tr)}
-  $('adminCryptoMarginCount').textContent=rows.length+' opération(s) crypto affichée(s). Gain réel comptabilisé uniquement sur les transactions terminées avec marge enregistrée.';
+  $('adminCryptoMarginCount').textContent=rows.length+' opération(s) affichée(s) sur la période. '+Number(d.period_completed_count||0)+' transaction(s) terminée(s), dont '+Number(d.period_completed_missing_margin_count||0)+' sans marge enregistrée. Les devis hors XOF ne sont pas convertis dans ce total.';
  }catch(error){
   errorBox.textContent='Impossible de charger la marge crypto : '+(error.message||error);
   errorBox.classList.remove('hidden');
