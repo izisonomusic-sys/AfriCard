@@ -1766,7 +1766,7 @@ html.auth-pending body:after{
 </div>
 <span id="cardPriceXof" class="hidden">Calcul en cours…</span><div id="fxRateMeta" class="hidden"></div><div class="reference-note" id="cardProgramStatus" role="status" aria-live="polite">Vérification du programme de cartes…</div><div class="reference-note hidden" id="cardOrderStatus" role="status" aria-live="polite"></div>
 <div id="cardPaymentFollowup" class="notice hidden" role="status" aria-live="polite"></div>
-<button type="button" class="primary full reference-create-button af-main-cta hidden" id="confirmCardOrder">Payer avec mon portefeuille</button>
+<button type="button" class="primary full reference-create-button af-main-cta hidden" id="confirmCardOrder">Confirmer mon achat</button>
 </section><section id="cardMobileMoneyPage" class="page af-mobile-checkout">
 <div class="reference-page-head"><button type="button" class="reference-back" id="backFromCardMobileMoney" aria-label="Retour">‹</button><h1>Paiement Mobile Money</h1></div>
 <div class="af-mobile-checkout-summary"><span>Carte virtuelle AfriCart</span><strong>6 USD <small id="mobileCardPriceXof">Calcul en cours…</small></strong></div>
@@ -2138,7 +2138,7 @@ async function checkCardProgramAvailability(){
 function openCardPresentation(){navigate('cardPresentation');loadCardFxQuote()}
 function openCardOrder(){
  refreshIssuerKyc();selectedCardColor='black';selectedCardNetwork='visa';
- $('cardPaymentChoices').classList.add('hidden');$('showCardPaymentMethods').classList.remove('hidden');$('confirmCardOrder').classList.add('hidden');$('cardMobileMoneyPage').classList.add('hidden');
+ $('cardPaymentChoices').classList.remove('hidden');$('showCardPaymentMethods').classList.add('hidden');$('confirmCardOrder').classList.remove('hidden');$('cardMobileMoneyPage').classList.add('hidden');$('cardMobileMoneyPage').classList.add('hidden');
  $('newCardName').value='';$('previewName').textContent='VOTRE NOM';$('previewNetwork').textContent='VISA';$('newCardPreview').dataset.color='black';
  document.querySelectorAll('.color-choice').forEach(b=>b.classList.toggle('selected',b.dataset.color==='black'));
  document.querySelectorAll('.network-choice').forEach(b=>b.classList.toggle('selected',b.dataset.network==='visa'));
@@ -2206,7 +2206,7 @@ $('refreshIssuerKyc').onclick=async()=>{const btn=$('refreshIssuerKyc');btn.disa
 $('cardPaymentCountry').onchange=()=>loadCardPaymentOperators($('cardPaymentCountry').value);
 document.querySelectorAll('input[name="cardPaymentMethod"]').forEach(r=>r.addEventListener('change',()=>{
  const selected=r.value;document.querySelectorAll('.payment-method-choice').forEach(x=>x.classList.toggle('selected',x.dataset.paymentChoice===selected));
- if(r.checked&&selected==='mobile_money'){if(cardFxQuote)$('mobileCardPriceXof').textContent='· '+Number(cardFxQuote.xof_amount).toLocaleString('fr-FR')+' FCFA';const inlineForm=$('cardMobileMoneyPage');inlineForm.classList.remove('page','af-mobile-checkout');inlineForm.classList.add('af-mobile-inline');$('cardPaymentChoices').after(inlineForm);inlineForm.querySelector('.reference-page-head')?.classList.add('hidden');inlineForm.classList.remove('hidden');inlineForm.scrollIntoView({behavior:'smooth',block:'nearest'});loadCardPaymentOperators($('cardPaymentCountry').value)}else if(r.checked){$('cardMobileMoneyPage').classList.add('hidden')}
+ if(r.checked&&selected==='mobile_money'){$('confirmCardOrder').classList.add('hidden');if(cardFxQuote)$('mobileCardPriceXof').textContent='· '+Number(cardFxQuote.xof_amount).toLocaleString('fr-FR')+' FCFA';const inlineForm=$('cardMobileMoneyPage');inlineForm.classList.remove('page','af-mobile-checkout');inlineForm.classList.add('af-mobile-inline');$('cardPaymentChoices').after(inlineForm);inlineForm.querySelector('.reference-page-head')?.classList.add('hidden');inlineForm.classList.remove('hidden');inlineForm.scrollIntoView({behavior:'smooth',block:'nearest'});loadCardPaymentOperators($('cardPaymentCountry').value)}else if(r.checked){$('cardMobileMoneyPage').classList.add('hidden');$('confirmCardOrder').classList.remove('hidden')}
 }));
 let activeCardPaymentIntent=null;let cardPaymentPollTimer=null,cardPaymentPollAttempts=0;let cardIdsBeforeOrder=[];
 function setCardIssuanceMessage(message,kind='pending'){
