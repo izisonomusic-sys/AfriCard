@@ -65,6 +65,61 @@ async function verifyWebhook(raw: string, signature: string, secret: string) {
   let diff = 0; for (let i=0;i<expected.length;i++) diff |= expected[i] ^ supplied[i];
   return diff === 0;
 }
+
+function decodeB64(value: string) {
+  const raw = atob(value);
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+function kycEncryptionSecret() {
+  const raw = Deno.env.get("YELLOWCARD_KYC_ENCRYPTION_KEY") || "";
+  if (!raw) throw new Error("YELLOWCARD_KYC_ENCRYPTION_KEY_MISSING");
+  const bytes = decodeB64(raw);
+  if (bytes.length !== 32) throw new Error("YELLOWCARD_KYC_ENCRYPTION_KEY_INVALID");
+  return bytes;
+}
+async function encryptCustomerKyc(value: unknown) {
+  const key = await crypto.subtle.importKey("raw", kycEncryptionSecret(), { name: "AES-GCM" }, false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(value)));
+  return "v1." + b64(iv) + "." + b64(new Uint8Array(encrypted));
+}
+async function decryptCustomerKyc(value: string) {
+  const [version, ivText, dataText] = String(value || "").split(".");
+  if (version !== "v1" || !ivText || !dataText) throw new Error("Dossier KYC Yellow Card illisible.");
+  const key = await crypto.subtle.importKey("raw", kycEncryptionSecret(), { name: "AES-GCM" }, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decodeB64(ivText) }, key, decodeB64(dataText));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function readCustomerKyc(admin: any, userId: string) {
+  const { data, error } = await admin.from("yellowcard_customer_kyc").select("encrypted_payload,consent_at").eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  if (!data?.encrypted_payload || !data?.consent_at) return null;
+  return await decryptCustomerKyc(data.encrypted_payload);
+}
+function providerRows(data: any, key: string) {
+  return Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : (Array.isArray(data?.[key]) ? data[key] : []));
+}
+function providerIsActive(row: any) {
+  return String(row?.status || "").toLowerCase() === "active" &&
+    (!row?.apiStatus || String(row.apiStatus).toLowerCase() === "active");
+}
+function validProviderChannel(row: any, country: string, currency: string, direction: "receive" | "send") {
+  const rowCountry = String(row?.country || row?.countryCode || "").toUpperCase();
+  const rowCurrency = String(row?.currency || row?.currencyCode || "").toUpperCase();
+  const rowType = String(row?.channelType || row?.type || "").toLowerCase().replace(/[ _-]/g, "");
+  const rowRamp = String(row?.rampType || row?.transactionType || row?.direction || "").toLowerCase().replace(/[ _-]/g, "");
+  const rampOK = direction === "receive"
+    ? ["receive", "receives", "collection", "collections", "payin", "inbound"].includes(rowRamp)
+    : ["send", "sends", "payment", "payments", "payout", "outbound"].includes(rowRamp);
+  return providerIsActive(row) && rowCountry === country && rowCurrency === currency &&
+    ["momo", "mobilemoney"].includes(rowType) && rampOK;
+}
+function dobForYellowCard(value: string) {
+  const m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value || ""));
+  if (!m) throw new Error("La date de naissance KYC doit être au format AAAA-MM-JJ.");
+  return m[2] + "/" + m[3] + "/" + m[1];
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
@@ -178,8 +233,60 @@ Deno.serve(async (req: Request) => {
         secret_configured: Boolean(secret),
         environment,
         transactions_enabled: Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") === "true",
+        kyc_collection_enabled: Deno.env.get("YELLOWCARD_KYC_COLLECTION_ENABLED") === "true",
+        kyc_encryption_configured: Boolean(Deno.env.get("YELLOWCARD_KYC_ENCRYPTION_KEY")),
         webhook_url: Deno.env.get("SUPABASE_URL") + "/functions/v1/africard-yellowcard?webhook=1",
       });
+    }
+    if (action === "save-kyc") {
+      if (Deno.env.get("YELLOWCARD_KYC_COLLECTION_ENABLED") !== "true") {
+        return json({ error: "La collecte KYC Yellow Card reste désactivée jusqu'à l'ouverture officielle du parcours de vérification." }, 409);
+      }
+      if (!Deno.env.get("YELLOWCARD_KYC_ENCRYPTION_KEY")) return json({ error: "Le coffre KYC chiffré n'est pas configuré." }, 503);
+      const k = body.kyc || body;
+      const firstName = String(k.firstName || k.first_name || "").trim();
+      const lastName = String(k.lastName || k.last_name || "").trim();
+      const country = String(k.country || "").toUpperCase();
+      const phone = String(k.phone || "").trim();
+      const address = String(k.address || "").trim();
+      const dob = String(k.dob || k.birthDate || k.birth_date || "");
+      const idNumber = String(k.idNumber || k.id_number || "").trim();
+      const idType = String(k.idType || k.id_type || "").trim();
+      const countries = ["BJ","BF","CV","CI","GM","GH","GN","GW","LR","MR","ML","NE","NG","SN","SL","TG"];
+      const birthDate = new Date(dob + "T00:00:00Z");
+      const latestAdultBirth = new Date(); latestAdultBirth.setFullYear(latestAdultBirth.getFullYear() - 18);
+      if (body.consent !== true) return json({ error: "Le consentement explicite au transfert KYC vers Yellow Card est obligatoire." }, 400);
+      if (firstName.length < 1 || firstName.length > 60 || lastName.length < 1 || lastName.length > 60 ||
+          !countries.includes(country) || !/^\\+[1-9]\\d{7,14}$/.test(phone) ||
+          address.length < 8 || address.length > 220 || !Number.isFinite(birthDate.getTime()) ||
+          birthDate > latestAdultBirth || idNumber.length < 2 || idNumber.length > 80 ||
+          idType.length < 2 || idType.length > 40) {
+        return json({ error: "Les informations KYC sont incomplètes ou invalides. Vérifiez le nom, le pays, le téléphone international, l'adresse, la date de naissance et la pièce d'identité." }, 400);
+      }
+      const additionalIdType = String(k.additionalIdType || "").trim();
+      const additionalIdNumber = String(k.additionalIdNumber || "").trim();
+      if (country === "NG" && (!additionalIdType || !additionalIdNumber)) {
+        return json({ error: "Pour le Nigeria, Yellow Card exige également le BVN et son type." }, 400);
+      }
+      const payload = {
+        firstName, lastName, name: firstName + " " + lastName, country, phone, address,
+        dob, email: String(user.email || "").trim().toLowerCase(), idNumber, idType,
+        ...(country === "NG" ? { additionalIdType, additionalIdNumber } : {}),
+      };
+      const encrypted_payload = await encryptCustomerKyc(payload);
+      const consentAt = new Date().toISOString();
+      const { error: saveError } = await admin.from("yellowcard_customer_kyc").upsert({
+        user_id: user.id, encrypted_payload, encryption_version: 1,
+        consent_at: consentAt, updated_at: consentAt,
+      }, { onConflict: "user_id" });
+      if (saveError) throw saveError;
+      const { error: statusError } = await admin.from("user_provider_kyc").upsert({
+        user_id: user.id, provider: "crypto", status: "pending", consent_at: consentAt,
+        verified_at: null, metadata: { provider: "yellowcard", encryption_version: 1 },
+        updated_at: consentAt,
+      }, { onConflict: "user_id,provider" });
+      if (statusError) throw statusError;
+      return json({ saved: true, provider: "Yellow Card", status: "pending", consent_at: consentAt });
     }
     if (!apiKey || !secret) return json({ error: "API Yellow Card non configurée. Les secrets YELLOWCARD_API_KEY et YELLOWCARD_SECRET_KEY sont requis." }, 503);
 
@@ -216,11 +323,177 @@ Deno.serve(async (req: Request) => {
       const quote = await ycRequest("/business/api/quote", "POST", quoteBody);
       return json({ quote, provider: "Yellow Card" });
     }
-    if (action === "create-order" || action === "accept-order") {
+    if (action === "create-order") {
       if (Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") !== "true") {
-        return json({ error: "Les transactions Yellow Card restent verrouillées. Activez-les uniquement après validation KYB, des données KYC complètes, des canaux, des webhooks et les tests sandbox." }, 409);
+        return json({ error: "Les transactions Yellow Card restent verrouillées jusqu'à l'approbation KYB, la configuration Production, les tests de réconciliation et l'activation autorisée." }, 409);
       }
-      return json({ error: "Le lancement des ordres directs est volontairement verrouillé tant que les champs KYC obligatoires Yellow Card (adresse résidentielle et justificatifs complets) ne sont pas reliés au dossier vérifié AfriCard." }, 409);
+      const orderId = String(body.orderId || body.order_id || "");
+      const channelId = String(body.channelId || "");
+      const networkId = String(body.networkId || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(orderId) || !channelId || !networkId) {
+        return json({ error: "orderId, channelId et networkId sont obligatoires." }, 400);
+      }
+      const { data: order, error: orderError } = await admin.from("crypto_exchange_orders").select("*").eq("id", orderId).eq("user_id", user.id).maybeSingle();
+      if (orderError) throw orderError;
+      if (!order) return json({ error: "Demande d'échange introuvable." }, 404);
+      if (order.provider_name === "Yellow Card" || order.status !== "draft") {
+        return json({ order_id: order.id, status: order.status, provider_reference: order.provider_reference || null, reused: true, reconciliation_required: order.provider_last_status === "submission_unknown" });
+      }
+      const kyc = await readCustomerKyc(admin, user.id);
+      if (!kyc) return json({ error: "Le dossier KYC Yellow Card doit être complété avec consentement avant toute transaction." }, 409);
+      if (!order.mobile_money_phone || !/^\\+[1-9]\\d{7,14}$/.test(String(order.mobile_money_phone))) return json({ error: "Le numéro Mobile Money doit être au format international (+228…)."}, 400);
+      const direction = order.direction === "buy_crypto" ? "receive" : order.direction === "sell_crypto" ? "send" : null;
+      if (!direction) return json({ error: "Sens d'échange invalide." }, 400);
+      const country = String(order.country_code || "").toUpperCase();
+      const currency = String(direction === "receive" ? order.input_currency : order.output_asset || "").toUpperCase();
+      const coin = String(direction === "receive" ? order.output_asset : order.input_currency || "").toUpperCase();
+      const network = String(direction === "receive" ? order.output_network : order.input_network || "").toUpperCase();
+      const cryptoAmount = Number(order.input_amount);
+      const localAmount = direction === "receive" ? Number(order.input_amount) : 0;
+      if (!/^[A-Z]{2}$/.test(country) || !/^[A-Z]{3}$/.test(currency) || !/^[A-Z0-9]{2,12}$/.test(coin) ||
+          !/^[A-Z0-9_-]{2,20}$/.test(network) || !Number.isFinite(cryptoAmount) || cryptoAmount <= 0 ||
+          (direction === "receive" && !String(order.output_address || "").trim())) {
+        return json({ error: "Les informations de crypto, réseau, pays, devise, montant ou portefeuille sont incomplètes." }, 400);
+      }
+
+      const channelsRaw = await ycRequest("/business/channels?country=" + encodeURIComponent(country));
+      const channels = providerRows(channelsRaw, "channels");
+      const channel = channels.find((row: any) => String(row.id || row.channelId || "") === channelId &&
+        validProviderChannel(row, country, currency, direction as "receive" | "send"));
+      if (!channel) return json({ error: "Ce canal Mobile Money n'est pas actif ou ne correspond pas au pays, à la devise et au sens de cette opération." }, 409);
+      const networkRaw = await ycRequest("/business/networks?" + new URLSearchParams({ country, channelId }).toString());
+      const networks = providerRows(networkRaw, "networks");
+      const networkRow = networks.find((row: any) => String(row.id || row.networkId || "") === networkId && providerIsActive(row));
+      if (!networkRow) return json({ error: "Ce réseau Mobile Money n'est plus actif pour le canal sélectionné." }, 409);
+
+      const quoteBody: Record<string, unknown> = {
+        transactionType: direction === "receive" ? "Buy" : "Sell",
+        currency, coin, network, channelId,
+      };
+      if (direction === "receive") quoteBody.localAmount = localAmount;
+      else quoteBody.cryptoAmount = cryptoAmount;
+      const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
+      const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
+      const quotedLocalAmount = direction === "send"
+        ? Number(quote?.localAmount ?? quote?.convertedAmount ?? quote?.converted_amount ?? 0)
+        : localAmount;
+      if (direction === "send" && (!Number.isFinite(quotedLocalAmount) || quotedLocalAmount <= 0)) {
+        return json({ error: "Le devis Yellow Card ne fournit pas de montant local exploitable. Aucune commande n'a été envoyée." }, 502);
+      }
+
+      const sequenceId = "AFRICARD-" + order.id;
+      const reservation = await admin.from("crypto_exchange_orders").update({
+        status: "processing", provider_name: "Yellow Card", payment_reference: sequenceId,
+        provider_channel_id: channelId, provider_network_id: networkId,
+        provider_last_status: "submission_started", quote_expires_at: quote?.expiresAt || quote?.expireAt || null,
+        quote_rate: Number(quote?.rate || quote?.exchangeRate || 0) || null,
+        provider_fee: Number(quote?.totalFees || quote?.fee || 0) || null,
+        output_amount: Number(direction === "receive" ? quote?.cryptoAmount || quote?.outputAmount || 0 : quotedLocalAmount) || null,
+        updated_at: new Date().toISOString(),
+      }).eq("id", order.id).eq("user_id", user.id).eq("status", "draft").select("id").maybeSingle();
+      if (reservation.error) throw reservation.error;
+      if (!reservation.data) return json({ error: "Cette demande a déjà été prise en charge. Actualisez son statut avant de réessayer." }, 409);
+
+      const customerPhone = String(order.mobile_money_phone);
+      const customerName = String(kyc.name || (kyc.firstName + " " + kyc.lastName)).trim();
+      const sourceOrDestination = {
+        accountName: customerName, accountNumber: customerPhone,
+        accountType: "momo", networkId,
+      };
+      const common = {
+        channelId, sequenceId, currency, country,
+        customerType: "retail", customerUID: "africard:" + user.id,
+        reason: "other", forceAccept: true, directSettlement: true,
+      };
+      const providerBody: Record<string, unknown> = direction === "receive" ? {
+        ...common,
+        recipient: {
+          name: kyc.name, country: kyc.country, phone: kyc.phone, email: kyc.email,
+          address: kyc.address, dob: dobForYellowCard(kyc.dob), idNumber: kyc.idNumber, idType: kyc.idType,
+          ...(kyc.additionalIdType ? { additionalIdType: kyc.additionalIdType, additionalIdNumber: kyc.additionalIdNumber } : {}),
+        },
+        source: sourceOrDestination,
+        localAmount,
+        settlementInfo: { walletAddress: String(order.output_address), cryptoCurrency: coin, cryptoNetwork: network },
+      } : {
+        ...common,
+        sender: {
+          name: kyc.name, country: kyc.country, phone: kyc.phone, email: kyc.email,
+          address: kyc.address, dob: dobForYellowCard(kyc.dob), idNumber: kyc.idNumber, idType: kyc.idType,
+          ...(kyc.additionalIdType ? { additionalIdType: kyc.additionalIdType, additionalIdNumber: kyc.additionalIdNumber } : {}),
+        },
+        destination: sourceOrDestination,
+        localAmount: quotedLocalAmount,
+        settlementInfo: { cryptoCurrency: coin, cryptoNetwork: network, cryptoAmount },
+      };
+
+      let providerResult: any;
+      try {
+        providerResult = await ycRequest(direction === "receive" ? "/business/receive" : "/business/send", "POST", providerBody);
+      } catch (providerError) {
+        const message = String((providerError as Error)?.message || providerError);
+        const providerStatusMatch = /Yellow Card \\((\\d{3})\\)/.exec(message);
+        const httpStatus = providerStatusMatch ? Number(providerStatusMatch[1]) : 0;
+        if (httpStatus >= 400 && httpStatus < 500) {
+          await admin.from("crypto_exchange_orders").update({
+            status: "failed", provider_last_status: "rejected", failure_reason: message,
+            updated_at: new Date().toISOString(),
+          }).eq("id", order.id).eq("provider_name", "Yellow Card");
+          return json({ error: message, order_id: order.id, status: "failed" }, 400);
+        }
+        await admin.from("crypto_exchange_orders").update({
+          provider_last_status: "submission_unknown",
+          failure_reason: "Réponse fournisseur incertaine. Ne pas soumettre une nouvelle demande; réconcilier par sequenceId " + sequenceId,
+          updated_at: new Date().toISOString(),
+        }).eq("id", order.id).eq("provider_name", "Yellow Card");
+        return json({ order_id: order.id, status: "processing", reconciliation_required: true, message: "Réponse Yellow Card incertaine. La demande est verrouillée pour éviter un doublon." }, 202);
+      }
+      const result = providerResult?.data || providerResult;
+      const providerReference = String(result?.id || result?.reference || result?.paymentId || "");
+      const providerStatus = String(result?.status || "processing").toLowerCase();
+      const nextStatus = ["pending_approval", "awaiting_approval"].includes(providerStatus) ? "awaiting_payment" : "processing";
+      const settlement = result?.settlementInfo || {};
+      const paymentDetails = direction === "receive" ? {
+        bankInfo: result?.bankInfo || null,
+        redirectUrl: result?.redirectUrl || null,
+        paymentInstructions: result?.paymentInstructions || null,
+      } : null;
+      const { error: savedOrderError } = await admin.from("crypto_exchange_orders").update({
+        status: nextStatus, provider_reference: providerReference || null,
+        provider_deposit_address: direction === "send" ? settlement.walletAddress || null : null,
+        provider_deposit_tag: direction === "send" ? settlement.walletTag || null : null,
+        provider_payment_details: paymentDetails,
+        provider_expires_at: result?.expiresAt || null,
+        provider_last_status: providerStatus,
+        failure_reason: null,
+        updated_at: new Date().toISOString(),
+      }).eq("id", order.id).eq("provider_name", "Yellow Card");
+      if (savedOrderError) throw savedOrderError;
+      return json({
+        order_id: order.id, provider: "Yellow Card", provider_reference: providerReference || null,
+        status: nextStatus, payment_details: paymentDetails,
+        deposit_address: direction === "send" ? settlement.walletAddress || null : null,
+        deposit_tag: direction === "send" ? settlement.walletTag || null : null,
+        expires_at: result?.expiresAt || null, quote,
+      }, 201);
+    }
+    if (action === "accept-order") {
+      if (Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") !== "true") {
+        return json({ error: "Les transactions Yellow Card restent verrouillées." }, 409);
+      }
+      const orderId = String(body.orderId || body.order_id || "");
+      const { data: order, error: orderError } = await admin.from("crypto_exchange_orders").select("id,user_id,direction,status,provider_reference,provider_name").eq("id", orderId).eq("user_id", user.id).maybeSingle();
+      if (orderError) throw orderError;
+      if (!order || order.provider_name !== "Yellow Card" || !order.provider_reference) return json({ error: "Ordre Yellow Card introuvable ou référence fournisseur manquante." }, 404);
+      if (order.status !== "awaiting_payment") return json({ error: "Cet ordre ne nécessite pas d'acceptation supplémentaire." }, 409);
+      const resource = order.direction === "buy_crypto" ? "receive" : "send";
+      const accepted = await ycRequest("/business/" + resource + "/" + encodeURIComponent(order.provider_reference) + "/accept", "POST", {});
+      const { error: updateError } = await admin.from("crypto_exchange_orders").update({
+        status: "processing", provider_last_status: String(accepted?.status || "processing"),
+        updated_at: new Date().toISOString(),
+      }).eq("id", order.id).eq("provider_name", "Yellow Card");
+      if (updateError) throw updateError;
+      return json({ order_id: order.id, status: "processing", accepted: true });
     }
     return json({ error: "Action Yellow Card inconnue." }, 400);
   } catch (error) {
