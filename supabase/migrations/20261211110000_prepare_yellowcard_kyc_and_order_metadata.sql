@@ -59,7 +59,7 @@ security definer
 set search_path = ''
 as $africard_key$
 declare
-  caller_role text := current_setting('request.jwt.claim.role', true);
+  caller_role text := coalesce(current_setting('request.jwt.claims', true)::json->>'role', '');
   secret_value text;
 begin
   if coalesce(caller_role, '') <> 'service_role' then
