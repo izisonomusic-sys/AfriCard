@@ -480,11 +480,28 @@ img,svg,video,canvas{max-width:100%}
 </style>
 <style id="africart-exchange-picker-v64">
 .exchange-convert-panel[hidden],#exchangeForm[hidden]{display:none!important}
-.exchange-shell .exchange-convert-panel .exchange-panel .field{display:block!important}
-.exchange-shell .exchange-convert-panel .exchange-panel .field input,.exchange-shell .exchange-convert-panel .exchange-panel .field select{width:100%;font-size:14px;font-weight:600;padding:12px;border:1px solid #e0e6e8;background:#fff;border-radius:12px;color:#1d3439}
-.exchange-convert-panel .exchange-panel .field span{display:block;margin-bottom:6px}
-.exchange-convert-panel .exchange-panel{margin-bottom:2px}
-
+.exchange-convert-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.exchange-convert-card{position:relative;min-width:0;padding:15px 16px 12px;border:1px solid #e3eaf5;border-radius:16px;background:linear-gradient(180deg,#fff,#fbfcff);box-shadow:0 8px 22px #18355a08}
+.exchange-convert-label{font-size:10px;font-weight:850;letter-spacing:1px;color:#8190a7;margin-bottom:11px}
+.exchange-convert-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px}
+.exchange-convert-amount,.exchange-convert-output{width:55%;min-width:0;border:0!important;outline:0;background:transparent!important;padding:4px 0!important;font-size:22px!important;font-weight:750;color:#172d4b}
+.exchange-convert-amount::placeholder{color:#aab5c5}
+.exchange-asset-picker{position:relative;flex:0 0 auto}
+.exchange-asset-trigger{display:flex;align-items:center;gap:9px;border:1px solid #e0e7f1;border-radius:12px;background:#f7faff;padding:10px 12px;color:#18345b;font-size:14px;font-weight:800;cursor:pointer;min-width:92px;justify-content:space-between}
+.exchange-asset-chevron{font-size:17px;color:#71829a;line-height:1}
+.exchange-asset-menu{position:absolute;z-index:40;right:0;top:calc(100% + 7px);width:210px;max-height:250px;overflow:auto;padding:6px;border:1px solid #e0e7f1;border-radius:13px;background:#fff;box-shadow:0 14px 35px #10284a20}
+.exchange-asset-menu[hidden]{display:none!important}
+.exchange-asset-option{display:flex;width:100%;align-items:center;justify-content:flex-start;border:0;border-radius:8px;background:transparent;padding:9px 10px;color:#263a56;font-size:13px;font-weight:650;text-align:left;cursor:pointer}
+.exchange-asset-option:hover,.exchange-asset-option[aria-selected="true"]{background:#edf4ff;color:#145de8}
+.exchange-convert-network{display:flex;align-items:center;gap:9px;margin-top:10px;padding-top:9px;border-top:1px solid #edf1f6}
+.exchange-convert-network span{font-size:10px;color:#8491a5;white-space:nowrap}
+.exchange-convert-network select{min-width:0;flex:1;border:0!important;background:transparent!important;padding:3px 18px 3px 0!important;color:#53647e;font-size:11px;font-weight:650}
+.exchange-convert-wallet{display:block;margin:12px 0}
+.exchange-convert-wallet span{display:block;margin-bottom:6px;color:#71819a;font-size:11px;font-weight:700}
+.exchange-convert-wallet input{width:100%;padding:12px 13px;border:1px solid #e0e7f1;border-radius:11px;background:#fbfcfe;color:#263a56;font-size:12px}
+.exchange-convert-footnote{margin:10px 0 12px;color:#8591a3;font-size:10px;line-height:1.5}
+#exchangeConvertPreview{min-height:46px;border-radius:13px}
+@media(max-width:700px){.exchange-convert-grid{grid-template-columns:1fr;gap:10px}.exchange-convert-card{padding:13px 14px}.exchange-convert-amount,.exchange-convert-output{font-size:20px!important}.exchange-asset-menu{width:min(210px,72vw)}}
 .exchange-panel-heading{position:relative}
 .exchange-panel-heading .exchange-picker-button{display:flex!important}
 .exchange-shell:not(.exchange-configured) .exchange-panel .field:not(:has(#exchangeFiatAmount,#exchangeCryptoAmount)){display:none!important}
@@ -2013,22 +2030,35 @@ html.auth-pending body:after{
 <div class="notice" id="exchangeStatus">Aucun paiement n’est lancé à cette étape. Le taux et les frais seront calculés par le prestataire avant confirmation.</div>
 </form>
 <section id="exchangeConvertPanel" class="exchange-convert-panel" hidden aria-label="Conversion de cryptomonnaies">
- <div class="exchange-grid">
-  <div class="exchange-panel">
-   <div class="exchange-panel-heading"><h3>JE DONNE</h3></div>
-   <label class="field"><span>Montant à convertir</span><input id="exchangeConvertAmount" type="number" min="0.00000001" step="any" placeholder="Saisissez un montant"></label>
-   <label class="field"><span>Cryptomonnaie à donner</span><select id="exchangeConvertGiveAsset"></select></label>
-   <label class="field"><span>Réseau d'envoi</span><select id="exchangeConvertGiveNetwork"></select></label>
+ <div class="exchange-convert-grid">
+  <div class="exchange-convert-card">
+   <div class="exchange-convert-label">JE DONNE</div>
+   <div class="exchange-convert-row">
+    <input id="exchangeConvertAmount" class="exchange-convert-amount" type="number" min="0.00000001" step="any" placeholder="0.00" aria-label="Montant à convertir">
+    <div class="exchange-asset-picker" id="exchangeGivePicker">
+     <button type="button" class="exchange-asset-trigger" id="exchangeGiveAssetTrigger" aria-expanded="false" aria-controls="exchangeGiveAssetMenu"><span id="exchangeGiveAssetSymbol">USDT</span><span class="exchange-asset-chevron">⌄</span></button>
+     <div class="exchange-asset-menu" id="exchangeGiveAssetMenu" hidden role="listbox" aria-label="Cryptomonnaie à donner"></div>
+    </div>
+   </div>
+   <div class="exchange-convert-network"><span>Réseau</span><select id="exchangeConvertGiveNetwork" aria-label="Réseau d'envoi"></select></div>
+   <select id="exchangeConvertGiveAsset" hidden aria-hidden="true"></select>
   </div>
-  <div class="exchange-panel">
-   <div class="exchange-panel-heading"><h3>JE REÇOIS</h3></div>
-   <label class="field"><span>Cryptomonnaie souhaitée</span><select id="exchangeConvertReceiveAsset"></select></label>
-   <label class="field"><span>Réseau de réception</span><select id="exchangeConvertReceiveNetwork"></select></label>
-   <label class="field"><span>Adresse de réception</span><input id="exchangeConvertAddress" type="text" maxlength="180" placeholder="Votre adresse de portefeuille"></label>
+  <div class="exchange-convert-card">
+   <div class="exchange-convert-label">JE REÇOIS</div>
+   <div class="exchange-convert-row">
+    <div class="exchange-convert-output" id="exchangeConvertReceiveAmount">—</div>
+    <div class="exchange-asset-picker" id="exchangeReceivePicker">
+     <button type="button" class="exchange-asset-trigger" id="exchangeReceiveAssetTrigger" aria-expanded="false" aria-controls="exchangeReceiveAssetMenu"><span id="exchangeReceiveAssetSymbol">BTC</span><span class="exchange-asset-chevron">⌄</span></button>
+     <div class="exchange-asset-menu" id="exchangeReceiveAssetMenu" hidden role="listbox" aria-label="Cryptomonnaie à recevoir"></div>
+    </div>
+   </div>
+   <div class="exchange-convert-network"><span>Réseau</span><select id="exchangeConvertReceiveNetwork" aria-label="Réseau de réception"></select></div>
+   <select id="exchangeConvertReceiveAsset" hidden aria-hidden="true"></select>
   </div>
  </div>
- <div class="notice" style="margin-top:12px">Vous pouvez déjà choisir les cryptomonnaies et les réseaux. L'exécution des conversions crypto-à-crypto reste en attente de la confirmation technique de Yellow Card. Aucun dépôt, transfert ou paiement ne sera lancé depuis cet écran pour le moment.</div>
- <button type="button" class="primary full" id="exchangeConvertPreview" disabled aria-disabled="true" style="margin-top:12px">Conversion bientôt disponible</button>
+ <label class="exchange-convert-wallet"><span>Adresse du portefeuille de réception</span><input id="exchangeConvertAddress" type="text" maxlength="180" placeholder="Saisissez votre adresse de réception"></label>
+ <div class="exchange-convert-footnote">Aperçu de l'interface : l'exécution sera activée après l'intégration et la validation de l'API Yellow Card.</div>
+ <button type="button" class="primary full" id="exchangeConvertPreview" disabled aria-disabled="true">Continuer</button>
 </section>
 </div></section>
 <section id="exchangeReviewPage" class="page"><div class="exchange-review-panel">
@@ -2724,31 +2754,53 @@ function syncExchangeTypes(changedSide){
 fillExchangeCountries();
 updateExchangeNetworks('exchangeBuyAsset','exchangeBuyNetwork');
 updateExchangeNetworks('exchangeSellAsset','exchangeSellNetwork');
-['exchangeConvertGiveAsset','exchangeConvertReceiveAsset'].forEach(id=>{
+['exchangeConvertGiveAsset','exchangeConvertReceiveAsset'].forEach((id,i)=>{
  const target=$(id),source=$('exchangeSellAsset');
  if(target&&source)target.replaceChildren(...Array.from(source.options).map(o=>new Option(o.textContent,o.value)));
+ target.value=i===0?'USDT':'BTC';
 });
-$('exchangeConvertGiveAsset').value='USDT';
-$('exchangeConvertReceiveAsset').value='BTC';
 function updateConvertNetworks(assetId,networkId){
- const asset=$(assetId).value,select=$(networkId);select.replaceChildren();
- exchangeNetworks(asset).forEach(n=>select.add(new Option(n[1],n[0])));
+ const select=$(networkId);select.replaceChildren();
+ exchangeNetworks($(assetId).value).forEach(n=>select.add(new Option(n[1],n[0])));
+}
+function closeConvertMenus(){
+ ['exchangeGiveAssetMenu','exchangeReceiveAssetMenu'].forEach(id=>$(id).hidden=true);
+ ['exchangeGiveAssetTrigger','exchangeReceiveAssetTrigger'].forEach(id=>$(id).setAttribute('aria-expanded','false'));
+}
+function renderConvertAssetMenu(side){
+ const assetId=side==='give'?'exchangeConvertGiveAsset':'exchangeConvertReceiveAsset';
+ const menu=$(side==='give'?'exchangeGiveAssetMenu':'exchangeReceiveAssetMenu');
+ const selected=$(assetId).value;
+ menu.replaceChildren();
+ Array.from($(assetId).options).forEach(option=>{
+  const item=document.createElement('button');item.type='button';item.className='exchange-asset-option';
+  item.textContent=option.textContent;item.setAttribute('role','option');item.setAttribute('aria-selected',String(option.value===selected));
+  item.onclick=()=>{
+   const otherId=side==='give'?'exchangeConvertReceiveAsset':'exchangeConvertGiveAsset';
+   if(option.value===$(otherId).value)return;
+   $(assetId).value=option.value;
+   $(side==='give'?'exchangeGiveAssetSymbol':'exchangeReceiveAssetSymbol').textContent=option.value;
+   updateConvertNetworks(assetId,side==='give'?'exchangeConvertGiveNetwork':'exchangeConvertReceiveNetwork');
+   closeConvertMenus();renderConvertAssetMenu(side==='give'?'receive':'give');
+  };
+  menu.appendChild(item);
+ });
+}
+function toggleConvertMenu(side){
+ const menu=$(side==='give'?'exchangeGiveAssetMenu':'exchangeReceiveAssetMenu');
+ const trigger=$(side==='give'?'exchangeGiveAssetTrigger':'exchangeReceiveAssetTrigger');
+ const opening=menu.hidden;closeConvertMenus();menu.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));
 }
 updateConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');
 updateConvertNetworks('exchangeConvertReceiveAsset','exchangeConvertReceiveNetwork');
-$('exchangeConvertGiveAsset').onchange=()=>updateConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');
-$('exchangeConvertReceiveAsset').onchange=()=>{
- if($('exchangeConvertReceiveAsset').value===$('exchangeConvertGiveAsset').value){
-  $('exchangeConvertReceiveAsset').value=Array.from($('exchangeConvertReceiveAsset').options).find(o=>o.value!==$('exchangeConvertGiveAsset').value)?.value||'BTC';
- }
- updateConvertNetworks('exchangeConvertReceiveAsset','exchangeConvertReceiveNetwork');
-};
-$('exchangeConvertGiveAsset').onchange=()=>{
- if($('exchangeConvertGiveAsset').value===$('exchangeConvertReceiveAsset').value){
-  $('exchangeConvertGiveAsset').value=Array.from($('exchangeConvertGiveAsset').options).find(o=>o.value!==$('exchangeConvertReceiveAsset').value)?.value||'USDT';
- }
- updateConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');
-};
+$('exchangeGiveAssetSymbol').textContent=$('exchangeConvertGiveAsset').value;
+$('exchangeReceiveAssetSymbol').textContent=$('exchangeConvertReceiveAsset').value;
+renderConvertAssetMenu('give');renderConvertAssetMenu('receive');
+$('exchangeGiveAssetTrigger').onclick=()=>toggleConvertMenu('give');
+$('exchangeReceiveAssetTrigger').onclick=()=>toggleConvertMenu('receive');
+document.addEventListener('click',event=>{
+ if(!event.target.closest('#exchangeGivePicker')&&!event.target.closest('#exchangeReceivePicker'))closeConvertMenus();
+});
 $('exchangeBuyAsset').onchange=()=>updateExchangeNetworks('exchangeBuyAsset','exchangeBuyNetwork');
 $('exchangeSellAsset').onchange=()=>updateExchangeNetworks('exchangeSellAsset','exchangeSellNetwork');
 $('exchangeCountry').onchange=()=>updateExchangeCurrencyNote('exchangeCountry','exchangeCurrencyNote');
