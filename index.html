@@ -479,6 +479,12 @@ img,svg,video,canvas{max-width:100%}
 
 </style>
 <style id="africart-exchange-picker-v64">
+.exchange-convert-panel[hidden],#exchangeForm[hidden]{display:none!important}
+.exchange-shell .exchange-convert-panel .exchange-panel .field{display:block!important}
+.exchange-shell .exchange-convert-panel .exchange-panel .field input,.exchange-shell .exchange-convert-panel .exchange-panel .field select{width:100%;font-size:14px;font-weight:600;padding:12px;border:1px solid #e0e6e8;background:#fff;border-radius:12px;color:#1d3439}
+.exchange-convert-panel .exchange-panel .field span{display:block;margin-bottom:6px}
+.exchange-convert-panel .exchange-panel{margin-bottom:2px}
+
 .exchange-panel-heading{position:relative}
 .exchange-panel-heading .exchange-picker-button{display:flex!important}
 .exchange-shell:not(.exchange-configured) .exchange-panel .field:not(:has(#exchangeFiatAmount,#exchangeCryptoAmount)){display:none!important}
@@ -1976,7 +1982,7 @@ html.auth-pending body:after{
 <div id="cardPaymentFrameModal" class="af-payment-frame-modal hidden" role="dialog" aria-modal="true" aria-label="Paiement sécurisé"><div class="af-payment-frame-head"><b>Paiement sécurisé</b><button type="button" id="closeCardPaymentFrame" aria-label="Fermer">×</button></div><iframe id="cardPaymentFrame" title="Paiement Mobile Money sécurisé" referrerpolicy="strict-origin-when-cross-origin"></iframe><p>Effectuez le paiement dans cette fenêtre. AfriCart restera ouvert.</p></div>
 </section><section id="numbersPage" class="page"><div class="welcome"><div><div class="eyebrow">NUMÉROS INTERNATIONAUX</div><h1>Choisir un numéro</h1><p>Sélectionnez un pays et une plateforme pour voir les numéros disponibles et leurs prix.</p></div></div><div class="number-market"><div class="number-market-top"><div class="number-market-heading"><span class="number-step">01</span><div><b>Choisir un pays</b><small>Indicatif et drapeau du pays</small></div></div><select id="numberCountry" class="number-country-select"><option value="">Chargement des pays…</option></select><div class="number-market-heading"><span class="number-step">02</span><div><b>Choisir une plateforme</b><small>Recherchez ou sélectionnez son logo</small></div></div><input id="numberServiceSearch" class="number-search" type="search" placeholder="Rechercher une plateforme…"><select id="numberService" hidden></select><div class="number-platform-caption">PLATEFORMES DISPONIBLES</div><div id="numberPlatformGrid" class="number-platform-grid"><div class="number-platform-empty">Sélectionnez d’abord un pays.</div></div><button id="checkNumberStock" class="number-check-button" type="button" disabled>Vérifier la disponibilité</button><div id="numberStockStatus" class="number-stock-status" role="status" aria-live="polite">Chargement du catalogue…</div><button id="checkFiveSimConnection" class="secondary hidden" type="button">Vérifier la connexion 5SIM</button><div id="fiveSimConnectionStatus" class="muted small" aria-live="polite"></div><div id="numberOffers" class="number-offers"></div></div><div class="number-price-panel"><div class="number-price-heading"><span>RÉCAPITULATIF</span><span class="number-live-dot">● En direct</span></div><div class="number-price-row"><span>Pays</span><b id="numberSelectedCountry">—</b></div><div class="number-price-row"><span>Plateforme</span><b id="numberSelectedService">—</b></div><div class="number-price-row"><span>Opérateur</span><b id="numberSelectedOperator">—</b></div><div class="number-price-row"><span>Disponibilité</span><b id="numberSelectedStock">—</b></div><div class="number-price-divider"></div><div class="number-price-row"><span>Prix fixe AfriCart</span><b id="numberSelectedPrice">—</b></div><div class="number-price-total"><span>Total débité du portefeuille</span><strong id="numberSelectedXof">— FCFA</strong></div><small class="number-quote-expiry">Tarif actualisé avant paiement · <span id="numberQuoteExpiry">—</span></small><button id="buyVirtualNumber" class="number-buy-button" type="button" disabled>Obtenir ce numéro</button></div></div><div class="section number-history"><div class="sectionhead"><h3>Historique de mes numéros</h3><button id="refreshNumberOrders" class="secondary" type="button">Actualiser</button></div><div class="number-tabs"><button class="number-tab active" data-number-tab="orders" type="button">Mes numéros</button><button class="number-tab" data-number-tab="messages" type="button">Messages</button></div><div id="myNumberOrders" class="empty">Aucune commande.</div><div id="myNumberMessages" class="empty hidden">Aucun SMS reçu.</div></div></section>
 <section id="exchangePage" class="page"><div class="exchange-shell">
-<div class="exchange-mode-tabs"><button type="button" class="active" data-exchange-mode="buy">Acheter</button><button type="button" data-exchange-mode="sell">Vendre</button><button type="button" class="exchange-coming" disabled aria-disabled="true" title="Conversion bientôt disponible">Convertir <small>À venir</small></button></div>
+<div class="exchange-mode-tabs"><button type="button" class="active" data-exchange-mode="buy">Acheter</button><button type="button" data-exchange-mode="sell">Vendre</button><button type="button" data-exchange-mode="convert">Convertir</button></div>
 <form id="exchangeForm" novalidate><div class="exchange-grid">
 <div class="exchange-panel"><div class="exchange-panel-heading"><h3>VOUS PAYEZ</h3><label class="exchange-type-choice"><span>Mode de paiement</span><select id="exchangeGiveType" aria-label="Type de moyen donné"><option value="mobile_money">Mobile Money</option><option value="crypto">Cryptomonnaie</option></select></label></div>
 <div id="exchangeGiveFiat">
@@ -2005,7 +2011,26 @@ html.auth-pending body:after{
 </div></div></div>
 <button class="primary full" id="exchangeContinue" type="submit">Continuer</button>
 <div class="notice" id="exchangeStatus">Aucun paiement n’est lancé à cette étape. Le taux et les frais seront calculés par le prestataire avant confirmation.</div>
-</form></div></section>
+</form>
+<section id="exchangeConvertPanel" class="exchange-convert-panel" hidden aria-label="Conversion de cryptomonnaies">
+ <div class="exchange-grid">
+  <div class="exchange-panel">
+   <div class="exchange-panel-heading"><h3>JE DONNE</h3></div>
+   <label class="field"><span>Montant à convertir</span><input id="exchangeConvertAmount" type="number" min="0.00000001" step="any" placeholder="Saisissez un montant"></label>
+   <label class="field"><span>Cryptomonnaie à donner</span><select id="exchangeConvertGiveAsset"></select></label>
+   <label class="field"><span>Réseau d'envoi</span><select id="exchangeConvertGiveNetwork"></select></label>
+  </div>
+  <div class="exchange-panel">
+   <div class="exchange-panel-heading"><h3>JE REÇOIS</h3></div>
+   <label class="field"><span>Cryptomonnaie souhaitée</span><select id="exchangeConvertReceiveAsset"></select></label>
+   <label class="field"><span>Réseau de réception</span><select id="exchangeConvertReceiveNetwork"></select></label>
+   <label class="field"><span>Adresse de réception</span><input id="exchangeConvertAddress" type="text" maxlength="180" placeholder="Votre adresse de portefeuille"></label>
+  </div>
+ </div>
+ <div class="notice" style="margin-top:12px">Vous pouvez déjà choisir les cryptomonnaies et les réseaux. L'exécution des conversions crypto-à-crypto reste en attente de la confirmation technique de Yellow Card. Aucun dépôt, transfert ou paiement ne sera lancé depuis cet écran pour le moment.</div>
+ <button type="button" class="primary full" id="exchangeConvertPreview" disabled aria-disabled="true" style="margin-top:12px">Conversion bientôt disponible</button>
+</section>
+</div></section>
 <section id="exchangeReviewPage" class="page"><div class="exchange-review-panel">
 <div class="reference-page-head"><button type="button" class="reference-back" id="exchangeBack" aria-label="Retour">‹</button><h1>Vérifier votre échange</h1></div>
 <p class="exchange-intro">Vérifiez vos coordonnées, le montant et le portefeuille de destination avant de continuer.</p>
@@ -2663,7 +2688,16 @@ function updateExchangeNetworks(assetId,networkId){
 }
 function setExchangeDirection(mode){
  exchangeDirection=mode;window.__afriExchangeDirection=mode;
+ const form=$('exchangeForm'),convertPanel=$('exchangeConvertPanel');
+ if(form)form.hidden=mode==='convert';
+ if(convertPanel)convertPanel.hidden=mode!=='convert';
  const giveType=$('exchangeGiveType'),receiveType=$('exchangeReceiveType');
+ if(mode==='convert'){
+  document.querySelectorAll('[data-exchange-mode]').forEach(b=>b.classList.toggle('active',b.dataset.exchangeMode==='convert'));
+  $('exchangeStatus').textContent='Choisissez les actifs et les réseaux. La conversion réelle sera activée après validation de Yellow Card.';
+  $('exchangeStatus').className='notice';
+  return;
+ }
  if(giveType&&receiveType){giveType.value=mode==='buy'?'mobile_money':'crypto';receiveType.value=mode==='buy'?'crypto':'mobile_money'}
  document.querySelectorAll('[data-exchange-mode]').forEach(b=>b.classList.toggle('active',b.dataset.exchangeMode===mode));
  setExchangeGroup('exchangeGiveFiat',mode==='buy');
@@ -2690,6 +2724,31 @@ function syncExchangeTypes(changedSide){
 fillExchangeCountries();
 updateExchangeNetworks('exchangeBuyAsset','exchangeBuyNetwork');
 updateExchangeNetworks('exchangeSellAsset','exchangeSellNetwork');
+['exchangeConvertGiveAsset','exchangeConvertReceiveAsset'].forEach(id=>{
+ const target=$(id),source=$('exchangeSellAsset');
+ if(target&&source)target.replaceChildren(...Array.from(source.options).map(o=>new Option(o.textContent,o.value)));
+});
+$('exchangeConvertGiveAsset').value='USDT';
+$('exchangeConvertReceiveAsset').value='BTC';
+function updateConvertNetworks(assetId,networkId){
+ const asset=$(assetId).value,select=$(networkId);select.replaceChildren();
+ exchangeNetworks(asset).forEach(n=>select.add(new Option(n[1],n[0])));
+}
+updateConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');
+updateConvertNetworks('exchangeConvertReceiveAsset','exchangeConvertReceiveNetwork');
+$('exchangeConvertGiveAsset').onchange=()=>updateConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');
+$('exchangeConvertReceiveAsset').onchange=()=>{
+ if($('exchangeConvertReceiveAsset').value===$('exchangeConvertGiveAsset').value){
+  $('exchangeConvertReceiveAsset').value=Array.from($('exchangeConvertReceiveAsset').options).find(o=>o.value!==$('exchangeConvertGiveAsset').value)?.value||'BTC';
+ }
+ updateConvertNetworks('exchangeConvertReceiveAsset','exchangeConvertReceiveNetwork');
+};
+$('exchangeConvertGiveAsset').onchange=()=>{
+ if($('exchangeConvertGiveAsset').value===$('exchangeConvertReceiveAsset').value){
+  $('exchangeConvertGiveAsset').value=Array.from($('exchangeConvertGiveAsset').options).find(o=>o.value!==$('exchangeConvertReceiveAsset').value)?.value||'USDT';
+ }
+ updateConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');
+};
 $('exchangeBuyAsset').onchange=()=>updateExchangeNetworks('exchangeBuyAsset','exchangeBuyNetwork');
 $('exchangeSellAsset').onchange=()=>updateExchangeNetworks('exchangeSellAsset','exchangeSellNetwork');
 $('exchangeCountry').onchange=()=>updateExchangeCurrencyNote('exchangeCountry','exchangeCurrencyNote');
