@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fb"><link rel="preload" as="image" href="/assets/africart-home-banner.webp?v=africart-banner-20261212" fetchpriority="high"><script>
 window.__afriAuthBootComplete=false;
+/* Masquer immédiatement les vues publiques pendant la restauration de session afin de conserver l'espace privé à l'actualisation. */
+document.documentElement.classList.add('auth-pending');
 /* Filet de sécurité : ne jamais laisser l'écran de restauration masquer l'application indéfiniment. */
 window.__afriAuthBootWatchdog=setTimeout(()=>{const root=document.documentElement;if(window.__afriAuthBootComplete||!root.classList.contains('auth-pending'))return;const failedStage=window.__afriBootStage||'étape inconnue';root.classList.remove('auth-pending');document.getElementById('publicView')?.classList.add('hidden');document.getElementById('appView')?.classList.add('hidden');const auth=document.getElementById('authView'),status=document.getElementById('status');auth?.classList.remove('hidden');window.__afriBootStage='auth-boot-watchdog-timeout';if(status){status.textContent='Le démarrage de la connexion a dépassé le délai prévu. Étape : '+failedStage+'. Réessayez ou actualisez la page. Votre compte et vos données sont conservés.';status.className='notice error';}window.__afriAuthBootComplete=true;},45000);
 function afriShowBootError(message){
