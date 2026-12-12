@@ -2781,7 +2781,7 @@ function renderConvertAssetMenu(side){
    $(assetId).value=option.value;
    $(side==='give'?'exchangeGiveAssetSymbol':'exchangeReceiveAssetSymbol').textContent=option.value;
    updateConvertNetworks(assetId,side==='give'?'exchangeConvertGiveNetwork':'exchangeConvertReceiveNetwork');
-   closeConvertMenus();renderConvertAssetMenu(side==='give'?'receive':'give');
+   closeConvertMenus();renderConvertAssetMenu('give');renderConvertAssetMenu('receive');
   };
   menu.appendChild(item);
  });
