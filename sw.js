@@ -1,4 +1,4 @@
-const CACHE_NAME = 'africart-shell-v97';
+const CACHE_NAME = 'africart-shell-v98';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/africard-kyc-date-picker.css', '/africard-kyc-date-picker.js', '/africard-admin-performance.css', '/africard-admin-performance.js', '/africard-admin-crypto-margin.css', '/africard-admin-crypto-margin.js'];
 self.addEventListener('message', event => { if (event.data?.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('install', event => {
