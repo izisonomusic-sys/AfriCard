@@ -1775,6 +1775,32 @@ html.auth-pending body:after{
 #authView .af-email-confirmation .af-confirmation-email{margin:2px 0 8px;overflow-wrap:anywhere}
 #authView .af-email-confirmation .primary,
 #authView .af-email-confirmation .af-confirmation-back{width:100%;margin-top:4px}
+/* Quick actions: same wallet green with pure white labels and icons */
+#userShell .quick-access-grid .quick-access-card,
+#userShell .quick-access-grid .quick-access-card:nth-child(n){
+ background:linear-gradient(125deg,#087b5c,#0aa879)!important;
+ border:1px solid #087b5c!important;
+ color:#FFFFFF!important;
+ box-shadow:0 7px 18px rgba(7,123,92,.17)!important;
+}
+#userShell .quick-access-grid .quick-access-card>b,
+#userShell .quick-access-grid .quick-access-card>small,
+#userShell .quick-access-grid .quick-access-card .quick-access-icon{
+ color:#FFFFFF!important;
+ opacity:1!important;
+}
+#userShell .quick-access-grid .quick-access-card .quick-access-icon{
+ background:rgba(255,255,255,.18)!important;
+}
+#userShell .quick-access-grid .quick-access-card:not(:disabled):hover{
+ background:linear-gradient(125deg,#087b5c,#0aa879)!important;
+ border-color:#087b5c!important;
+}
+#userShell[data-theme="dark"] .quick-access-grid .quick-access-card,
+#userShell[data-theme="dark"] .quick-access-grid .quick-access-card:nth-child(n){
+ background:linear-gradient(125deg,#087b5c,#0aa879)!important;
+ color:#FFFFFF!important;border-color:#087b5c!important;
+}
 /* Private dashboard buttons: wallet green, pure white text and icons */
 #userShell .wallet-actions .wallet-action,
 #userShell .wallet-actions .wallet-action:nth-child(n){
