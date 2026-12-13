@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fb"><link rel="preload" as="image" href="/assets/africart-home-banner.webp?v=africart-banner-20261212" fetchpriority="high"><script>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f5f7fb"><link rel="preload" as="image" href="/assets/africart-home-banner.webp?v=africart-banner-20261212" fetchpriority="high"><script>
 window.__afriAuthBootComplete=false;
 /* Masquer immédiatement les vues publiques pendant la restauration de session afin de conserver l'espace privé à l'actualisation. */
 document.documentElement.classList.add('auth-pending');
@@ -504,6 +504,22 @@ img,svg,video,canvas{max-width:100%}
 .exchange-convert-network span{font-size:10px;color:#8491a5;white-space:nowrap}
 .exchange-convert-network select{min-width:0;flex:1;border:0!important;background:transparent!important;padding:3px 18px 3px 0!important;color:#53647e;font-size:11px;font-weight:650}
 .exchange-convert-wallet{display:block;margin:12px 0}
+.exchange-convert-asset-logo{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;background:#f1f6ff;color:#174b83;font-size:12px;font-weight:850}
+.exchange-convert-asset-logo img{width:100%;height:100%;object-fit:contain}
+.exchange-asset-trigger{gap:8px;min-width:118px}
+.exchange-asset-option{display:flex;align-items:center;gap:10px;min-height:48px}
+.exchange-asset-option .exchange-convert-asset-logo{width:32px;height:32px;flex-basis:32px}
+.exchange-asset-option-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.exchange-asset-option-copy b{font-size:13px}
+.exchange-asset-option-copy small{font-size:10px;color:#8190a7}
+.exchange-convert-address{display:block;margin:12px 0 0}
+.exchange-convert-address span{display:block;margin-bottom:6px;color:#71819a;font-size:11px;font-weight:700}
+.exchange-convert-address input{width:100%;padding:12px 13px;border:1px solid #e0e7f1;border-radius:11px;background:#fbfcfe;color:#263a56;font-size:12px}
+.exchange-convert-footnote{display:none!important}
+#userShell:not(.home-route)>.topbar{display:none!important}
+#userShell:not(.home-route)>.layout{padding-top:20px}
+@media(max-width:900px){.public-hero{grid-template-columns:minmax(0,1fr)}.admin-layout{grid-template-columns:minmax(0,1fr)}.layout{width:100%;max-width:100%}}
+@media(max-width:700px){.exchange-convert-grid{grid-template-columns:1fr;gap:10px}.exchange-convert-card{padding:13px 14px}.exchange-convert-amount,.exchange-convert-output{font-size:20px!important}.exchange-asset-menu{width:min(230px,78vw)}}
 .exchange-convert-wallet span{display:block;margin-bottom:6px;color:#71819a;font-size:11px;font-weight:700}
 .exchange-convert-wallet input{width:100%;padding:12px 13px;border:1px solid #e0e7f1;border-radius:11px;background:#fbfcfe;color:#263a56;font-size:12px}
 .exchange-convert-footnote{margin:10px 0 12px;color:#8591a3;font-size:10px;line-height:1.5}
@@ -2122,6 +2138,7 @@ html.auth-pending body:after{
     </div>
    </div>
    <div class="exchange-convert-network"><span>Réseau</span><select id="exchangeConvertGiveNetwork" aria-label="Réseau d'envoi"></select></div>
+   <label class="exchange-convert-address"><span>Adresse du portefeuille donneur</span><input id="exchangeConvertGiveAddress" type="text" maxlength="180" autocomplete="off" placeholder="Adresse du portefeuille qui envoie"></label>
    <select id="exchangeConvertGiveAsset" hidden aria-hidden="true"></select>
   </div>
   <div class="exchange-convert-card">
@@ -2134,11 +2151,10 @@ html.auth-pending body:after{
     </div>
    </div>
    <div class="exchange-convert-network"><span>Réseau</span><select id="exchangeConvertReceiveNetwork" aria-label="Réseau de réception"></select></div>
+   <label class="exchange-convert-address"><span>Adresse du portefeuille de réception</span><input id="exchangeConvertAddress" type="text" maxlength="180" autocomplete="off" placeholder="Adresse qui recevra la crypto"></label>
    <select id="exchangeConvertReceiveAsset" hidden aria-hidden="true"></select>
   </div>
  </div>
- <label class="exchange-convert-wallet"><span>Adresse du portefeuille de réception</span><input id="exchangeConvertAddress" type="text" maxlength="180" placeholder="Saisissez votre adresse de réception"></label>
- <div class="exchange-convert-footnote">Aperçu de l'interface : l'exécution sera activée après l'intégration et la validation de l'API Yellow Card.</div>
  <button type="button" class="primary full" id="exchangeConvertPreview" disabled aria-disabled="true">Continuer</button>
 </section>
 </div></section>
@@ -2803,8 +2819,7 @@ function setExchangeDirection(mode){
  const giveType=$('exchangeGiveType'),receiveType=$('exchangeReceiveType');
  if(mode==='convert'){
   document.querySelectorAll('[data-exchange-mode]').forEach(b=>b.classList.toggle('active',b.dataset.exchangeMode==='convert'));
-  $('exchangeStatus').textContent='Choisissez les actifs et les réseaux. La conversion réelle sera activée après validation de Yellow Card.';
-  $('exchangeStatus').className='notice';
+  $('exchangeStatus').textContent='';$('exchangeStatus').className='notice hidden';
   return;
  }
  if(giveType&&receiveType){giveType.value=mode==='buy'?'mobile_money':'crypto';receiveType.value=mode==='buy'?'crypto':'mobile_money'}
@@ -2846,6 +2861,18 @@ function closeConvertMenus(){
  ['exchangeGiveAssetMenu','exchangeReceiveAssetMenu'].forEach(id=>$(id).hidden=true);
  ['exchangeGiveAssetTrigger','exchangeReceiveAssetTrigger'].forEach(id=>$(id).setAttribute('aria-expanded','false'));
 }
+const convertCryptoSlugs={BTC:'btc',BCH:'bch',BNB:'bnb',DOGE:'doge',ETH:'eth',TON:'ton',LTC:'ltc',USDT:'usdt',USDC:'usdc',SOL:'sol',TRX:'trx',XRP:'xrp',ADA:'ada',DOT:'dot',AVAX:'avax',LINK:'link',POL:'pol',XLM:'xlm',SHIB:'shib',PI:'pi',DAI:'dai',ATOM:'atom',NEAR:'near',SUI:'sui',APT:'apt',ARB:'arb',OP:'op',ETC:'etc',FIL:'fil',ALGO:'algo',ICP:'icp',UNI:'uni',AAVE:'aave',PYUSD:'pyusd'};
+function createConvertAssetLogo(code){
+ const holder=document.createElement('span');holder.className='exchange-convert-asset-logo';holder.setAttribute('aria-hidden','true');
+ const fallback=document.createElement('span');fallback.textContent=String(code||'?').slice(0,3);holder.appendChild(fallback);
+ const slug=convertCryptoSlugs[code];
+ if(slug){const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.src='https://assets.coincap.io/assets/icons/'+slug+'@2x.png';img.onerror=()=>img.remove();img.onload=()=>fallback.remove();holder.appendChild(img)}
+ return holder;
+}
+function updateConvertAssetTrigger(side){
+ const give=side==='give',trigger=$(give?'exchangeGiveAssetTrigger':'exchangeReceiveAssetTrigger'),symbol=$(give?'exchangeGiveAssetSymbol':'exchangeReceiveAssetSymbol'),asset=$(give?'exchangeConvertGiveAsset':'exchangeConvertReceiveAsset').value;
+ symbol.textContent=asset;const old=trigger.querySelector('.exchange-convert-asset-logo');if(old)old.remove();trigger.insertBefore(createConvertAssetLogo(asset),symbol);
+}
 function renderConvertAssetMenu(side){
  const assetId=side==='give'?'exchangeConvertGiveAsset':'exchangeConvertReceiveAsset';
  const menu=$(side==='give'?'exchangeGiveAssetMenu':'exchangeReceiveAssetMenu');
@@ -2853,12 +2880,15 @@ function renderConvertAssetMenu(side){
  menu.replaceChildren();
  Array.from($(assetId).options).forEach(option=>{
   const item=document.createElement('button');item.type='button';item.className='exchange-asset-option';
-  item.textContent=option.textContent;item.setAttribute('role','option');item.setAttribute('aria-selected',String(option.value===selected));
+  item.appendChild(createConvertAssetLogo(option.value));
+  const copy=document.createElement('span');copy.className='exchange-asset-option-copy';
+  const name=document.createElement('b'),ticker=document.createElement('small');name.textContent=option.textContent;ticker.textContent=option.value;copy.append(name,ticker);item.appendChild(copy);
+  item.setAttribute('role','option');item.setAttribute('aria-selected',String(option.value===selected));
   item.onclick=()=>{
    const otherId=side==='give'?'exchangeConvertReceiveAsset':'exchangeConvertGiveAsset';
    if(option.value===$(otherId).value)return;
    $(assetId).value=option.value;
-   $(side==='give'?'exchangeGiveAssetSymbol':'exchangeReceiveAssetSymbol').textContent=option.value;
+   updateConvertAssetTrigger(side);
    updateConvertNetworks(assetId,side==='give'?'exchangeConvertGiveNetwork':'exchangeConvertReceiveNetwork');
    closeConvertMenus();renderConvertAssetMenu('give');renderConvertAssetMenu('receive');
   };
@@ -2872,8 +2902,7 @@ function toggleConvertMenu(side){
 }
 updateConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');
 updateConvertNetworks('exchangeConvertReceiveAsset','exchangeConvertReceiveNetwork');
-$('exchangeGiveAssetSymbol').textContent=$('exchangeConvertGiveAsset').value;
-$('exchangeReceiveAssetSymbol').textContent=$('exchangeConvertReceiveAsset').value;
+updateConvertAssetTrigger('give');updateConvertAssetTrigger('receive');
 renderConvertAssetMenu('give');renderConvertAssetMenu('receive');
 $('exchangeGiveAssetTrigger').onclick=()=>toggleConvertMenu('give');
 $('exchangeReceiveAssetTrigger').onclick=()=>toggleConvertMenu('receive');
@@ -3082,7 +3111,7 @@ function afriPersistRoute(route){
  const hash=route.type==='admin'?'#/admin/'+encodeURIComponent(route.panel):'#/'+encodeURIComponent(route.page);
  try{history.replaceState({...((history.state&&typeof history.state==='object')?history.state:{}),afriRoute:route},'',location.pathname+location.search+hash)}catch(error){console.warn('AfriCard route persistence:',error)}
 }
-let pageHistory=[];let currentPage=null;function navigate(page,options={}){if(page==='admin')page='home';const target=$(page+'Page');if(!target)return;document.querySelector('#userShell .layout')?.classList.toggle('is-home-page',page==='home');const dashboardHeading=document.querySelector('#userShell .layout > .welcome');if(dashboardHeading)dashboardHeading.classList.toggle('hidden',page!=='home');if(currentPage&&currentPage!==page&&!options.replace){pageHistory.push(currentPage);if(pageHistory.length>40)pageHistory.shift()}if(page==='deposit')loadMonerailsDepositOperators($('depositCountryPage').value);if(page==='settings'&&$('settingsAccountEmail'))$('settingsAccountEmail').value=currentUser?.email||$('profileEmail')?.textContent||'';if(page!=='cards'){document.querySelectorAll('#cardsList .notice').forEach(p=>{p.replaceChildren();p.classList.add('hidden')})}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));target.classList.add('active');currentPage=page;afriPersistRoute({type:'user',page});watchCountrySelects();ensureUniversalBackButtons();document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===(page==='profileInfo'?'profile':page)));closeAfriDrawer();window.scrollTo({top:0,behavior:'smooth'});if(page==='recharge'){loadCards();refreshCardTopupQuote()}if(page==='numbers'){loadNumberCountries();loadNumberOrders()}if(page==='cards'&&$('cardIssuanceStatus')&&!$('cardIssuanceStatus').textContent.trim())$('cardIssuanceStatus').classList.add('hidden');if(page==='kyc'){loadMyKyc();refreshIssuerKyc()}if(page==='referrals')loadReferralDashboard();if(page==='history')loadWalletHistory()}
+let pageHistory=[];let currentPage=null;function navigate(page,options={}){if(page==='admin')page='home';const target=$(page+'Page');if(!target)return;document.querySelector('#userShell .layout')?.classList.toggle('is-home-page',page==='home');document.getElementById('userShell')?.classList.toggle('home-route',page==='home');const dashboardHeading=document.querySelector('#userShell .layout > .welcome');if(dashboardHeading)dashboardHeading.classList.toggle('hidden',page!=='home');if(currentPage&&currentPage!==page&&!options.replace){pageHistory.push(currentPage);if(pageHistory.length>40)pageHistory.shift()}if(page==='deposit')loadMonerailsDepositOperators($('depositCountryPage').value);if(page==='settings'&&$('settingsAccountEmail'))$('settingsAccountEmail').value=currentUser?.email||$('profileEmail')?.textContent||'';if(page!=='cards'){document.querySelectorAll('#cardsList .notice').forEach(p=>{p.replaceChildren();p.classList.add('hidden')})}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));target.classList.add('active');currentPage=page;afriPersistRoute({type:'user',page});watchCountrySelects();ensureUniversalBackButtons();document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===(page==='profileInfo'?'profile':page)));closeAfriDrawer();window.scrollTo({top:0,behavior:'smooth'});if(page==='recharge'){loadCards();refreshCardTopupQuote()}if(page==='numbers'){loadNumberCountries();loadNumberOrders()}if(page==='cards'&&$('cardIssuanceStatus')&&!$('cardIssuanceStatus').textContent.trim())$('cardIssuanceStatus').classList.add('hidden');if(page==='kyc'){loadMyKyc();refreshIssuerKyc()}if(page==='referrals')loadReferralDashboard();if(page==='history')loadWalletHistory()}
 
 function afriCountryFlag(code){const c=String(code||'').trim().toUpperCase();if(!/^[A-Z]{2}$/.test(c))return '';return String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))}
 function decorateCountrySelect(sel){if(!sel||!/(country|Country|countryCode|issuerCountry)/.test(sel.id))return;[...sel.options].forEach(o=>{const flag=afriCountryFlag(o.value);if(flag&&!o.dataset.flagAdded){const label=o.textContent.trim();o.textContent=label.startsWith(flag)?label:flag+' '+label;o.dataset.flagAdded='1'}})}
