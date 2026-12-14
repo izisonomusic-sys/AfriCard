@@ -3398,6 +3398,23 @@ async function loadAdminPerformance(){
   errorBox.classList.remove('hidden');
  }finally{refresh.disabled=false;apply.disabled=false}
 }
+/* Le calendrier des performances est un module facultatif : son absence ne doit jamais bloquer le démarrage sécurisé ni la connexion. */
+if(!window.AfriAdminDatePicker){
+ const pad=value=>String(value).padStart(2,'0');
+ const parse=value=>{
+  const raw=String(value??'').trim();
+  let day,month,year,match;
+  if(/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)){[year,month,day]=raw.split('-').map(Number)}
+  else if((match=raw.match(/^(\\d{1,2})[\\/.\\-\\s](\\d{1,2})[\\/.\\-\\s](\\d{4})$/))){day=Number(match[1]);month=Number(match[2]);year=Number(match[3])}
+  else return '';
+  const date=new Date(Date.UTC(year,month-1,day));
+  if(!Number.isInteger(year)||year<2020||year>2100||!Number.isInteger(month)||month<1||month>12||!Number.isInteger(day)||day<1||day>31||date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return '';
+  return year+'-'+pad(month)+'-'+pad(day);
+ };
+ const format=value=>{const iso=parse(value);if(!iso)return '';const [year,month,day]=iso.split('-');return day+'/'+month+'/'+year};
+ window.AfriAdminDatePicker={parse,format,init:()=>{}};
+ console.warn('AfriCart: calendrier administrateur indisponible, mode date manuel activé.');
+}
 function adminPerfSetRange(days){
  const today=new Date();today.setHours(0,0,0,0);
  const from=new Date(today);
@@ -3405,8 +3422,9 @@ function adminPerfSetRange(days){
  else from.setDate(from.getDate()-Number(days)+1);
  const toIso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
  const fromIso=from.getFullYear()+'-'+String(from.getMonth()+1).padStart(2,'0')+'-'+String(from.getDate()).padStart(2,'0');
- $('adminPerfFrom').value=window.AfriAdminDatePicker.format(fromIso);
- $('adminPerfTo').value=window.AfriAdminDatePicker.format(toIso);
+ const formatDate=typeof window.AfriAdminDatePicker?.format==='function'?window.AfriAdminDatePicker.format:(value=>{const [year,month,day]=value.split('-');return day+'/'+month+'/'+year});
+ $('adminPerfFrom').value=formatDate(fromIso);
+ $('adminPerfTo').value=formatDate(toIso);
 }
 window.AfriAdminDatePicker?.init(document);
 $('adminPerfPreset').addEventListener('change',()=>{
