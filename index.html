@@ -1906,7 +1906,42 @@ html.auth-pending body:after{
 #userShell[data-theme="dark"] .profile-security-body{border-color:#34465c}
 #userShell[data-theme="dark"] .profile-security-body .field>span{color:#d8e4f2}
 </style>
-</head><body>
+<style id="africart-profile-settings-safe-v1">
+#userShell .settings-language-trigger{display:flex;align-items:center;gap:13px;width:100%;min-height:76px;padding:14px 16px;border:0;background:transparent;text-align:left;color:inherit;cursor:pointer}
+#userShell .settings-preference-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:14px;background:#e8f6ef;color:#078b68;font-size:20px;font-weight:800}
+#userShell .settings-language-copy{display:grid;gap:4px;flex:1;min-width:0}
+#userShell .settings-language-copy b{font-size:14px;font-weight:800;color:#193b30}
+#userShell .settings-language-copy small{font-size:11px;color:#7a8e84}
+#userShell .settings-language-current{font-size:12px;font-weight:700;color:#078b68}
+#userShell .settings-language-trigger>i{font-style:normal;color:#81958b;font-size:22px}
+.settings-modal-backdrop{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;background:rgba(9,25,19,.52);backdrop-filter:blur(5px)}
+.settings-modal-backdrop.hidden{display:none!important}
+.settings-language-modal{width:min(100%,420px);padding:22px;border:1px solid #e2ebe5;border-radius:22px;background:#fff;color:#18392e;box-shadow:0 24px 70px rgba(0,0,0,.22)}
+.settings-language-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.settings-language-modal-head small{font-size:10px;letter-spacing:1px;font-weight:800;color:#078b68}
+.settings-language-modal-head h2{margin:5px 0 0;font-size:21px}
+.settings-language-modal-head button{width:34px;height:34px;border:0;border-radius:50%;background:#f0f5f2;color:#375449;font-size:24px;line-height:1;cursor:pointer}
+.settings-language-modal>p{margin:10px 0 18px;color:#74877d;font-size:12px}
+.settings-language-options{display:grid;gap:9px}
+.settings-language-option{display:flex;align-items:center;gap:12px;width:100%;padding:13px;border:1px solid #e4ece7;border-radius:14px;background:#fff;color:#18392e;text-align:left;cursor:pointer}
+.settings-language-option.selected{border-color:#078b68;background:#f0faf5}
+.settings-language-flag{font-size:25px}
+.settings-language-option>span:nth-child(2){display:grid;gap:3px;flex:1}
+.settings-language-option b{font-size:14px}
+.settings-language-option small{font-size:11px;color:#7c8e85}
+.settings-language-check{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#078b68;color:#fff;font-size:13px;opacity:0}
+.settings-language-option.selected .settings-language-check{opacity:1}
+#userShell[data-theme="dark"] .settings-language-modal{background:#182b23;border-color:#345344;color:#e8f4ec}
+#userShell[data-theme="dark"] .settings-language-modal-head button{background:#263c31;color:#e8f4ec}
+#userShell[data-theme="dark"] .settings-language-option{background:#1c3329;border-color:#385244;color:#e8f4ec}
+#userShell[data-theme="dark"] .settings-language-option.selected{background:#204536;border-color:#32a77e}
+#userShell[data-theme="dark"] .settings-language-copy b{color:#e8f4ec}
+#userShell[data-theme="dark"] .settings-language-copy small,#userShell[data-theme="dark"] .settings-language-option small{color:#afc4b7}
+#userShell[data-theme="dark"] .settings-preference-icon{background:#244b3a;color:#83d6b1}
+#userShell[data-theme="dark"] .settings-language-current{color:#83d6b1}
+#userShell[data-theme="dark"] .settings-language-trigger>i{color:#a8c1b2}
+@media(max-width:480px){.settings-language-modal{padding:18px;border-radius:19px}}
+</style></head><body>
 <section id="publicView" class="public-view"><header class="public-nav public-landing-part"><div class="brand">Afri<span>Cart</span></div><div class="public-links"><button class="secondary" id="publicLogin">Connexion</button><button class="primary" id="publicSignup">Créer un compte</button></div></header><main class="public-hero public-landing-part"><div class="hero-copy"><div class="eyebrow">LE COMPAGNON FINANCIER PENSÉ POUR L’AFRIQUE</div><h1>Votre argent,<br><em>plus simple. Plus libre.</em></h1><p>Portefeuille, paiements Mobile Money, cartes virtuelles, numéros virtuels et échanges de cryptomonnaies : retrouvez vos services financiers dans un seul espace.</p><div class="hero-actions"><button class="primary" id="heroSignup">Créer mon compte</button><button class="hero-login" id="heroLogin">J’ai déjà un compte →</button></div><div class="hero-proof"><span>✓ Portefeuille en XOF</span><span>✓ Achat et vente crypto</span><span>✓ Services selon disponibilité locale</span></div></div><div class="hero-visual africart-banner-frame"><img class="africart-banner-image" src="/assets/africart-home-banner.webp?v=africart-banner-20261212" alt="AfriCart — votre passerelle financière en Afrique" loading="eager" fetchpriority="high" decoding="async"></div></main><section class="public-stats public-landing-part" id="publicStats"><div class="stats-grid"><article class="stat-card"><strong>12 500+</strong><span>Utilisateurs — exemple</span></article><article class="stat-card"><strong>16</strong><span>Pays ciblés — objectif</span></article><article class="stat-card"><strong>30+</strong><span>Opérateurs et moyens locaux ciblés</span></article><article class="stat-card"><strong>85 000+</strong><span>Transactions — simulation</span></article><article class="stat-card"><strong>2,4 M$</strong><span>Volume crypto & fiat — simulation</span></article><article class="stat-card"><strong>8+</strong><span>Actifs numériques envisagés</span></article><article class="stat-card"><strong>24 h/24</strong><span>Accès à votre espace en ligne</span></article><article class="stat-card"><strong>XOF</strong><span>Devise locale prise en charge dans les parcours concernés</span></article></div></section><section class="public-features public-landing-part" id="publicFeatures"><div class="eyebrow">LES SERVICES AFRICART</div><h2>Tous vos services financiers, dans un seul espace.</h2><div class="feature-grid"><article><span>▤</span><h3>Portefeuille & dépôts</h3><p>Préparez vos dépôts, consultez votre solde et suivez les mouvements de votre portefeuille en XOF.</p></article><article><span>⇄</span><h3>Achat et vente de cryptos</h3><p>Consultez les devis d’achat et de vente de cryptomonnaies, avec les frais et le montant net affichés avant confirmation.</p></article><article><span>▣</span><h3>Cartes virtuelles</h3><p>Retrouvez vos cartes, suivez leur statut et accédez aux options de recharge selon les possibilités de l’émetteur.</p></article><article><span>▣</span><h3>Numéros virtuels</h3><p>Découvrez les offres de numéros virtuels et suivez vos commandes depuis votre espace personnel.</p></article><article><span>♧</span><h3>Parrainage</h3><p>Invitez vos proches avec votre code de parrainage et suivez les commissions éligibles.</p></article><article><span>◉</span><h3>Paiements locaux</h3><p>Des parcours adaptés aux moyens de paiement disponibles dans chaque pays et auprès des partenaires connectés.</p></article><article id="publicSecurity"><span>⌑</span><h3>Sécurité du compte</h3><p>Gérez vos informations personnelles, votre mot de passe et votre vérification d’identité.</p></article><article><span>▧</span><h3>Historique des opérations</h3><p>Retrouvez le suivi de vos demandes, dépôts, recharges et échanges dans votre espace.</p></article><article><span>◌</span><h3>Fiat et actifs numériques</h3><p>Une expérience conçue pour rapprocher les monnaies locales et les actifs numériques.</p></article></div></section><section class="public-cta public-landing-part"><div><h2>Prêt à découvrir AfriCart ?</h2><p>Créez votre espace et retrouvez vos services au même endroit.<br>La disponibilité de chaque opération dépend du pays et des partenaires activés.</p></div><button class="primary" id="publicCtaSignup">Commencer gratuitement</button></section><footer class="public-footer public-landing-part"><div class="footer-main"><div class="footer-brand"><div class="brand">Afri<span>Cart</span></div><p>Une plateforme financière conçue pour rapprocher portefeuille, cartes, paiements locaux et actifs numériques en Afrique.</p><div class="footer-status"><i></i> Services disponibles progressivement selon les partenaires</div></div><div class="footer-col"><h4>Découvrir</h4><a href="#publicFeatures">Nos services</a><a href="#publicStats">AfriCart en chiffres</a><a href="#publicView">Accueil</a></div><div class="footer-col"><h4>Votre espace</h4><a href="#publicView" id="footerLogin">Connexion</a><a href="#publicView" id="footerSignup">Créer un compte</a><a href="#publicFeatures">Cartes, wallet & échanges</a></div><div class="footer-col"><h4>Assistance</h4><span>Retrouvez les coordonnées du support dans votre profil AfriCart après connexion.</span></div></div><div class="footer-bottom"><span>© 2026 AfriCart. Tous droits réservés.</span><span>Conçu pour l’Afrique · XOF</span></div></footer></section><section id="authView" class="auth-shell hidden"><div class="auth-intro"><div class="brand">Afri<span>Cart</span></div><div class="eyebrow" style="margin-top:42px">Votre espace financier africain</div><h1>Votre argent.<br>Votre liberté.</h1><p>Un espace simple pour suivre votre portefeuille, vos cartes et vos opérations. Créez votre compte pour commencer.</p></div>
 <div class="panel"><h2 id="authTitle">Connexion</h2><p class="muted" id="authSub">Accédez à votre espace AfriCart.</p><button type="button" class="google-signin" id="googleSignInBtn"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.01 13.22l7.98 6.19C11.88 13.72 17.47 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.91c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.39 38.08 46.98 31.93 46.98 24.55z"/><path fill="#FBBC05" d="M9.99 28.59A14.4 14.4 0 0 1 9.2 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.58 10.78l7.41-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.88 2.3-8.17 2.3-6.53 0-12.12-4.22-14.01-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
 <div class="tabs"><button id="loginTab" class="active">Connexion</button><button id="signupTab">Inscription</button></div>
@@ -2251,18 +2286,26 @@ html.auth-pending body:after{
 </section><section id="settingsPage" class="page settings-page">
 <div class="profile-redesign-head"><button type="button" class="profile-back" data-page="profile" aria-label="Retour au profil">‹</button><h1>Paramètres</h1></div>
 <div class="profile-group"><h2>PRÉFÉRENCES</h2><div class="profile-menu-card settings-choice-card">
-<div class="settings-choice-heading"><b>Langue</b><small>Langue actuellement disponible dans AfriCart.</small></div>
-<label class="field"><span>Langue de l’application</span><select id="settingsLanguage" class="form-input" aria-label="Langue de l’application"><option value="fr" selected>Français</option><option value="en" disabled>English — bientôt disponible</option></select></label>
+<button type="button" class="settings-language-trigger" id="settingsLanguageOpen" aria-haspopup="dialog" aria-controls="languagePickerDialog"><span class="settings-preference-icon" aria-hidden="true">文</span><span class="settings-language-copy"><b>Langue</b><small>Choisissez la langue de l’application</small></span><span class="settings-language-current" id="settingsLanguageCurrent">Français</span><i aria-hidden="true">›</i></button>
 </div></div>
 <div class="profile-group"><h2>APPARENCE</h2><div class="profile-menu-card settings-choice-card">
-<div class="settings-choice-heading"><b>Thème</b><small>Basculer entre le thème clair et le thème sombre.</small></div>
-<label class="afri-switch-row" for="settingsThemeToggle"><span><b>Thème sombre</b><small>Le bouton glisse pour activer ou désactiver.</small></span><input id="settingsThemeToggle" class="afri-switch-input" type="checkbox" role="switch" aria-label="Activer le thème sombre"><span class="afri-switch" aria-hidden="true"></span></label>
+<div class="settings-choice-heading"><b>Thème</b><small>Choisissez une apparence claire ou sombre.</small></div>
+<label class="afri-switch-row" for="settingsThemeToggle"><span><b>Thème sombre</b><small>Activez ou désactivez le thème sombre.</small></span><input id="settingsThemeToggle" class="afri-switch-input" type="checkbox" role="switch" aria-label="Activer le thème sombre"><span class="afri-switch" aria-hidden="true"></span></label>
 </div></div>
 <div class="profile-group"><h2>NOTIFICATIONS</h2><div class="profile-menu-card settings-choice-card">
 <label class="afri-switch-row" for="settingsNotificationsToggle"><span><b>Notifications de l’application</b><small>Afficher ou masquer les alertes dans AfriCart.</small></span><input id="settingsNotificationsToggle" class="afri-switch-input" type="checkbox" role="switch" aria-label="Activer les notifications"><span class="afri-switch" aria-hidden="true"></span></label>
 </div></div>
 <p id="settingsStatus" class="notice" role="status" aria-live="polite">Vos préférences sont enregistrées sur cet appareil.</p>
-</section><section id="securityPage" class="page settings-page">
+</section>
+<div class="settings-modal-backdrop hidden" id="languagePickerDialog" role="dialog" aria-modal="true" aria-labelledby="languagePickerTitle">
+<div class="settings-language-modal">
+<div class="settings-language-modal-head"><div><small>PRÉFÉRENCES</small><h2 id="languagePickerTitle">Choisir une langue</h2></div><button type="button" id="settingsLanguageClose" aria-label="Fermer">×</button></div>
+<p>La langue choisie sera mémorisée sur cet appareil.</p>
+<div class="settings-language-options">
+<button type="button" class="settings-language-option" data-language-choice="fr"><span class="settings-language-flag">🇫🇷</span><span><b>Français</b><small>Langue actuelle</small></span><span class="settings-language-check" aria-hidden="true">✓</span></button>
+<button type="button" class="settings-language-option" data-language-choice="en"><span class="settings-language-flag">🇬🇧</span><span><b>English</b><small>English language</small></span><span class="settings-language-check" aria-hidden="true">✓</span></button>
+</div>
+</div></div><section id="securityPage" class="page settings-page">
 <div class="profile-redesign-head"><button type="button" class="profile-back" id="securityBack" aria-label="Retour au profil">‹</button><h1>Sécurité</h1></div>
 <div class="profile-security-list">
 <div class="profile-security-card">
@@ -2304,7 +2347,7 @@ html.auth-pending body:after{
 <button type="button" class="profile-menu-row" id="settingsOpen"><span class="profile-menu-icon profile-icon-person">⚙</span><span><b>Paramètres</b><small>Langue, thème et notifications</small></span><i>›</i></button>
 </div></div>
 <div class="profile-group"><h2>AFRICART</h2><div class="profile-menu-card">
-<button type="button" class="profile-menu-row" id="profileAffiliateOpen"><span class="profile-menu-icon profile-icon-partner"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20c.4-3.3 2.2-5 5.5-5s5.1 1.7 5.5 5M16 5.5a3 3 0 0 1 0 5.8M17 15c2.1.5 3.2 2.1 3.5 5"/></svg></span><span><b>Devenir partenaire</b><small>Invitez des clients et suivez vos commissions</small></span><i>›</i></button>
+<button type="button" class="profile-menu-row" id="profileAffiliateOpen"><span class="profile-menu-icon profile-icon-partner"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 20c.4-3.3 2.2-5 5.5-5s5.1 1.7 5.5 5M16 5.5a3 3 0 0 1 0 5.8M17 15c2.1.5 3.2 2.1 3.5 5"/></svg></span><span><b>Affiliation</b><small>Invitez des clients et suivez vos commissions</small></span><i>›</i></button>
 <button type="button" class="profile-menu-row" id="profileSupportOpen"><span class="profile-menu-icon profile-icon-support"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 12H3v5h4v-5H4zm16 0h1v5h-4v-5h3zM17 19c-1 1.2-2.5 2-5 2"/></svg></span><span><b>Support</b><small>Contacter l’assistance AfriCart</small></span><i>›</i></button>
 <button type="button" class="profile-menu-row" id="profileFAQOpen"><span class="profile-menu-icon profile-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4.3 1.5c-.9 1-2 1.2-2 2.8M12 17h.01"/></svg></span><span><b>FAQ</b><small>Questions fréquentes et réponses</small></span><i>›</i></button><div class="profile-pwa-card" id="profilePwaCard"><span class="profile-pwa-icon">↓</span><b>Installer l’application</b><span class="profile-pwa-coming">À VENIR</span></div>
 </div></div>
@@ -3285,6 +3328,24 @@ async function loadWalletHistory(){
  }
 $('historyRefresh').onclick=loadWalletHistory;function applyAfriTheme(choice){const root=$('userShell');const allowed=['light','dark','system'];if(!allowed.includes(choice))choice='system';const actual=choice==='system'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):choice;root.dataset.theme=actual;root.dataset.themePreference=choice;document.documentElement.style.colorScheme=actual;document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.themeChoice===choice));try{localStorage.setItem('africart-theme',choice)}catch(e){}const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',actual==='dark'?'#101827':'#ffffff')}function applyAfriDensity(choice){const root=$('userShell');root.dataset.density=choice;document.querySelectorAll('[data-density-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.densityChoice===choice));try{localStorage.setItem('africart-density',choice)}catch(e){}}let savedTheme='system',savedDensity='comfortable';try{savedTheme=localStorage.getItem('africart-theme')||'system';savedDensity=localStorage.getItem('africart-density')||'comfortable'}catch(e){}applyAfriTheme(savedTheme);applyAfriDensity(savedDensity);
 const themeToggle=$('settingsThemeToggle');if(themeToggle){themeToggle.checked=$('userShell').dataset.theme==='dark';themeToggle.addEventListener('change',()=>{applyAfriTheme(themeToggle.checked?'dark':'light');$('settingsStatus').textContent='Thème enregistré.'})}
+const languageDialog=$('languagePickerDialog'),languageOpen=$('settingsLanguageOpen'),languageClose=$('settingsLanguageClose'),languageCurrent=$('settingsLanguageCurrent');
+function setAfriLanguage(language){
+ const selected=language==='en'?'en':'fr';
+ document.documentElement.lang=selected;
+ try{localStorage.setItem('africart-language',selected)}catch(e){}
+ if(languageCurrent)languageCurrent.textContent=selected==='en'?'English':'Français';
+ document.querySelectorAll('[data-language-choice]').forEach(button=>{const active=button.dataset.languageChoice===selected;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',active?'true':'false')});
+ if($('settingsStatus'))$('settingsStatus').textContent=selected==='en'?'Language preference saved on this device.':'Préférence linguistique enregistrée sur cet appareil.';
+}
+let savedLanguage='fr';try{savedLanguage=localStorage.getItem('africart-language')||'fr'}catch(e){}
+setAfriLanguage(savedLanguage);
+function closeLanguagePicker(){languageDialog?.classList.add('hidden');languageOpen?.setAttribute('aria-expanded','false')}
+function toggleLanguagePicker(){if(!languageDialog)return;const opening=languageDialog.classList.contains('hidden');languageDialog.classList.toggle('hidden',!opening);languageOpen?.setAttribute('aria-expanded',opening?'true':'false')}
+languageOpen?.addEventListener('click',toggleLanguagePicker);
+languageClose?.addEventListener('click',closeLanguagePicker);
+languageDialog?.addEventListener('click',event=>{if(event.target===languageDialog)closeLanguagePicker()});
+document.querySelectorAll('[data-language-choice]').forEach(button=>button.addEventListener('click',()=>{setAfriLanguage(button.dataset.languageChoice);closeLanguagePicker()}));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&languageDialog&&!languageDialog.classList.contains('hidden'))closeLanguagePicker()});
 const notificationToggle=$('settingsNotificationsToggle');let notificationsEnabled=true;try{notificationsEnabled=localStorage.getItem('africart-notifications-enabled')!=='false'}catch{}if(notificationToggle){notificationToggle.checked=notificationsEnabled;document.querySelector('#userShell .notification-wrap')?.classList.toggle('hidden',!notificationsEnabled);notificationToggle.addEventListener('change',()=>{try{localStorage.setItem('africart-notifications-enabled',notificationToggle.checked?'true':'false')}catch{}document.querySelector('#userShell .notification-wrap')?.classList.toggle('hidden',!notificationToggle.checked);$('settingsStatus').textContent='Notifications enregistrées.'})}
 if(window.matchMedia){window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if($('userShell').dataset.themePreference==='system')applyAfriTheme('system')})}
 const afriAdminPanels=['Overview','Performance','Users','Cards','Transactions','Margin','Numbers','KYC'];
