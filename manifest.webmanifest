@@ -2,14 +2,14 @@
   "id": "/",
   "name": "AfriCart",
   "short_name": "AfriCart",
-  "description": "Votre portefeuille, vos cartes virtuelles et vos services financiers.",
+  "description": "Your wallet, virtual cards and financial services.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f5f7fb",
-  "theme_color": "#0A3DDB",
+  "background_color": "#ffffff",
+  "theme_color": "#0D7B4E",
   "icons": [
     {
       "src": "/icon.svg?v=africart-brand-20261209",
