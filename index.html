@@ -2453,10 +2453,10 @@ window.__afriSupabaseInitPromise=(async()=>{
  window.__afriBootStage='supabase-sdk-failed';console.error('AfriCart auth bootstrap failed:',error);
  const auth=document.getElementById('authView'),status=document.getElementById('status');
  document.documentElement.classList.remove('auth-pending');
- document.getElementById('publicView')?.classList.add('hidden');
  document.getElementById('appView')?.classList.add('hidden');
- auth?.classList.remove('hidden');
- if(status){status.textContent='Le service de connexion ne répond pas. Vérifiez Internet puis actualisez la page. Aucun compte ni paiement n’a été modifié.';status.className='notice error'}
+ auth?.classList.add('hidden');
+ document.getElementById('publicView')?.classList.remove('hidden');
+ if(status){status.textContent='Le service de connexion ne répond pas. L’accueil reste disponible ; ouvrez Connexion pour réessayer. Aucun compte ni paiement n’a été modifié.';status.className='notice error';status.classList.remove('hidden')}
  window.__afriAuthBootComplete=true;clearTimeout(window.__afriAuthBootWatchdog);
  return null;
 });
@@ -3735,7 +3735,7 @@ const restoreAfriSessionOnReturn=async()=>{if(!authBootstrapReady||document.visi
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void restoreAfriSessionOnReturn()});
 window.addEventListener('pageshow',()=>{void restoreAfriSessionOnReturn()});
 
-})().catch(error=>{console.error("AfriCard auth runtime:",error);window.__afriBootStage="auth-runtime-failed";document.documentElement.classList.remove("auth-pending");document.getElementById("publicView")?.classList.add("hidden");document.getElementById("appView")?.classList.add("hidden");document.getElementById("authView")?.classList.remove("hidden");const status=document.getElementById("status");if(status){status.textContent="Le démarrage sécurisé a rencontré une erreur technique : "+(error?.message||"erreur inconnue")+". Réessayez. Votre compte et vos données sont conservés.";status.className="notice error";}window.__afriAuthBootComplete=true;clearTimeout(window.__afriAuthBootWatchdog);});
+})().catch(error=>{console.error("AfriCard auth runtime:",error);window.__afriBootStage="auth-runtime-failed";document.documentElement.classList.remove("auth-pending");document.getElementById("appView")?.classList.add("hidden");document.getElementById("authView")?.classList.add("hidden");document.getElementById("publicView")?.classList.remove("hidden");const status=document.getElementById("status");if(status){status.textContent="Le démarrage sécurisé a rencontré une erreur technique : "+(error?.message||"erreur inconnue")+". L’accueil reste disponible ; ouvrez Connexion pour réessayer. Vos données sont conservées.";status.className="notice error";status.classList.remove("hidden")}window.__afriAuthBootComplete=true;clearTimeout(window.__afriAuthBootWatchdog);});
 </script>
 <script id="africart-exchange-picker-runtime-v64">
 (function(){
