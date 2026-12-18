@@ -4046,4 +4046,42 @@ window.addEventListener('pageshow',()=>{void restoreAfriSessionOnReturn()});
 #userShell[data-theme="dark"] .settings-language-option{background:#172b21!important;border-color:#355344!important;color:#eff8f1!important}
 #userShell[data-theme="dark"] .settings-language-option.selected{background:#214b37!important;border-color:#48b982!important}
 #userShell[data-theme="dark"] .primary,#userShell[data-theme="dark"] .bottomnav .active{background:#299b68!important;color:#fff!important}
-</style>\n</body></html>
+</style>
+<style id="africart-mobile-scroll-final-v2">
+html{height:auto!important;min-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;scroll-behavior:auto}
+body{height:auto!important;min-height:100vh!important;overflow-y:visible!important;overflow-x:hidden!important;position:static!important;touch-action:pan-y!important}
+#publicView{height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;touch-action:pan-y!important}
+#publicView .public-footer{display:block!important;visibility:visible!important}
+#appView,#userShell,#userShell .layout{height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;touch-action:pan-y!important}
+#userShell .page{height:auto!important;max-height:none!important;overflow:visible!important}
+</style>
+<script id="africart-public-cta-standalone-v2">
+(function(){
+ function openAuth(mode){
+  var signup=mode==='signup';
+  var pub=document.getElementById('publicView'),auth=document.getElementById('authView');
+  if(!pub||!auth)return;
+  pub.classList.add('hidden');auth.classList.remove('hidden');
+  window.__afriAuthMode=signup?'signup':'login';
+  var ids=['nameField','phoneField','countryField','referralCodeField','confirmField'];
+  ids.forEach(function(id){var el=document.getElementById(id);if(el)el.classList.toggle('hidden',!signup)});
+  var login=document.getElementById('loginTab'),register=document.getElementById('signupTab');
+  if(login)login.classList.toggle('active',!signup);
+  if(register)register.classList.toggle('active',signup);
+  var title=document.getElementById('authTitle'),sub=document.getElementById('authSub'),submit=document.getElementById('submitBtn');
+  if(title)title.textContent=signup?'Créer mon compte':'Connexion';
+  if(sub)sub.textContent=signup?'Rejoignez AfriCart en quelques instants.':'Accédez à votre espace AfriCart.';
+  if(submit)submit.textContent=signup?'Créer mon compte':'Se connecter';
+  window.scrollTo(0,0);
+ }
+ document.addEventListener('click',function(event){
+  var target=event.target;
+  if(!target||!target.closest)return;
+  var button=target.closest('#publicLogin,#heroLogin,#publicSignup,#heroSignup,#publicCtaSignup,#footerLogin,#footerSignup');
+  if(!button)return;
+  event.preventDefault();
+  openAuth(['publicSignup','heroSignup','publicCtaSignup','footerSignup'].indexOf(button.id)>=0?'signup':'login');
+ },true);
+ window.addEventListener('pageshow',function(){document.documentElement.style.overflowY='auto';document.body.style.overflowY='visible'});
+})();
+</script>\n</body></html>
