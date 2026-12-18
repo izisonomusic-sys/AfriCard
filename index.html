@@ -40,6 +40,7 @@ window.__afriOpenAuthNow=function(mode){
  const pub=document.getElementById('publicView');
  const auth=document.getElementById('authView');
  if(!pub||!auth)return false;
+ window.__afriAuthViewRequested=true;
  window.__afriAuthMode=signup?'signup':'login';
  if(typeof window.__afriSetAuthMode==='function')window.__afriSetAuthMode(window.__afriAuthMode);
  else for(const id of ['nameField','phoneField','countryField','referralCodeField','confirmField']){
@@ -2526,6 +2527,7 @@ const $=id=>document.getElementById(id);let mode=window.__afriAuthMode==='signup
 let activeAuthUserId=null;let authBootstrapReady=false;let authRoutingSequence=0;let authOpeningUserId=null;let authOpeningPromise=null;try{const signOutBtn=$('signOutBtn');if(signOutBtn)signOutBtn.onclick=async()=>{const {error}=await supabase.auth.signOut();if(error){$('profileGeneralStatus').textContent='Déconnexion impossible : '+error.message;$('profileGeneralStatus').className='notice error';$('profileGeneralStatus').classList.remove('hidden')}}}catch(error){console.warn('AfriCart sign-out button initialization:',error)}
 async function syncAuthSession(session){
  if(session?.user){
+  window.__afriAuthViewRequested=false;
   const userId=session.user.id;
   if(activeAuthUserId===userId&&!$('appView').classList.contains('hidden')){
    document.documentElement.classList.remove('auth-pending');
@@ -2583,6 +2585,15 @@ async function syncAuthSession(session){
  authOpeningPromise=null;
  currentUser=null;
  window.__afriCurrentUser=null;
+ /* Preserve an intentional login/signup click while INITIAL_SESSION is restoring. */
+ if(window.__afriAuthViewRequested&&!window.__afriAuthBootComplete){
+  $('appView').classList.add('hidden');
+  $('publicView').classList.add('hidden');
+  $('authView').classList.remove('hidden');
+  setMode(window.__afriAuthMode==='signup'?'signup':'login');
+  document.documentElement.classList.remove('auth-pending');
+  return false;
+ }
  $('appView').classList.add('hidden');
  $('authView').classList.add('hidden');
  $('publicView').classList.remove('hidden');
@@ -3782,7 +3793,7 @@ $('settingsPasswordForm').onsubmit=async e=>{e.preventDefault();const status=$('
 const removedProfileEditForm=$('profileEditForm');if(removedProfileEditForm)removedProfileEditForm.onsubmit=e=>{e.preventDefault();return false};
 
 if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('/sw.js?v=africart-pwa-v127-single-auth-router-20261218',{updateViaCache:'none'});await reg.update();if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)w.postMessage({type:'SKIP_WAITING'})})});let refreshing=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(isAfriOAuthCallbackPage){window.__afriDeferredSwRefresh=true;return}if(!refreshing){refreshing=true;window.location.reload()}})}catch(e){console.warn('PWA update:',e)}})}
-let bootSession=null;/* Les événements Auth sont mémorisés pendant le retour OAuth. */supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){window.__afriBootAuthEventSession=null;if(authBootstrapReady)queueMicrotask(()=>syncAuthSession(null));return}if(['SIGNED_IN','INITIAL_SESSION','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){window.__afriBootAuthEventSession=session||null;if(authBootstrapReady&&session?.user)queueMicrotask(()=>syncAuthSession(session))}});try{const callbackUrl=new URL(window.location.href);const oauthError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');if(oauthError)throw new Error(oauthError);window.__afriBootStage='restoring-auth-session';const sessionResult=await Promise.race([supabase.auth.getSession(),window.__afriPendingSessionReady,new Promise((_,reject)=>setTimeout(()=>reject(new Error('La restauration de la session a dépassé 15 secondes. Vous pouvez vous reconnecter.')),15000))]);if(sessionResult.error)throw sessionResult.error;bootSession=sessionResult.data?.session||window.__afriBootAuthEventSession||null;if(bootSession&&callbackUrl.searchParams.has('code')){callbackUrl.searchParams.delete('code');callbackUrl.searchParams.delete('state');history.replaceState(history.state,'',callbackUrl.pathname+callbackUrl.search+callbackUrl.hash)}}catch(sessionError){console.error('AfriCart session restore:',sessionError);bootSession=window.__afriBootAuthEventSession||null;if(!bootSession){document.documentElement.classList.remove('auth-pending');$('authView').classList.add('hidden');$('publicView').classList.remove('hidden');const notice=document.createElement('div');notice.className='notice error';notice.textContent="La session n'a pas pu être restaurée automatiquement : "+(sessionError?.message||'session introuvable')+". Vous pouvez vous connecter depuis l’accueil. Vos données sont conservées.";$('publicView').prepend(notice)}}authBootstrapReady=true;window.__afriDashboardUiReady=true;window.__afriBootStage='dashboard-ui-ready';const initialAuthSession=bootSession||window.__afriBootAuthEventSession||null;await syncAuthSession(initialAuthSession);window.__afriAuthBootComplete=true;clearTimeout(window.__afriAuthBootWatchdog);
+let bootSession=null;/* Les événements Auth sont mémorisés pendant le retour OAuth. */supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){window.__afriBootAuthEventSession=null;window.__afriAuthViewRequested=false;if(authBootstrapReady)queueMicrotask(()=>syncAuthSession(null));return}if(['SIGNED_IN','INITIAL_SESSION','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){window.__afriBootAuthEventSession=session||null;if(authBootstrapReady&&session?.user)queueMicrotask(()=>syncAuthSession(session))}});try{const callbackUrl=new URL(window.location.href);const oauthError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');if(oauthError)throw new Error(oauthError);window.__afriBootStage='restoring-auth-session';const sessionResult=await Promise.race([supabase.auth.getSession(),window.__afriPendingSessionReady,new Promise((_,reject)=>setTimeout(()=>reject(new Error('La restauration de la session a dépassé 15 secondes. Vous pouvez vous reconnecter.')),15000))]);if(sessionResult.error)throw sessionResult.error;bootSession=sessionResult.data?.session||window.__afriBootAuthEventSession||null;if(bootSession&&callbackUrl.searchParams.has('code')){callbackUrl.searchParams.delete('code');callbackUrl.searchParams.delete('state');history.replaceState(history.state,'',callbackUrl.pathname+callbackUrl.search+callbackUrl.hash)}}catch(sessionError){console.error('AfriCart session restore:',sessionError);bootSession=window.__afriBootAuthEventSession||null;if(!bootSession){document.documentElement.classList.remove('auth-pending');$('authView').classList.add('hidden');$('publicView').classList.remove('hidden');const notice=document.createElement('div');notice.className='notice error';notice.textContent="La session n'a pas pu être restaurée automatiquement : "+(sessionError?.message||'session introuvable')+". Vous pouvez vous connecter depuis l’accueil. Vos données sont conservées.";$('publicView').prepend(notice)}}authBootstrapReady=true;window.__afriDashboardUiReady=true;window.__afriBootStage='dashboard-ui-ready';const initialAuthSession=bootSession||window.__afriBootAuthEventSession||null;await syncAuthSession(initialAuthSession);window.__afriAuthBootComplete=true;clearTimeout(window.__afriAuthBootWatchdog);
 const restoreAfriSessionOnReturn=async()=>{if(!authBootstrapReady||document.visibilityState==='hidden')return;try{const result=await supabase.auth.getSession();if(result.error)throw result.error;if(result.data?.session?.user)await syncAuthSession(result.data.session)}catch(error){console.warn('AfriCard session restore on return:',error)}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void restoreAfriSessionOnReturn()});
 window.addEventListener('pageshow',()=>{void restoreAfriSessionOnReturn()});
