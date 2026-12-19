@@ -76,6 +76,9 @@
 
     #kycPage .reference-kyc-panel label:has(#issuerDocumentCountry) { display:none!important; }
     #kycPage .reference-kyc-panel #issuerCountry + small { display:none!important; }
+    #kycPage .reference-kyc-status p:not(#myKycFeedback),
+    #kycPage .reference-kyc-step-title p,
+    #kycPage .kyc-date-hint { display:none!important; }
     #kycPage .reference-kyc-panel .kyc-wizard-panel > .field:has(#issuerCountry) { margin-bottom:12px; }
     #userShell > .topbar {
       display:flex!important;visibility:visible!important;opacity:1!important;
