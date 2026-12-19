@@ -3896,34 +3896,64 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
     const form=byId('exchangeForm');
     if(!shell||!form||shell.dataset.pickerReady==='yes')return;
     shell.dataset.pickerReady='yes';
-    const countries=[
-      {code:'BJ',name:'Bénin',currency:'XOF',flag:'🇧🇯',prefix:'+229'},
-      {code:'CI',name:'Côte d’Ivoire',currency:'XOF',flag:'🇨🇮',prefix:'+225'},
-      {code:'BF',name:'Burkina Faso',currency:'XOF',flag:'🇧🇫',prefix:'+226'},
-      {code:'TG',name:'Togo',currency:'XOF',flag:'🇹🇬',prefix:'+228'},
-      {code:'SN',name:'Sénégal',currency:'XOF',flag:'🇸🇳',prefix:'+221'},
-      {code:'ML',name:'Mali',currency:'XOF',flag:'🇲🇱',prefix:'+223'},
-      {code:'NE',name:'Niger',currency:'XOF',flag:'🇳🇪',prefix:'+227'},
-      {code:'GW',name:'Guinée-Bissau',currency:'XOF',flag:'🇬🇼',prefix:'+245'},
-      {code:'GH',name:'Ghana',currency:'GHS',flag:'🇬🇭',prefix:'+233'},
-      {code:'NG',name:'Nigeria',currency:'NGN',flag:'🇳🇬',prefix:'+234'},
-      {code:'GN',name:'Guinée',currency:'GNF',flag:'🇬🇳',prefix:'+224'},
-      {code:'GM',name:'Gambie',currency:'GMD',flag:'🇬🇲',prefix:'+220'},
-      {code:'LR',name:'Liberia',currency:'LRD',flag:'🇱🇷',prefix:'+231'},
-      {code:'MR',name:'Mauritanie',currency:'MRU',flag:'🇲🇷',prefix:'+222'},
-      {code:'CV',name:'Cap-Vert',currency:'CVE',flag:'🇨🇻',prefix:'+238'}
-    ];
-    const providers=[
-      ['BJ','CELTIIS BÉNIN','Celtis'],['BJ','MOOV BÉNIN','Moov'],['BJ','MTN BÉNIN','MTN'],
-      ['CI','DJAMO CI','Djamo'],['CI','ORANGE MONEY CI','Orange'],['CI','MTN CI','MTN'],['CI','MOOV CI','Moov'],['CI','WAVE CI','Wave'],
-      ['BF','MOOV BURKINA','Moov'],['BF','ORANGE MONEY BF','Orange'],
-      ['TG','MOOV TOGO','Moov'],['TG','TMONEY TOGO','TMoney'],['TG','FLOOZ TOGO','Flooz'],
-      ['SN','ORANGE MONEY SÉNÉGAL','Orange'],['SN','WAVE SÉNÉGAL','Wave'],['SN','FREE MONEY SÉNÉGAL','Free'],
-      ['ML','ORANGE MONEY MALI','Orange'],['ML','MOOV MALI','Moov'],
-      ['NE','AIRTEL MONEY NIGER','Airtel'],['NE','MOOV NIGER','Moov'],
-      ['GH','MTN MOMO GHANA','MTN'],['GH','TELECEL CASH GHANA','Telecel'],
-      ['NG','OPAY NIGERIA','OPay'],['NG','PALMPAY NIGERIA','PalmPay']
-    ].map(x=>({country:x[0],name:x[1],logo:x[2]}));
+    let countries=[],providers=[],channelCatalog=[],providerNetworksCache={};
+    const countryNames=new Intl.DisplayNames(['fr'],{type:'region'});
+    const normProvider=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+    const rowsFrom=(d,k)=>Array.isArray(d?.[k])?d[k]:Array.isArray(d?.data)?d.data:Array.isArray(d)?d:[];
+    const providerActive=r=>String(r?.status||'').toLowerCase()==='active'&&(!r?.apiStatus||String(r.apiStatus).toLowerCase()==='active');
+    const flagFor=code=>String.fromCodePoint(...String(code||'').toUpperCase().split('').map(c=>127397+c.charCodeAt(0)));
+    async function callYellowCard(body){
+      const client=window.__afriSupabaseClient;
+      if(!client)throw new Error('Service d’échange indisponible. Reconnectez-vous.');
+      const {data,error}=await client.functions.invoke('africard-yellowcard',{body});
+      if(error){let message=error.message||'Service Yellow Card indisponible.';try{const r=error.context;if(r&&typeof r.clone==='function'){const j=await r.clone().json();message=j?.error||message}}catch{}throw new Error(message)}
+      if(data?.error)throw new Error(data.error);
+      return data||{};
+    }
+    async function loadProviderCountries(){
+      if(channelCatalog.length)return;
+      const data=await callYellowCard({action:'channels'});
+      channelCatalog=rowsFrom(data,'channels').filter(providerActive);
+      const countryCodes=[...new Set(channelCatalog.filter(c=>['momo','mobilemoney'].includes(normProvider(c.channelType||c.type))).map(c=>String(c.country||c.countryCode||'').toUpperCase()).filter(c=>/^[A-Z]{2}$/.test(c)))].sort();
+      countries=countryCodes.map(code=>{
+        const row=channelCatalog.find(c=>String(c.country||c.countryCode||'').toUpperCase()===code);
+        return {code,name:countryNames.of(code)||code,currency:String(row?.currency||row?.currencyCode||'XOF').toUpperCase(),flag:flagFor(code)};
+      });
+      if(!countries.length)throw new Error('Aucun pays Mobile Money actif n’est actuellement proposé par Yellow Card.');
+    }
+    async function loadProviderNetworks(country){
+      const direction=activeSide==='give'?'receive':'send';
+      const cacheKey=country+':'+direction;
+      if(providerNetworksCache[cacheKey]){providers=providerNetworksCache[cacheKey];return}
+      const meta=countries.find(c=>c.code===country);
+      const channels=channelCatalog.filter(c=>{
+        const cCountry=String(c.country||c.countryCode||'').toUpperCase();
+        const cCurrency=String(c.currency||c.currencyCode||'').toUpperCase();
+        const cType=normProvider(c.channelType||c.type);
+        const ramp=normProvider(c.rampType||c.transactionType||c.direction);
+        const rampOK=direction==='receive'?['receive','receives','collection','collections','payin','inbound'].includes(ramp):['send','sends','payment','payments','payout','outbound'].includes(ramp);
+        return cCountry===country&&(!meta?.currency||cCurrency===meta.currency)&&['momo','mobilemoney'].includes(cType)&&rampOK&&providerActive(c);
+      });
+      const groups=await Promise.all(channels.map(async channel=>{
+        const channelId=String(channel.id||channel.channelId||'');
+        if(!channelId)return [];
+        const data=await callYellowCard({action:'networks',country,channelId});
+        return rowsFrom(data,'networks').filter(providerActive).map(network=>{
+          const networkId=String(network.id||network.networkId||'');
+          const rawName=String(network.name||network.networkName||network.provider||network.code||network.shortCode||'').trim();
+          if(!networkId||!rawName)return null;
+          const key=normProvider(rawName);
+          const logo=key.includes('orange')?'Orange':key.includes('mtn')?'MTN':key.includes('wave')?'Wave':key.includes('moov')?'Moov':key.includes('togocell')||key.includes('yas')||key.includes('mixx')?'Yas':key.includes('celtiis')?'Celtiis':key.includes('airtel')?'Airtel':key.includes('free')?'Free':key.includes('tigo')?'Tigo':key.includes('halopesa')?'HaloPesa':key.includes('myzaka')?'MyZaka':key.includes('tnm')?'TNM':rawName;
+          const displayName=key.includes('togocell')?'Mixx by Yas':rawName;
+          return {country,currency:meta?.currency||String(channel.currency||channel.currencyCode||'XOF').toUpperCase(),name:displayName,providerName:rawName,logo,channelId,networkId};
+        }).filter(Boolean);
+      }));
+      providers=groups.flat();
+      const unique=new Map();
+      providers.forEach(p=>{const key=p.country+':'+p.networkId;if(!unique.has(key))unique.set(key,p)});
+      providers=[...unique.values()];
+      providerNetworksCache[cacheKey]=providers;
+    }
     const assets=[
       {code:'USDT',name:'TETHER USD',symbol:'₮',networks:[['TRC20','TRON (TRC20)'],['CELO','Celo'],['SOL','Solana'],['POL','Polygon']]},
       {code:'USDC',name:'USD COIN',symbol:'◎',networks:[['ERC20','Ethereum (ERC20)'],['XLM','Stellar'],['SOL','Solana'],['BASE','Base']]},
@@ -3967,7 +3997,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
         const phoneId=side==='give'?'exchangePhone':'exchangeReceivePhone';
         const c=byId(countryId);if(c){c.value=country;if(!c.value)c.add(new Option(country,country));c.dispatchEvent(new Event('change',{bubbles:true}))}
         if(byId(operatorId))byId(operatorId).value=operator;
-        if(byId(phoneId)){byId(phoneId).placeholder=(countries.find(x=>x.code===country)||{}).prefix+' 00 00 00 00';}
+        if(byId(phoneId)){byId(phoneId).placeholder='Numéro au format international (+indicatif du pays)';}
       }else{
         const assetId=side==='give'?'exchangeSellAsset':'exchangeBuyAsset';
         const networkId=side==='give'?'exchangeSellNetwork':'exchangeBuyNetwork';
@@ -3981,7 +4011,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
     }
     function openPicker(side){
       activeSide=side;const activeMode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode||'buy';activeCategory=side==='give'?(activeMode==='buy'?'mobile_money':'crypto'):(activeMode==='buy'?'crypto':'mobile_money');
-      activeCountry='ALL';activeAsset=null;search.value='';networkList.hidden=true;renderPicker();modal.hidden=false;document.body.style.overflow='hidden';
+      activeCountry='ALL';activeAsset=null;search.value='';networkList.hidden=true;modal.hidden=false;document.body.style.overflow='hidden';if(activeCategory==='mobile_money'){items.textContent='Chargement des pays et réseaux disponibles…';loadProviderCountries().then(()=>renderPicker()).catch(error=>{items.textContent=error?.message||'Impossible de charger les moyens Mobile Money.'})}else renderPicker();
     }
     function closePicker(){modal.hidden=true;document.body.style.overflow=''}
     function renderPicker(){
@@ -3990,13 +4020,13 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       countryList.hidden=activeCategory!=='mobile_money';items.replaceChildren();networkList.replaceChildren();networkList.hidden=true;
       if(activeCategory==='mobile_money'){
         countryList.replaceChildren();
-        const availableCountries=countries.filter(c=>providers.some(p=>p.country===c.code));const chips=[{code:'ALL',name:'Tous',flag:'🌍'},...availableCountries.map(c=>({code:c.code,name:c.name,flag:c.flag}))];
-        chips.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='exchange-country-chip'+(activeCountry===c.code?' active':'');const flag=document.createElement('span');flag.className='country-flag';flag.textContent=c.flag;const name=document.createElement('span');name.textContent=c.name;const tick=document.createElement('b');tick.textContent=activeCountry===c.code?'✓':'›';b.append(flag,name,tick);b.onclick=()=>{activeCountry=c.code;renderPicker()};countryList.appendChild(b)});
+        const availableCountries=countries;const chips=[{code:'ALL',name:'Tous',flag:'🌍'},...availableCountries.map(c=>({code:c.code,name:c.name,flag:c.flag}))];
+        chips.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='exchange-country-chip'+(activeCountry===c.code?' active':'');const flag=document.createElement('span');flag.className='country-flag';flag.textContent=c.flag;const name=document.createElement('span');name.textContent=c.code==='ALL'?'Tous':c.code;b.title=c.name||c.code;const tick=document.createElement('b');tick.textContent=activeCountry===c.code?'✓':'›';b.append(flag,name,tick);b.onclick=()=>{activeCountry=c.code;providers=[];renderPicker();if(c.code!=='ALL'){items.textContent='Chargement des opérateurs…';loadProviderNetworks(c.code).then(()=>renderPicker()).catch(error=>{items.textContent=error?.message||'Impossible de charger les opérateurs.'})}};countryList.appendChild(b)});
         section.textContent='MOBILE MONEY';
         const q=search.value.trim().toLowerCase();
-        const rows=providers.filter(p=>(activeCountry==='ALL'||p.country===activeCountry)&&((p.name+' '+p.logo).toLowerCase().includes(q)));
-        rows.forEach(p=>{const c=countries.find(x=>x.code===p.country)||{};const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';const icon=document.createElement('span');const providerLogoSlug=p.logo==='TMoney'?'yas':p.logo.toLowerCase().replace(/[^a-z0-9]/g,'');icon.className='picker-coin provider-logo provider-logo-'+providerLogoSlug;icon.textContent=({TMoney:'YAS',Celtis:'C',Orange:'O',Moov:'Moov',MTN:'MTN',Wave:'W',Flooz:'F',Airtel:'Air',Telecel:'T',Djamo:'D',Free:'Free',OPay:'OPay',PalmPay:'Palm'})[p.logo]||p.logo.slice(0,3);const providerSlugs={Orange:'orange',MTN:'mtn',Wave:'wave',Moov:'moovafrica',Airtel:'airtel',OPay:'opay',PalmPay:'palmpay',Free:'free',Telecel:'telecel'};const providerColors={Orange:'FFFFFF',MTN:'111111',Wave:'FFFFFF',Moov:'FFFFFF',Airtel:'FFFFFF',OPay:'FFFFFF',PalmPay:'FFFFFF',Free:'FFFFFF',Telecel:'FFFFFF'};if(providerSlugs[p.logo]){const logo=document.createElement('img');logo.alt='Logo officiel '+p.logo;logo.loading='lazy';logo.decoding='async';logo.src='https://cdn.simpleicons.org/'+providerSlugs[p.logo]+'/'+providerColors[p.logo];logo.onload=()=>{icon.replaceChildren(logo);logo.style.width='34px';logo.style.height='34px';logo.style.maxWidth='34px';logo.style.maxHeight='34px';logo.style.objectFit='contain';logo.style.filter='none'};logo.onerror=()=>{icon.textContent=({Orange:'ORANGE',MTN:'MTN',Wave:'WAVE',Moov:'MOOV',Airtel:'AIRTEL',OPay:'OPay',PalmPay:'PalmPay',Free:'FREE',Telecel:'TELECEL'}[p.logo]||p.logo.toUpperCase())};icon.appendChild(logo)}const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');name.textContent=p.logo==='TMoney'?'Mixx by Yas':p.name;sub.textContent=(c.flag||'')+' '+(c.name||p.country)+' · '+(c.currency||'');copy.append(name,sub);b.append(icon,copy);b.onclick=()=>chooseProvider(p);items.appendChild(b)});
-        if(!rows.length){const empty=document.createElement('div');empty.className='exchange-picker-empty';empty.textContent='Aucun opérateur trouvé pour cette recherche.';items.appendChild(empty)}
+        const rows=activeCountry==='ALL'?[]:providers.filter(p=>p.country===activeCountry&&((p.name+' '+p.logo).toLowerCase().includes(q)));
+        rows.forEach(p=>{const c=countries.find(x=>x.code===p.country)||{};const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';const icon=document.createElement('span');const providerLogoSlug=p.logo==='TMoney'?'yas':p.logo.toLowerCase().replace(/[^a-z0-9]/g,'');icon.className='picker-coin provider-logo provider-logo-'+providerLogoSlug;icon.textContent=({TMoney:'YAS',Celtis:'C',Orange:'O',Moov:'Moov',MTN:'MTN',Wave:'W',Flooz:'F',Airtel:'Air',Telecel:'T',Djamo:'D',Free:'Free',OPay:'OPay',PalmPay:'Palm'})[p.logo]||p.logo.slice(0,3);const providerSlugs={Orange:'orange',MTN:'mtn',Wave:'wave',Moov:'moovafrica',Airtel:'airtel',Free:'free',Yas:'yas',Celtiis:'celtiis',Tigo:'tigo',HaloPesa:'halopesa',MyZaka:'myzaka',TNM:'tnm'};const providerColors={Orange:'FFFFFF',MTN:'111111',Wave:'FFFFFF',Moov:'FFFFFF',Airtel:'FFFFFF',Free:'FFFFFF',Yas:'FFFFFF',Celtiis:'FFFFFF',Tigo:'FFFFFF',HaloPesa:'FFFFFF',MyZaka:'FFFFFF',TNM:'FFFFFF'};if(providerSlugs[p.logo]){const logo=document.createElement('img');logo.alt='Logo officiel '+p.logo;logo.loading='lazy';logo.decoding='async';logo.src='https://cdn.simpleicons.org/'+providerSlugs[p.logo]+'/'+providerColors[p.logo];logo.onload=()=>{icon.replaceChildren(logo);logo.style.width='34px';logo.style.height='34px';logo.style.maxWidth='34px';logo.style.maxHeight='34px';logo.style.objectFit='contain';logo.style.filter='none'};logo.onerror=()=>{icon.textContent=({Orange:'ORANGE',MTN:'MTN',Wave:'WAVE',Moov:'MOOV',Airtel:'AIRTEL',OPay:'OPay',PalmPay:'PalmPay',Free:'FREE',Telecel:'TELECEL'}[p.logo]||p.logo.toUpperCase())};icon.appendChild(logo)}const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');name.textContent=p.logo==='TMoney'?'Mixx by Yas':p.name;sub.textContent=(c.flag||'')+' '+(c.name||p.country)+' · '+(c.currency||'');copy.append(name,sub);b.append(icon,copy);b.onclick=()=>chooseProvider(p);items.appendChild(b)});
+        if(!rows.length){const empty=document.createElement('div');empty.className='exchange-picker-empty';empty.textContent=activeCountry==='ALL'?'Sélectionnez un pays pour afficher les opérateurs réellement disponibles.':'Aucun opérateur Mobile Money actif pour ce pays et ce sens.';items.appendChild(empty)}
       }else{
         countryList.hidden=true;section.textContent='CRYPTOMONNAIES';
         const q=search.value.trim().toLowerCase();
@@ -4010,17 +4040,19 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       const expectedMode=modeFor(activeSide,'mobile_money');const activeMode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode;
       if(activeMode!==expectedMode){const tab=document.querySelector('[data-exchange-mode="'+expectedMode+'"]');if(tab)tab.click();selections[opposite]=null}
       updateUnderlying(activeSide,'mobile_money',null,null,p.country,p.name);
-      selections[activeSide]={type:'mobile_money',label:p.name,country:p.country};
+      selections[activeSide]={type:'mobile_money',label:p.name,country:p.country,currency:p.currency,channelId:p.channelId,networkId:p.networkId,providerName:p.providerName};
+      window.__afriExchangeSelections=selections;
+      const currencyNote=byId(activeSide==='give'?'exchangeCurrencyNote':'exchangeReceiveCurrencyNote');if(currencyNote)currencyNote.textContent='Devise locale : '+p.currency;
       afterSelection();
     }
     function chooseAsset(a){
       activeAsset=a;items.replaceChildren();
       const title=document.createElement('div');title.className='exchange-picker-section';title.textContent='CHOISIR LE RÉSEAU · '+a.name;items.appendChild(title);
-      a.networks.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';const icon=document.createElement('span');icon.className='picker-coin crypto-logo crypto-logo-'+activeAsset.code.toLowerCase().replace(/[^a-z0-9]/g,'');icon.textContent=activeAsset.symbol;const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');name.textContent=n[1];sub.textContent='Réseau de réception / envoi';copy.append(name,sub);b.append(icon,copy);b.onclick=()=>{const opposite=activeSide==='give'?'receive':'give';const expectedMode=modeFor(activeSide,'crypto');const activeMode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode;if(activeMode!==expectedMode){const tab=document.querySelector('[data-exchange-mode="'+expectedMode+'"]');if(tab)tab.click();selections[opposite]=null}updateUnderlying(activeSide,'crypto',a.code,n[0],null,null);selections[activeSide]={type:'crypto',label:a.name+' · '+n[0],asset:a.code,network:n[0]};afterSelection()};items.appendChild(b)});
+      a.networks.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';const icon=document.createElement('span');icon.className='picker-coin crypto-logo crypto-logo-'+activeAsset.code.toLowerCase().replace(/[^a-z0-9]/g,'');icon.textContent=activeAsset.symbol;const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');name.textContent=n[1];sub.textContent='Réseau de réception / envoi';copy.append(name,sub);b.append(icon,copy);b.onclick=()=>{const opposite=activeSide==='give'?'receive':'give';const expectedMode=modeFor(activeSide,'crypto');const activeMode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode;if(activeMode!==expectedMode){const tab=document.querySelector('[data-exchange-mode="'+expectedMode+'"]');if(tab)tab.click();selections[opposite]=null}updateUnderlying(activeSide,'crypto',a.code,n[0],null,null);selections[activeSide]={type:'crypto',label:a.name+' · '+n[0],asset:a.code,network:n[0]};window.__afriExchangeSelections=selections;afterSelection()};items.appendChild(b)});
     }
     function afterSelection(){
       shell.classList.toggle('exchange-configured',!!(selections.give&&selections.receive));
-      refreshPickerButtons();closePicker();
+      refreshPickerButtons();closePicker();window.__afriExchangeSelections=selections;window.dispatchEvent(new Event('afri-exchange-selection-changed'));
       if(selections.give&&selections.receive){
         const status=byId('exchangeStatus');status.textContent='Renseignez le montant, votre numéro Mobile Money et votre adresse crypto, puis confirmez votre demande.';status.className='notice';
       }
