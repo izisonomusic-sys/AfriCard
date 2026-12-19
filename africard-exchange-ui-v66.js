@@ -195,6 +195,9 @@
     if (!(img instanceof HTMLImageElement) || !img.closest('#exchangePage')) return;
     const icon = img.closest('.picker-icon,.picker-coin');
     if (!icon) return;
+    const selectedButton = img.closest('[data-exchange-picker]');
+    const selectedSide = selectedButton?.dataset.exchangePicker;
+    const selected = selectedSide ? window.__afriExchangeSelections?.[selectedSide] : null;
     let code = '';
     let fallback = '';
     const cryptoClass = [...icon.classList].find(name => name.startsWith('crypto-logo-'));
@@ -240,8 +243,6 @@
       const asset = (window.__afriCryptoAssetCatalog || []).find(item => String(item.code).toUpperCase() === code);
       icon.textContent = asset?.symbol || code || '◈';
     } else {
-      const side = img.closest?.('[data-exchange-picker]')?.dataset.exchangePicker;
-      const selected = side ? window.__afriExchangeSelections?.[side] : null;
       icon.textContent = selected?.logo || icon.textContent || '●';
     }
   }, true);
