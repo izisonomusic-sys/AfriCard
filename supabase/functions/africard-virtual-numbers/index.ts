@@ -20,7 +20,7 @@ const json = (body: unknown, status=200) => new Response(JSON.stringify(body), {
 async function provider(path:string, token?:string) {
   const headers:Record<string,string>={Accept:"application/json"};
   if(token) headers.Authorization="Bearer "+token;
-  const res=await fetch(PROVIDER+path,{headers});
+  const res=await fetch(PROVIDER+path,{headers,signal:AbortSignal.timeout(12000)});
   const raw=await res.text();
   let data:any; try{data=raw?JSON.parse(raw):{};}catch{data={message:raw};}
   if(!res.ok) throw new Error(data?.message || data?.error || "Fournisseur indisponible ("+res.status+").");
@@ -83,18 +83,21 @@ Deno.serve(async(req:Request)=>{
     }
 
     if(action==="catalog"){
+      const unwrap=(value:any)=>value?.data&&typeof value.data==="object"?value.data:value;
       if(!body.country){
-        const countries=await provider("/guest/countries");
-        const rows=Object.entries(countries||{}).map(([slug,v]:[string,any])=>({slug,name:String(v?.text_en||slug),iso:isoValue(v?.iso).toUpperCase(),prefix:isoValue(v?.prefix)})).sort((a,b)=>a.name.localeCompare(b.name));
+        const raw=unwrap(await provider("/guest/countries"));
+        const entries=Array.isArray(raw)?raw.map((value:any,index:number)=>[String(value?.slug||value?.code||value?.iso||index),value]):Object.entries(raw||{});
+        const rows=entries.map(([slug,value]:[string,any])=>({slug:String(value?.slug||slug),name:String(value?.text_en||value?.name||value?.country||slug),iso:isoValue(value?.iso).toUpperCase(),prefix:isoValue(value?.prefix)})).filter(row=>/^[a-z0-9-]+$/i.test(row.slug)&&row.name).sort((a,b)=>a.name.localeCompare(b.name));
+        if(!rows.length)throw new Error("5SIM n’a retourné aucun pays disponible.");
         return json({countries:rows,provider:"5SIM"});
       }
       const country=String(body.country).toLowerCase();
-      if(!/^[a-z0-9]+$/.test(country)) return json({error:"Pays invalide."},400);
-      const products=await provider("/guest/products/"+encodeURIComponent(country)+"/any");
-      const services=Object.entries(products||{}).filter(([id,v]:[string,any])=>v?.Category==="activation").map(([id,v]:[string,any])=>({id,label:serviceLabel(id),logo:id.toLowerCase(),available:Number(v?.Qty)||0,price_usd:Number(v?.Price)||0})).sort((a,b)=>a.label.localeCompare(b.label));
+      if(!/^[a-z0-9-]+$/.test(country)) return json({error:"Pays invalide."},400);
+      const rawProducts=unwrap(await provider("/guest/products/"+encodeURIComponent(country)+"/any"));
+      const entries=Array.isArray(rawProducts)?rawProducts.map((value:any,index:number)=>[String(value?.id||value?.code||value?.slug||index),value]):Object.entries(rawProducts||{});
+      const services=entries.filter(([id,value]:[string,any])=>String(value?.Category||value?.category||value?.type||"").toLowerCase()==="activation").map(([id,value]:[string,any])=>({id:String(value?.id||id),label:serviceLabel(String(value?.id||id)),logo:String(value?.id||id).toLowerCase(),available:Number(value?.Qty??value?.qty??value?.available??0)||0,price_usd:Number(value?.Price??value?.price??0)||0})).filter(service=>service.id).sort((a,b)=>a.label.localeCompare(b.label));
       return json({country,services,provider:"5SIM"});
     }
-
     if(action==="offers"){
       const country=String(body.country||"").toLowerCase(),service=String(body.service||"").toLowerCase();
       if(!/^[a-z0-9]+$/.test(country)||!/^[a-z0-9]+$/.test(service)) return json({error:"Pays ou plateforme invalide."},400);
