@@ -3364,7 +3364,7 @@ $('exchangePayButton').onclick=async()=>{
   const host=$('exchangeQuoteSummary');if(host){host.replaceChildren();host.hidden=true}
   const notice=$('exchangeProviderNotice');notice.replaceChildren();const h=document.createElement('b');h.textContent=buy?'Demande transmise à Yellow Card':'Adresse de dépôt crypto';notice.append(h);
   if(buy){const p=document.createElement('p');p.textContent='Suivez les instructions Mobile Money sur votre téléphone. La crypto ne sera confirmée qu’après validation du fournisseur.';notice.append(p);const u=result.payment_details?.redirectUrl;if(u&&/^https:\/\//i.test(u)){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le paiement sécurisé';notice.append(a)}}
-  else{const addr=String(result.deposit_address||'');const p=document.createElement('p');p.textContent=addr?'Envoyez uniquement la crypto choisie sur le réseau indiqué à cette adresse :':'Adresse de dépôt non disponible. Consultez l’historique avant toute nouvelle tentative.';notice.append(p);if(addr){const c=document.createElement('code');c.textContent=addr;c.style.display='block';c.style.overflowWrap='anywhere';notice.append(c)}if(result.deposit_tag){const t=document.createElement('p');t.textContent='Tag / mémo : '+result.deposit_tag;notice.append(t)}}
+  else{const addr=String(result.deposit_address||'');const asset=$('exchangeSellAsset').value,network=$('exchangeSellNetwork').value;const p=document.createElement('p');p.textContent=addr?'Envoyez uniquement '+asset+' sur le réseau '+network+' à cette adresse :':'Adresse de dépôt non disponible. Consultez l’historique avant toute nouvelle tentative.';notice.append(p);if(addr){const c=document.createElement('code');c.textContent=addr;c.style.display='block';c.style.overflowWrap='anywhere';notice.append(c)}const ref=document.createElement('p');ref.textContent='Référence de dépôt AfriCard : AFRICARD-'+orderId;notice.append(ref);if(result.provider_reference){const providerRef=document.createElement('p');providerRef.textContent='Référence fournisseur : '+result.provider_reference;notice.append(providerRef)}if(result.expires_at){const expiry=document.createElement('p');expiry.textContent='Adresse valable jusqu’au : '+new Date(result.expires_at).toLocaleString('fr-FR');notice.append(expiry)}if(result.deposit_tag){const t=document.createElement('p');t.textContent='Tag / mémo : '+result.deposit_tag;notice.append(t)}}
   const st=document.createElement('p');st.textContent='Statut : '+({processing:'En cours',awaiting_payment:'En attente de paiement',completed:'Terminée',failed:'Échec'}[result.status]||'En attente de confirmation')+'. Le résultat final dépend du webhook Yellow Card.';notice.append(st);
   status.textContent='Demande enregistrée : '+orderId;status.className='notice success';status.classList.remove('hidden');btn.disabled=false;btn.textContent='Actualiser l’historique';btn.onclick=loadWalletHistory;await loadWalletHistory();
  }catch(e){status.textContent=(e.message||'Erreur inconnue')+' Aucun paiement ne sera déclaré confirmé sans vérification serveur.';status.className='notice error';status.classList.remove('hidden');btn.disabled=false;btn.textContent=buy?'Réessayer l’achat':'Réessayer la vente'}
@@ -4210,7 +4210,7 @@ body{position:static!important}
   const buyNetwork=byId('exchangeBuyNetwork')?.closest('.field');
   const sellPhone=byId('exchangeReceivePhone')?.closest('.field');
   if(buyNetwork&&!byId('exchangeLiveQuoteBuy')){
-   const box=document.createElement('div');box.id='exchangeLiveQuoteBuy';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;buyNetwork.insertAdjacentElement('afterend',box);
+   const box=document.createElement('div');box.id='exchangeLiveQuoteBuy';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;buyNetwork.insertAdjacentElement('beforebegin',box);
   }
   if(sellPhone&&!byId('exchangeLiveQuoteSell')){
    const box=document.createElement('div');box.id='exchangeLiveQuoteSell';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;sellPhone.insertAdjacentElement('afterend',box);
@@ -4266,7 +4266,7 @@ body{position:static!important}
    box.hidden=false;
    box.textContent=buy?'Vous recevrez '+format(output,8)+' '+asset:'Vous recevrez '+format(output,0)+' '+(currency==='XOF'?'FCFA':currency);
    window.__afriExchangeLiveQuote={valid:true,key,amountOut:output,asset:buy?asset:currency,expiresAt:Date.now()+45000};
-   syncButton();
+   syncButton();setTimeout(()=>{if(window.__afriExchangeLiveQuote?.key===key)scheduleQuote()},42000);
   }catch(_){
    if(seq!==quoteSequence)return;
    window.__afriExchangeLiveQuote={valid:false};box.hidden=false;box.textContent='Montant indisponible pour le moment.';syncButton();
