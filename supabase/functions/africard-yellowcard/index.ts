@@ -288,6 +288,7 @@ Deno.serve(async (req: Request) => {
       const firstName = String(k.firstName || k.first_name || "").trim();
       const lastName = String(k.lastName || k.last_name || "").trim();
       const country = String(k.country || "").toUpperCase();
+      const documentCountry = String(k.documentCountry || k.nationality || country).toUpperCase();
       const phone = String(k.phone || "").trim();
       const addressInput = k.address || {};
       const address = typeof addressInput === "string"
@@ -305,7 +306,7 @@ Deno.serve(async (req: Request) => {
         Number.isFinite(birthDate.getTime()) && birthDate.toISOString().slice(0, 10) === dob;
       if (body.consent !== true) return json({ error: "Le consentement explicite au transfert KYC vers Yellow Card est obligatoire." }, 400);
       if (firstName.length < 1 || firstName.length > 60 || lastName.length < 1 || lastName.length > 60 ||
-          !countries.includes(country) || !/^\+[1-9]\d{7,14}$/.test(phone) ||
+          !countries.includes(country) || !/^[A-Z]{2}$/.test(documentCountry) || !/^\+[1-9]\d{7,14}$/.test(phone) ||
           !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
           address.length < 8 || address.length > 220 || !dateIsExact ||
           birthDate > latestAdultBirth || idNumber.length < 2 || idNumber.length > 80 ||
@@ -318,7 +319,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Pour le Nigeria, le numéro BVN et le type BVN sont également obligatoires." }, 400);
       }
       const payload = {
-        firstName, lastName, name: firstName + " " + lastName, country, phone, address,
+        firstName, lastName, name: firstName + " " + lastName, country, nationality: documentCountry, documentCountry, phone, address,
         dob, email, idNumber, idType,
         ...(country === "NG" ? { additionalIdType, additionalIdNumber } : {}),
       };
