@@ -4377,6 +4377,7 @@ body{position:static!important}
  const format=(value,decimals=8)=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:decimals}).format(value);
  let quoteTimer=null,quoteSequence=0,lastQuoteKey='';
  function insertQuoteBoxes(){
+  const quoteValue=byId('exchangeReceiveQuoteValue');if(quoteValue&&quoteValue.textContent.trim()==='0')quoteValue.textContent='';
   const buyNetwork=byId('exchangeBuyNetwork')?.closest('.field');
   const sellPhone=byId('exchangeReceivePhone')?.closest('.field');
   if(buyNetwork&&!byId('exchangeLiveQuoteBuy')){
@@ -4698,7 +4699,7 @@ body{position:static!important}
     reloaded = true;
     window.location.reload();
   });
-  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v159-crypto-quote-address-20261219', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v160-crypto-quote-pending-20261219', { updateViaCache: 'none' })
     .then(registration => {
       registration.update().catch(() => {});
       if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
