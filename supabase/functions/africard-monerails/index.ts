@@ -42,7 +42,7 @@ try{
  else if(type==="cardholder.kyc_updated"){
  const st=String(o.verification?.status||o.status||"pending");
  const mapped=st==="verified"?"verified":st==="rejected"?"rejected":st==="in_review"?"in_review":"pending";
- const holder=await db.from("monerails_cardholders").select("user_id,first_name,last_name,phone,country_code,provider_payload").eq("provider_cardholder_id",String(o.id||"")).maybeSingle();
+ const holder=await db.from("monerails_cardholders").select("user_id,first_name,last_name,phone,country_code,email,provider_payload").eq("provider_cardholder_id",String(o.id||"")).maybeSingle();
  if(holder.error)throw holder.error;
  const saved=await db.from("monerails_cardholders").update({status:mapped,provider_reason:o.verification?.reason||null,provider_payload:{...((holder.data?.provider_payload&&typeof holder.data.provider_payload==="object")?holder.data.provider_payload:{}),status:mapped,reason:o.verification?.reason||null,event_id:eventId,cardholder_id:String(o.id||"")},updated_at:new Date().toISOString()}).eq("provider_cardholder_id",String(o.id||""));
  if(saved.error)throw saved.error;
