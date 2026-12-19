@@ -42,7 +42,9 @@
     }
     #exchangePage .exchange-live-quote:has(+ .is-loading),
     #exchangePage .exchange-live-quote.is-loading { color:#78878b!important;font-size:12px!important;font-weight:650!important; }
-    #exchangePage .exchange-live-quote.is-error { color:#b42318!important;font-size:12px!important;font-weight:650!important; }
+    #exchangePage .exchange-live-quote.is-error,
+    #exchangePage .exchange-live-quote[data-afri-error="true"] { color:#b42318!important;font-size:12px!important;font-weight:650!important; }
+    #exchangePage .exchange-live-quote[data-afri-error="true"]::before { content:"DEVIS INDISPONIBLE"; }
     #exchangePage .exchange-panel .field:has(#exchangeCountry),
     #exchangePage .exchange-panel .field:has(#exchangeReceiveCountry),
     #exchangePage .exchange-panel .field:has(#exchangeOperator),
@@ -116,6 +118,13 @@
       const button = document.querySelector('#exchangePage [data-exchange-picker="' + side + '"]');
       const icon = button?.querySelector('.picker-icon');
       if (!selection || !icon) return;
+      const value = button.querySelector('.picker-value');
+      const assetMeta = selection.type === 'crypto'
+        ? (window.__afriCryptoAssetCatalog || []).find(item => item.code === selection.asset)
+        : null;
+      if (value) value.textContent = selection.type === 'crypto'
+        ? ((assetMeta?.name || selection.asset) + ' (' + selection.asset + ')')
+        : (selection.label || selection.providerName || 'Mobile Money');
       let src = String(selection.logoUrl || '');
       let alt = selection.label || 'Moyen sélectionné';
       if (selection.type === 'crypto') {
@@ -241,8 +250,7 @@
         cryptoAmountInput.disabled = mode !== 'sell';
         cryptoAmountInput.required = mode === 'sell';
       }
-      if (buyQuote) buyQuote.hidden = mode !== 'buy' || !buyQuote.textContent.trim();
-      if (sellQuote) sellQuote.hidden = mode !== 'sell' || !sellQuote.textContent.trim();
+      syncQuoteVisibility();
     }
     page.querySelectorAll('[data-exchange-mode]').forEach(button => button.addEventListener('click',()=>setTimeout(syncMode,0)));
     document.addEventListener('afri-exchange-selection-changed',renderSelectedLogos);
