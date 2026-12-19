@@ -395,20 +395,22 @@ Deno.serve(async (req: Request) => {
     if (!apiKey || !secret) return json({ error: "API Yellow Card non configurée. Les secrets YELLOWCARD_API_KEY et YELLOWCARD_SECRET_KEY sont requis." }, 503);
 
     if (action === "crypto-assets") {
-      const raw = await ycRequest("/business/channels/crypto");
-      const sourceRows = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : Array.isArray(raw?.assets) ? raw.assets : Array.isArray(raw?.coins) ? raw.coins : (raw?.data && typeof raw.data === "object" ? Object.entries(raw.data).map(([code,value]:[string,any])=>({code,...value})) : []);
+      const raw = await ycRequest("/custody/vaults/config");
+      const sourceRows = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data :
+        Array.isArray(raw?.assets) ? raw.assets : [];
       const assets = sourceRows.map((row:any) => {
-        const code = String(row.coin || row.code || row.currency || row.asset || row.symbol || "").toUpperCase();
-        const rawNetworks = Array.isArray(row.networks) ? row.networks : Array.isArray(row.supportedNetworks) ? row.supportedNetworks : [];
+        const code = String(row.code || row.coin || row.currency || row.asset || row.symbol || "").toUpperCase();
+        const rawNetworks = row.networks && typeof row.networks === "object"
+          ? (Array.isArray(row.networks) ? row.networks : Object.entries(row.networks).map(([networkCode,config]:[string,any])=>({networkCode,...(config||{})})))
+          : [];
         const networks = rawNetworks.map((network:any) => {
-          const networkCode = String(typeof network === "string" ? network : network.code || network.network || network.name || network.networkCode || network.id || "").toUpperCase();
-          const networkName = String(typeof network === "string" ? network : network.name || network.networkName || network.label || network.code || networkCode);
-          const status = String(typeof network === "object" ? network.status || network.state || "" : "").toLowerCase();
-          return (!status || ["active","enabled","available","live"].includes(status)) && networkCode ? [networkCode,networkName] : null;
+          const networkCode = String(network.network || network.networkCode || network.code || network.name || "").toUpperCase();
+          const networkName = String(network.name || network.networkName || network.label || networkCode);
+          const activities = Array.isArray(network.activities) ? network.activities.map((v:any)=>String(v).toUpperCase()) : [];
+          const active = network.enabled === true && activities.includes("SEND") && activities.includes("RECEIVE");
+          return active && networkCode ? [networkCode,networkName] : null;
         }).filter(Boolean);
-        const rowStatus=String(row.status||row.state||"").toLowerCase();
-        const rowActive=!rowStatus||["active","enabled","available","live"].includes(rowStatus);
-        return {code,name:String(row.name || row.displayName || row.label || code),symbol:code,networks:rowActive?networks:[]};
+        return {code,name:String(row.name || row.displayName || row.label || code),symbol:code,networks};
       }).filter((asset:any)=>/^[A-Z0-9]{2,12}$/.test(asset.code)&&["USDT","USDC","PYUSD"].includes(asset.code)&&asset.networks.length>0);
       return json({assets,provider:"Yellow Card"});
     }
