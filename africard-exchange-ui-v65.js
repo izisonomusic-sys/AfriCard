@@ -45,6 +45,8 @@
     #exchangePage .exchange-live-quote.is-error,
     #exchangePage .exchange-live-quote[data-afri-error="true"] { color:#b42318!important;font-size:12px!important;font-weight:650!important; }
     #exchangePage .exchange-live-quote[data-afri-error="true"]::before { content:"DEVIS INDISPONIBLE"; }
+    #exchangePage .exchange-live-quote[data-afri-loading="true"] { color:#78878b!important;font-size:12px!important;font-weight:650!important; }
+    #exchangePage .exchange-live-quote[data-afri-loading="true"]::before { content:"CALCUL DU MONTANT"; }
     #exchangePage .exchange-panel .field:has(#exchangeCountry),
     #exchangePage .exchange-panel .field:has(#exchangeReceiveCountry),
     #exchangePage .exchange-panel .field:has(#exchangeOperator),
@@ -132,13 +134,16 @@
         : (selection.label || selection.providerName || 'Mobile Money');
       let src = String(selection.logoUrl || '');
       let alt = selection.label || 'Moyen sélectionné';
+      let fallbackSrc = '';
       if (selection.type === 'crypto') {
         const asset = (window.__afriCryptoAssetCatalog || []).find(item => item.code === selection.asset);
         src = src || String(asset?.logoUrl || '');
+        fallbackSrc = 'https://assets.coincap.io/assets/icons/' + String(selection.asset || '').toLowerCase() + '@2x.png';
         alt = 'Logo ' + (selection.asset || 'crypto');
       } else {
         const brand = String(selection.logo || '');
         src = src || logoFallbacks[brand] || '';
+        fallbackSrc = logoFallbacks[brand] || '';
         alt = 'Logo officiel ' + (brand || selection.providerName || selection.label || 'Mobile Money');
       }
       if (!src) return;
@@ -153,6 +158,11 @@
       if (img.dataset.logoSource !== src) {
         img.dataset.logoSource = src;
         img.onerror = () => {
+          if (fallbackSrc && img.dataset.logoSource !== fallbackSrc) {
+            img.dataset.logoSource = fallbackSrc;
+            img.src = fallbackSrc;
+            return;
+          }
           img.remove();
           icon.textContent = selection.type === 'crypto' ? (selection.asset || '◈') : (selection.logo || '●');
         };
@@ -194,6 +204,7 @@
       const text = box.textContent || '';
       if (/^Vous recevrez\s+/i.test(text)) box.textContent = text.replace(/^Vous recevrez\s+/i, '');
       box.dataset.afriError = /montant indisponible|cotation indisponible/i.test(box.textContent || '') ? 'true' : 'false';
+      box.dataset.afriLoading = /^calcul du montant/i.test(box.textContent || '') ? 'true' : 'false';
     }
     function syncQuoteVisibility() {
       const mode = window.__afriExchangeDirection || page.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode || 'buy';
