@@ -2967,7 +2967,7 @@ async function setAfriPushNotifications(enabled){
  }
  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
  if(permission!=='granted')throw new Error('Autorisez les notifications dans les paramètres du navigateur pour recevoir les alertes.');
- await navigator.serviceWorker.register('/sw.js');
+ await navigator.serviceWorker.register('/sw.js?v=africart-pwa-v144-all-operators-auto-refresh-20261219',{updateViaCache:'none'});
  const ready=await navigator.serviceWorker.ready;
  const expectedKey=afriBase64UrlToBytes(AFRICARD_VAPID_PUBLIC_KEY);
  let subscription=await ready.pushManager.getSubscription();
