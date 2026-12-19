@@ -3856,7 +3856,7 @@ async function loadMyKyc(){
  if(!currentUser)return;
  const pill=$('myKycStatus'),msg=$('myKycMessage'),feedback=$('myKycFeedback');
  const {data,error}=await supabase.from('monerails_cardholders').select('status,provider_reason,updated_at,first_name,last_name,id_document,id_number_last4,country_code,phone,email,provider_payload').eq('user_id',currentUser.id).maybeSingle();
- if(error){pill.textContent='Indisponible';msg.textContent='Impossible de charger le statut Monerails. Le dernier état KYC affiché est conservé jusqu’au prochain chargement réussi.';return}
+ if(error){let persistedStatus=null;try{const {data:persisted}=await supabase.from('user_provider_kyc').select('status').eq('user_id',currentUser.id).eq('provider','monerails').maybeSingle();persistedStatus=persisted?.status||null}catch{}setProfileKycState(persistedStatus==='verified'?'approved':persistedStatus||'not_started');pill.textContent='Indisponible';msg.textContent='Impossible de charger le détail Monerails. Le badge reste basé sur le dernier statut KYC enregistré.';return}
  const row=data||null,status=row?.status||'not_created';
  const labels={not_created:'Non commencé',pending:'En attente',in_review:'En cours d’examen',verified:'Identité validée',rejected:'Vérification refusée',failed:'Échec technique'};setProfileKycState(status==='verified'?'approved':status==='not_created'?'not_started':status);
  pill.textContent=labels[status]||status;pill.className='kyc-status-pill '+(status==='verified'?'approved':status==='rejected'||status==='failed'?'rejected':status==='not_created'?'':'pending');
