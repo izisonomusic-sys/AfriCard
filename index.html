@@ -2343,8 +2343,8 @@ html.afri-drawer-open{overflow:hidden!important}
 </section>
 </div></section>
 <section id="exchangeReviewPage" class="page"><div class="exchange-review-panel">
-<div class="reference-page-head"><button type="button" class="reference-back" id="exchangeBack" aria-label="Retour">‹</button><h1>Vérifier votre échange</h1></div>
-<p class="exchange-intro">Vérifiez vos coordonnées, le montant et le portefeuille de destination avant de continuer.</p>
+<div class="reference-page-head"><button type="button" class="reference-back" id="exchangeBack" aria-label="Retour">‹</button><h1>Confirmer l'échange</h1></div>
+<p class="exchange-intro">Vérifiez le moyen de paiement, le montant, les frais, le réseau et l'adresse de réception avant de confirmer.</p>
 <div class="section"><div id="exchangeReviewRows" class="exchange-summary"></div><div id="exchangeQuoteSummary" class="exchange-summary" hidden></div>
 <div class="exchange-unavailable" id="exchangeProviderNotice">Yellow Card traite directement les paiements Mobile Money et les conversions crypto pour les corridors activés. Le statut final dépend de la confirmation du fournisseur.</div>
 <button type="button" class="primary full" id="exchangePayButton">Vérifier la disponibilité</button><div id="exchangePayStatus" class="notice hidden" role="status" aria-live="polite"></div></div>
@@ -4116,8 +4116,9 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
     const receiveQuoteWrap=document.createElement('div');receiveQuoteWrap.className='exchange-receive-quote-wrap';
     const receiveQuoteLabel=document.createElement('span');receiveQuoteLabel.className='exchange-receive-quote-label';receiveQuoteLabel.textContent='VOUS RECEVEZ';
     const receiveQuoteValue=document.createElement('div');receiveQuoteValue.id='exchangeReceiveQuoteValue';receiveQuoteValue.className='exchange-receive-quote-value';receiveQuoteValue.textContent='0';
-    receiveQuoteWrap.append(receiveQuoteLabel,receiveQuoteValue);receiveSelectionRow.append(receiveQuoteWrap,receiveButton);
-    headingReceive.insertAdjacentElement('afterend',receiveSelectionRow);
+    receiveQuoteWrap.append(receiveQuoteLabel,receiveQuoteValue);
+    headingReceive.appendChild(receiveButton);
+    headingReceive.insertAdjacentElement('afterend',receiveQuoteWrap);
     const switchRow=document.createElement('div');switchRow.className='exchange-switch-row';
     const switchButton=document.createElement('button');switchButton.type='button';switchButton.className='exchange-switch-button';switchButton.setAttribute('aria-label','Inverser les devises');switchButton.textContent='↕';switchRow.appendChild(switchButton);
     shell.querySelector('.exchange-grid').insertBefore(switchRow,shell.querySelector('.exchange-grid').children[1]);
@@ -4518,6 +4519,47 @@ body{position:static!important}
 </style>
 
 <script src="/africard-exchange-ui-v67.js?v=africard-exchange-ui-v73-currency-display-20261219"></script>
+<style id="africart-exchange-reference-fix-v4">
+/* Keep both selection controls visible before and after a choice. */
+#userShell #exchangePage .exchange-panel-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-height:38px!important;margin:0 0 12px!important}
+#userShell #exchangePage .exchange-panel-heading h3{display:block!important;visibility:visible!important;opacity:1!important;margin:0!important;color:#748187!important;font-size:11px!important;font-weight:900!important;letter-spacing:.65px!important}
+#userShell #exchangePage .exchange-panel-heading .exchange-picker-button{display:inline-flex!important;visibility:visible!important;opacity:1!important;flex:0 0 auto!important}
+#userShell #exchangePage .exchange-receive-quote-wrap{display:grid!important;visibility:visible!important;opacity:1!important;gap:3px!important;min-width:0!important;margin:4px 0 0!important;padding:0!important}
+#userShell #exchangePage .exchange-receive-quote-label{display:block!important;visibility:visible!important;color:#748187!important;font-size:10px!important;font-weight:850!important;letter-spacing:.5px!important}
+#userShell #exchangePage .exchange-receive-quote-value{display:block!important;min-height:31px!important;color:#142f35!important;font-size:24px!important;font-weight:850!important}
+#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount)>span,
+#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount)>span{display:none!important}
+#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount),
+#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount){display:block!important}
+#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount) input,
+#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount) input{display:block!important;width:100%!important;min-height:52px!important;padding:4px 0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#142f35!important;font-size:25px!important;font-weight:850!important}
+#userShell #exchangePage .exchange-panel .field:has(#exchangePhone),
+#userShell #exchangePage .exchange-panel .field:has(#exchangeReceivePhone),
+#userShell #exchangePage .exchange-panel .field:has(#exchangeReceiveAddress),
+#userShell #exchangePage .exchange-panel .field:has(#exchangeSendAddress){display:none!important}
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangePhone),
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeReceivePhone),
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeReceiveAddress),
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeSendAddress){display:block!important;margin:12px 0 0!important;padding:12px!important;border:1px solid #e1e7e8!important;border-radius:17px!important;background:#fff!important}
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangePhone)>span,
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeReceivePhone)>span,
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeReceiveAddress)>span,
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeSendAddress)>span{display:block!important;margin-bottom:6px!important;color:#52666a!important;font-size:11px!important;font-weight:800!important;text-transform:none!important;letter-spacing:0!important}
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangePhone) input,
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeReceivePhone) input,
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeReceiveAddress) input,
+#userShell #exchangePage .exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeSendAddress) input{display:block!important;width:100%!important;min-height:43px!important;padding:8px 10px!important;border:1px solid #e0e6e7!important;border-radius:12px!important;background:#fff!important;font-size:14px!important;font-weight:650!important}
+#userShell #exchangeReviewPage .exchange-review-panel{max-width:680px!important;margin:0 auto!important;padding:8px 4px 28px!important}
+#userShell #exchangeReviewPage .reference-page-head h1{font-size:21px!important;font-weight:850!important}
+#userShell #exchangeReviewPage .exchange-intro{margin:8px 0 18px!important;color:#718087!important;font-size:13px!important;line-height:1.5!important}
+#userShell #exchangeReviewPage .exchange-summary{display:block!important;margin:12px 0 18px!important;padding:16px!important;border:1px solid #e1e7e8!important;border-radius:22px!important;background:#f9fafb!important}
+#userShell #exchangeReviewPage .exchange-summary-row{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:14px!important;padding:13px 0!important;border-bottom:1px solid #e4e9ea!important;font-size:13px!important}
+#userShell #exchangeReviewPage .exchange-summary-row:last-child{border-bottom:0!important}
+#userShell #exchangeReviewPage .exchange-summary-row>span{color:#607176!important}
+#userShell #exchangeReviewPage .exchange-summary-row>strong{max-width:62%!important;color:#142f35!important;text-align:right!important;overflow-wrap:anywhere!important}
+#userShell #exchangeReviewPage #exchangePayButton{min-height:58px!important;margin-top:18px!important;border-radius:36px!important;background:#20d69c!important;color:#103b35!important;font-size:15px!important;font-weight:900!important}
+#userShell #exchangeReviewPage #exchangePayButton:disabled{opacity:.5!important}
+</style>
 <style id="africart-exchange-reference-details-v3">
 #userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount)>span,
 #userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount)>span{display:none!important}
