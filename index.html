@@ -14,7 +14,7 @@ function afriShowBootError(message){
  document.documentElement.classList.remove('auth-pending');
  const auth=document.getElementById('authView'),status=document.getElementById('status'),app=document.getElementById('appView'),activity=document.getElementById('recentActivity');
  if(auth&&!auth.classList.contains('hidden')&&status){status.textContent=message;status.className='notice error';return}
- if(app&&!app.classList.contains('hidden')&&activity&&!window.__afriDashboardUiReady){const notice=document.createElement('div');notice.className='notice error';notice.textContent='Une erreur a interrompu le démarrage des commandes du tableau de bord. '+message;activity.prepend(notice)}
+ if(app&&!app.classList.contains('hidden')&&activity&&!window.__afriDashboardUiReady){let notice=activity.querySelector('[data-afri-boot-error]');if(!notice){notice=document.createElement('div');notice.className='notice error';notice.dataset.afriBootError='1';activity.prepend(notice)}notice.textContent='Une erreur a interrompu le démarrage des commandes du tableau de bord. '+message}
 }
 window.addEventListener('error',event=>{
  if(!window.__afriAuthBootComplete){const detail=event?.message?(' Détail technique : '+event.message):'';const stage=window.__afriBootStage?(' Étape : '+window.__afriBootStage+'.'):'';afriShowBootError("Le service de connexion n’a pas pu démarrer. Vérifiez votre connexion puis réessayez."+stage+detail+" Aucun compte ni paiement n’a été modifié.");}
@@ -29,9 +29,8 @@ window.__afriReportDashboardRuntimeError=function(message){
  const key=String(message||'Erreur JavaScript').slice(0,500);
  if(window.__afriLastDashboardRuntimeError===key)return;
  window.__afriLastDashboardRuntimeError=key;
- const notice=document.createElement('div');notice.className='notice error';notice.setAttribute('role','alert');
+ let notice=activity.querySelector('[data-afri-runtime-error]');if(!notice){notice=document.createElement('div');notice.className='notice error';notice.setAttribute('role','alert');notice.dataset.afriRuntimeError='1';activity.prepend(notice)}
  notice.textContent='Une commande du tableau de bord a rencontré une erreur technique : '+key;
- activity.prepend(notice);
 };
 window.addEventListener('error',event=>{if(window.__afriDashboardUiReady)window.__afriReportDashboardRuntimeError(event?.message||'Erreur JavaScript')});
 window.addEventListener('unhandledrejection',event=>{if(window.__afriDashboardUiReady)window.__afriReportDashboardRuntimeError(event?.reason?.message||event?.reason||'Erreur asynchrone')});
@@ -2485,7 +2484,7 @@ document.addEventListener('click',event=>{
  const menu=event.target.closest?.('#menuBtn');if(menu)document.getElementById('dropdown')?.classList.toggle('hidden');
 });
 /* Le watchdog d'authentification dédié affiche les vraies erreurs après son délai; aucun avertissement prématuré n'est injecté dans le bas du tableau de bord. */
-function afriShowBootError(message){ const auth=document.getElementById('authView'),status=document.getElementById('status'),app=document.getElementById('appView'),activity=document.getElementById('recentActivity'); if(auth&&!auth.classList.contains('hidden')&&status){status.textContent=message;status.className='notice error';return} if(app&&!app.classList.contains('hidden')&&activity&&!window.__afriDashboardUiReady){const notice=document.createElement('div');notice.className='notice error';notice.textContent='Une erreur a interrompu le démarrage des commandes du tableau de bord. '+message;activity.prepend(notice)}}
+function afriShowBootError(message){ const auth=document.getElementById('authView'),status=document.getElementById('status'),app=document.getElementById('appView'),activity=document.getElementById('recentActivity'); if(auth&&!auth.classList.contains('hidden')&&status){status.textContent=message;status.className='notice error';return} if(app&&!app.classList.contains('hidden')&&activity&&!window.__afriDashboardUiReady){let notice=activity.querySelector('[data-afri-boot-error]');if(!notice){notice=document.createElement('div');notice.className='notice error';notice.dataset.afriBootError='1';activity.prepend(notice)}notice.textContent='Une erreur a interrompu le démarrage des commandes du tableau de bord. '+message}}
 window.addEventListener('error',event=>{if(!window.__afriAuthBootComplete){const detail=event?.message?(' Détail technique : '+event.message):'';const stage=window.__afriBootStage?(' Étape : '+window.__afriBootStage+'.'):'';afriShowBootError('Erreur de démarrage du service de connexion.'+stage+detail+' Aucun compte ni paiement n’a été modifié.')}});
 window.addEventListener('unhandledrejection',event=>{if(!window.__afriAuthBootComplete){const detail=event?.reason?.message?(' Détail technique : '+event.reason.message):'';const stage=window.__afriBootStage?(' Étape : '+window.__afriBootStage+'.'):'';afriShowBootError('Le chargement du service sécurisé a échoué.'+stage+detail+' Aucun compte ni paiement n’a été modifié.')}});
 function afriLoadSupabaseScript(src){return new Promise((resolve,reject)=>{const script=document.createElement('script');const timeout=setTimeout(()=>{script.remove();reject(new Error('Délai dépassé pour '+src))},10000);script.src=src;script.async=true;script.onload=()=>{clearTimeout(timeout);if(window.supabase?.createClient)resolve(window.supabase.createClient);else reject(new Error('Le SDK ne fournit pas createClient : '+src))};script.onerror=()=>{clearTimeout(timeout);script.remove();reject(new Error('Chargement CDN impossible : '+src))};document.head.appendChild(script)})}
