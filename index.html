@@ -3859,14 +3859,14 @@ function setProfileKycState(status){
  chip.style.display=submitted?'inline-flex':'none';chip.classList.toggle('is-verified',verified);chip.classList.toggle('is-pending',submitted&&!verified);
  const mark=chip.querySelector('.profile-kyc-chip-icon'),label=chip.querySelector('.profile-kyc-chip-label');
  if(mark)mark.textContent=verified?'✓':'!';if(label)label.textContent=verified?'Validée':rejected?'Refusée':'En attente';
- badge.textContent=verified?'✓ Identité vérifiée':rejected?'! Vérification refusée':submitted?'! Vérification en attente':'● Compte actif';
- badge.classList.toggle('is-verified',verified);badge.classList.toggle('is-pending',submitted&&!verified);
+ badge.textContent=verified?'✓ Identité vérifiée':rejected?'! Vérification refusée':submitted?'! Vérification en attente':'! Vérification à effectuer';
+ badge.classList.toggle('is-verified',verified);badge.classList.toggle('is-pending',!verified&&!rejected);try{localStorage.setItem('africard_kyc_status',state)}catch{}
 }
 async function loadMyKyc(){
  if(!currentUser)return;
  const pill=$('myKycStatus'),msg=$('myKycMessage'),feedback=$('myKycFeedback');
  const {data,error}=await supabase.from('monerails_cardholders').select('status,provider_reason,updated_at,first_name,last_name,id_document,id_number_last4,country_code,phone,email,provider_payload').eq('user_id',currentUser.id).maybeSingle();
- if(error){let persistedStatus=null;try{const {data:persisted}=await supabase.from('user_provider_kyc').select('status').eq('user_id',currentUser.id).eq('provider','monerails').maybeSingle();persistedStatus=persisted?.status||null}catch{}setProfileKycState(persistedStatus==='verified'?'approved':persistedStatus||'not_started');pill.textContent='Indisponible';msg.textContent='Impossible de charger le détail Monerails. Le badge reste basé sur le dernier statut KYC enregistré.';return}
+ if(error){let persistedStatus=null;try{const {data:persisted}=await supabase.from('user_provider_kyc').select('status').eq('user_id',currentUser.id).eq('provider','monerails').maybeSingle();persistedStatus=persisted?.status||null}catch{}if(!persistedStatus){try{persistedStatus=localStorage.getItem('africard_kyc_status')}catch{}}if(persistedStatus)setProfileKycState(persistedStatus==='verified'?'approved':persistedStatus);pill.textContent='Indisponible';msg.textContent='Impossible de charger le détail Monerails. Le badge reste basé sur le dernier statut KYC enregistré.';return}
  const row=data||null,status=row?.status||'not_created';
  const labels={not_created:'Non commencé',pending:'En attente',in_review:'En cours d’examen',verified:'Identité validée',rejected:'Vérification refusée',failed:'Échec technique'};setProfileKycState(status==='verified'?'approved':status==='not_created'?'not_started':status);
  pill.textContent=labels[status]||status;pill.className='kyc-status-pill '+(status==='verified'?'approved':status==='rejected'||status==='failed'?'rejected':status==='not_created'?'':'pending');
@@ -4177,7 +4177,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       const tab=document.querySelector('[data-exchange-mode="'+(active==='buy'?'sell':'buy')+'"]');if(tab)tab.click();
       selections.give=null;selections.receive=null;shell.classList.remove('exchange-configured');refreshPickerButtons();
     };
-    document.querySelectorAll('[data-exchange-mode]').forEach(b=>b.addEventListener('click',e=>{if(e.isTrusted){selections.give=null;selections.receive=null;shell.classList.remove('exchange-configured');refreshPickerButtons()}}));
+    document.querySelectorAll('[data-exchange-mode]').forEach(b=>b.addEventListener('click',e=>{if(e.isTrusted){selections.give=null;selections.receive=null;shell.classList.remove('exchange-configured');setInlineQuoteGate(false,false);byId('exchangeInlineCryptoQuote').hidden=true;byId('exchangeInlineFiatQuote').hidden=true;refreshPickerButtons()}}));
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)closePicker()});
     refreshPickerButtons();
     form.addEventListener('submit',()=>{const paymentChoices=byId('exchangeReviewPage')?.querySelector('.exchange-payment-methods');if(paymentChoices)paymentChoices.hidden=window.__afriExchangeDirection==='sell'},true);
