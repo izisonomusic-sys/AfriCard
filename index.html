@@ -4152,7 +4152,7 @@ if(byId('exchangeConvertReceiveAsset')?.value){updatePickerConvertNetworks('exch
     function renderPicker(){
       const pickerTitle=modal.querySelector('#exchangePickerTitle');if(pickerTitle)pickerTitle.textContent=activeCategory==='mobile_money'?'Choisir un moyen de paiement':'Choisir une cryptomonnaie';
       search.placeholder=activeCategory==='mobile_money'?'Rechercher un opérateur...':'Rechercher une cryptomonnaie...';
-      countryList.hidden=activeCategory!=='mobile_money';if(activeCategory!=='mobile_money')countryList.replaceChildren();items.replaceChildren();networkList.replaceChildren();networkList.hidden=true;
+      const isMobileMoney=activeCategory==='mobile_money';countryList.hidden=!isMobileMoney;if(isMobileMoney){countryList.style.removeProperty('display')}else{countryList.replaceChildren();countryList.style.setProperty('display','none','important')}items.replaceChildren();networkList.replaceChildren();networkList.hidden=true;
       if(activeCategory==='mobile_money'){
         countryList.replaceChildren();
         const allButton=document.createElement('button');allButton.type='button';allButton.className='exchange-country-chip'+(activeCountry==='ALL'?' active':'');allButton.textContent='Tout';allButton.setAttribute('aria-label','Afficher tous les opérateurs Mobile Money');allButton.onclick=()=>selectMobileCountry('ALL');countryList.appendChild(allButton);
@@ -4698,7 +4698,7 @@ body{position:static!important}
     reloaded = true;
     window.location.reload();
   });
-  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v153-exchange-layout-20261219', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v158-crypto-country-hide-20261219', { updateViaCache: 'none' })
     .then(registration => {
       registration.update().catch(() => {});
       if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
