@@ -3959,31 +3959,35 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       const data=await callYellowCard({action:'crypto-channels'});
       let raw=data.cryptoChannels||data.channels||data.currencies||data.data||[];
       if(!Array.isArray(raw)&&raw&&typeof raw==='object')raw=Object.entries(raw).map(([code,value])=>typeof value==='object'?{...value,code:value.code||code}:{code,networks:value});
-      const built=(Array.isArray(raw)?raw:[]).map(row=>{
-        const code=String(row.code||row.currency||row.coin||row.cryptoCurrency||row.asset||'').toUpperCase();
-        const rawNetworks=row.networks||row.supportedNetworks||row.networkConfig||[];
+      const groups=new Map();
+      (Array.isArray(raw)?raw:[]).forEach(row=>{
+        const cryptoObject=typeof row.cryptoCurrency==='object'?row.cryptoCurrency:typeof row.asset==='object'?row.asset:null;
+        const code=String(row.code||row.currency||row.coin||cryptoObject?.code||row.cryptoCurrency||row.asset||'').toUpperCase();
+        if(!code)return;
+        const entry=groups.get(code)||{code,name:String(row.name||row.label||row.displayName||cryptoObject?.name||code),symbol:String(row.symbol||cryptoObject?.symbol||code),logoUrl:typeof row.logoUrl==='string'?row.logoUrl:typeof row.logo==='string'?row.logo:typeof row.icon==='string'?row.icon:'https://assets.coincap.io/assets/icons/'+code.toLowerCase()+'@2x.png',sendNetworks:[],receiveNetworks:[]};
+        let rawNetworks=row.networks||row.supportedNetworks||row.networkConfig||row.availableNetworks||[];
+        if(!rawNetworks.length&&!Object.keys(rawNetworks||{}).length&&(row.network||row.networkCode||row.networkName))rawNetworks=[row];
         let networkRows=Array.isArray(rawNetworks)?rawNetworks:(rawNetworks&&typeof rawNetworks==='object'?Object.entries(rawNetworks).map(([key,value])=>typeof value==='object'?{...value,network:value.network||key}:{network:key,status:value===false?'disabled':'active'}):[]);
-        const activeNetworks=networkRows.map(n=>typeof n==='string'?{network:n,name:n,status:'active'}:n).filter(n=>{
-          const status=String(n.status||n.state||'').toLowerCase();
-          return n.enabled!==false&&n.isActive!==false&&!['inactive','disabled','unsupported','comingsoon','coming_soon'].includes(status);
-        });
-        const sendNetworks=[],receiveNetworks=[];
-        activeNetworks.forEach(n=>{
-          const networkCode=String(n.network||n.code||n.networkCode||n.id||n.name||'').toUpperCase();
-          const networkName=String(n.name||n.label||n.displayName||n.network||n.code||'');
+        networkRows.forEach(item=>{
+          const n=typeof item==='string'?{network:item,name:item,status:'active'}:item||{};
+          const status=String(n.status||n.state||n.networkStatus||'').toLowerCase();
+          if(n.enabled===false||n.isActive===false||['inactive','disabled','unsupported','comingsoon','coming_soon','pending'].includes(status))return;
+          const networkObject=typeof n.network==='object'?n.network:null;
+          const networkCode=String(networkObject?.code||networkObject?.name||n.network||n.code||n.networkCode||n.id||n.name||'').toUpperCase();
+          const networkName=String(networkObject?.name||n.name||n.label||n.displayName||networkObject?.code||n.network||n.code||'');
           if(!networkCode)return;
           const pair=[networkCode,networkName||networkCode];
           const rawActivities=n.activities||n.activity||n.actions||[];
           const activities=(Array.isArray(rawActivities)?rawActivities:String(rawActivities||'').split(/[,\s|]+/)).map(x=>String(x).toUpperCase());
-          const sendAllowed=!activities.length||activities.some(x=>/SEND|WITHDRAW|SELL|OUT/.test(x));
-          const receiveAllowed=!activities.length||activities.some(x=>/RECEIVE|DEPOSIT|BUY|IN/.test(x));
-          if(sendAllowed)sendNetworks.push(pair);
-          if(receiveAllowed)receiveNetworks.push(pair);
+          const recognized=activities.some(x=>/SEND|WITHDRAW|SELL|OUT|RECEIVE|DEPOSIT|BUY|IN/.test(x));
+          const sendAllowed=!recognized||activities.some(x=>/SEND|WITHDRAW|SELL|OUT/.test(x));
+          const receiveAllowed=!recognized||activities.some(x=>/RECEIVE|DEPOSIT|BUY|IN/.test(x));
+          if(sendAllowed&&!entry.sendNetworks.some(x=>x[0]===pair[0]))entry.sendNetworks.push(pair);
+          if(receiveAllowed&&!entry.receiveNetworks.some(x=>x[0]===pair[0]))entry.receiveNetworks.push(pair);
         });
-        if(!code||(!sendNetworks.length&&!receiveNetworks.length))return null;
-        const logoUrl=typeof row.logoUrl==='string'?row.logoUrl:typeof row.logo==='string'?row.logo:'https://assets.coincap.io/assets/icons/'+code.toLowerCase()+'@2x.png';
-        return {code,name:String(row.name||row.label||row.displayName||code),symbol:String(row.symbol||code),logoUrl,sendNetworks,receiveNetworks};
-      }).filter(Boolean);
+        groups.set(code,entry);
+      });
+      const built=[...groups.values()].filter(asset=>asset.sendNetworks.length||asset.receiveNetworks.length);
       if(!built.length)throw new Error('Yellow Card ne retourne aucune cryptomonnaie ni réseau actif pour cet environnement.');
       assets=built;
       window.__afriCryptoAssetCatalog=assets;
@@ -3992,12 +3996,13 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
         const previous=select.value;select.replaceChildren(new Option('Sélectionner une cryptomonnaie',''));
         assets.forEach(asset=>select.add(new Option(asset.code+' — '+asset.name,asset.code)));
         if(assets.some(asset=>asset.code===previous))select.value=previous;
+        else if(id.startsWith('exchangeConvert'))select.value=(assets.find(asset=>asset.code==='USDT')||assets[0]).code;
       });
       cryptoCatalogLoaded=true;
       if(byId('exchangeBuyAsset')?.value)updateExchangeNetworks('exchangeBuyAsset','exchangeBuyNetwork');
       if(byId('exchangeSellAsset')?.value)updateExchangeNetworks('exchangeSellAsset','exchangeSellNetwork');
-      if(byId('exchangeConvertGiveAsset')?.value)updateConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');
-      if(byId('exchangeConvertReceiveAsset')?.value)updateConvertNetworks('exchangeConvertReceiveAsset','exchangeConvertReceiveNetwork');
+      if(byId('exchangeConvertGiveAsset')?.value){updateConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');updateConvertAssetTrigger('give')}
+      if(byId('exchangeConvertReceiveAsset')?.value){updateConvertNetworks('exchangeConvertReceiveAsset','exchangeConvertReceiveNetwork');updateConvertAssetTrigger('receive')}
     }
     const selections={give:null,receive:null};
     let activeSide='give',activeCategory='mobile_money',activeCountry='ALL',activeAsset=null;
