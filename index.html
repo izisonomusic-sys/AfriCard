@@ -4403,9 +4403,9 @@ body{position:static!important}
   const network=byId(buy?'exchangeBuyNetwork':'exchangeSellNetwork')?.value||'';
   const phone=(byId(buy?'exchangePhone':'exchangeReceivePhone')?.value||'').trim();
   const address=(byId(buy?'exchangeReceiveAddress':'exchangeSendAddress')?.value||'').trim();
-  const validFields=Number.isFinite(amount)&&amount>0&&!!selection?.channelId&&!!selection?.networkId&&!!asset&&!!network&&/^\+[1-9]\d{7,14}$/.test(phone)&&address.length>=12&&!/\s/.test(address);
+  const validFields=Number.isFinite(amount)&&amount>0&&!!selection?.channelId&&!!selection?.networkId&&!!asset&&!!network&&/^\+[1-9]\d{7,14}$/.test(phone)&&window.__afriValidateExchangeAddress?.(buy?'buy':'sell')===true;
   const quote=window.__afriExchangeLiveQuote;
-  button.disabled=!(validFields&&quote?.valid===true&&Date.now()<Number(quote.expiresAt||0));
+  button.disabled=!validFields;
  }
  async function refreshQuote(){
   const mode=window.__afriExchangeDirection;
@@ -4437,11 +4437,11 @@ body{position:static!important}
    box.hidden=false;
    box.textContent=buy?format(output,8)+' '+asset:format(output,0)+' '+(currency==='XOF'?'FCFA':currency);
    const expiryRaw=quote.expireAt||quote.expiresAt;const providerExpiry=typeof expiryRaw==='number'?(expiryRaw>1e12?expiryRaw:expiryRaw*1000):Date.parse(expiryRaw||'');const expiresAt=Number.isFinite(providerExpiry)?Math.min(providerExpiry,Date.now()+45000):Date.now()+45000;if(expiresAt<=Date.now()+1000)throw new Error('quote_expired');
-   window.__afriExchangeLiveQuote={valid:true,key,amountOut:output,asset:buy?asset:currency,expiresAt};
+   window.__afriExchangeLiveQuote={valid:true,key,amountOut:output,asset:buy?asset:currency,expiresAt};window.dispatchEvent(new CustomEvent('afri-exchange-quote-updated',{detail:window.__afriExchangeLiveQuote}));
    syncButton();setTimeout(()=>{if(window.__afriExchangeLiveQuote?.key===key)scheduleQuote()},Math.max(1000,expiresAt-Date.now()-3000));
   }catch(_){
    if(seq!==quoteSequence)return;
-   window.__afriExchangeLiveQuote={valid:false};box.hidden=false;box.textContent='Montant indisponible pour le moment.';syncButton();
+   window.__afriExchangeLiveQuote={valid:false};window.dispatchEvent(new CustomEvent('afri-exchange-quote-updated',{detail:window.__afriExchangeLiveQuote}));box.hidden=false;box.textContent='Montant indisponible pour le moment.';syncButton();
   }
  }
  function scheduleQuote(){clearTimeout(quoteTimer);quoteSequence++;lastQuoteKey='';window.__afriExchangeLiveQuote={valid:false};syncButton();quoteTimer=setTimeout(refreshQuote,450)}
@@ -4698,7 +4698,7 @@ body{position:static!important}
     reloaded = true;
     window.location.reload();
   });
-  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v158-crypto-country-hide-20261219', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v159-crypto-quote-address-20261219', { updateViaCache: 'none' })
     .then(registration => {
       registration.update().catch(() => {});
       if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
@@ -4717,5 +4717,5 @@ body{position:static!important}
 </script>
 
 
-<script src="/africard-exchange-review-only-v1.js?v=africart-exchange-review-v1-20261219" defer></script>
+<script src="/africard-exchange-review-v2.js?v=africart-exchange-review-v2-20261219" defer></script>
 </body></html>
