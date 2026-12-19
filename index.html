@@ -4304,7 +4304,7 @@ body{position:static!important}
    if(seq!==quoteSequence)return;
    if(error||data?.error||data?.pricing?.partner_fee_configured!==true)throw new Error('quote_unavailable');
    const quote=data.quote||{};
-   const output=buy?Number(quote.cryptoAmount||quote.outputAmount||0):Number(quote.localAmount||quote.convertedAmount||quote.converted_amount||0);
+   const output=buy?Number(quote.cryptoReceived||quote.crypto_received||quote.cryptoAmount||quote.outputAmount||0):Number(quote.fiatReceived||quote.fiat_received||quote.localAmount||quote.convertedAmount||quote.converted_amount||0);
    if(!Number.isFinite(output)||output<=0)throw new Error('quote_amount_unavailable');
    const currency=String(selection.currency||'XOF').toUpperCase();
    box.hidden=false;
