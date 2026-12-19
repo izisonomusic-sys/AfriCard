@@ -2000,7 +2000,35 @@ body{position:relative!important}
 #userShell .page{min-height:0}
 html.afri-drawer-open{overflow:hidden!important}
 </style>
-</head><body>
+<style>
+/* AfriCard exchange compact layout */
+.exchange-panel-heading .exchange-type-choice{display:none!important}
+.exchange-shell:not(.exchange-configured) .exchange-receive-selection-row{display:none!important}
+.exchange-receive-selection-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px;padding:13px 14px;border:1px solid #e1e9e7;border-radius:16px;background:#f7fbf9;min-width:0}
+.exchange-receive-quote-wrap{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.exchange-receive-quote-label{font-size:10px;font-weight:800;letter-spacing:.35px;color:#788b86}
+.exchange-receive-quote-value{min-height:27px;display:flex;align-items:center;min-width:0}
+.exchange-receive-quote-value .exchange-live-quote{display:block!important;margin:0;padding:0;border:0;background:transparent;color:#087e61;font-size:clamp(16px,4vw,22px);font-weight:850;line-height:1.25;overflow-wrap:anywhere}
+.exchange-receive-selection-row .exchange-picker-button{flex:0 0 auto;max-width:58%;min-width:118px;min-height:44px}
+.exchange-picker-button .picker-icon{width:24px;height:24px;flex:0 0 24px;display:grid;place-items:center;overflow:hidden;border-radius:50%}
+.exchange-picker-button .picker-icon img{display:block;width:100%;height:100%;object-fit:contain}
+.exchange-picker-button .picker-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeCountry),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeReceiveCountry),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeOperator),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeReceiveOperator),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeBuyAsset),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeSellAsset){display:none!important}
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangePhone),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeReceivePhone),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeBuyNetwork),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeReceiveAddress),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeSellNetwork),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeSendAddress){display:block!important}
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeBuyNetwork),
+.exchange-shell.exchange-configured .exchange-panel .field:has(#exchangeSellNetwork){margin-top:10px}
+@media(max-width:520px){.exchange-receive-selection-row{padding:11px;gap:8px}.exchange-receive-selection-row .exchange-picker-button{max-width:56%;min-width:104px;padding:8px 9px;font-size:11px}.exchange-receive-quote-value .exchange-live-quote{font-size:17px}}
+</style></head><body>
 <section id="publicView" class="public-view"><header class="public-nav public-landing-part"><div class="brand">Afri<span>Cart</span></div><div class="public-links"><button type="button" class="secondary" id="publicLogin" onclick="return window.__afriOpenAuthNow('login')">Connexion</button><button type="button" class="primary" id="publicSignup" onclick="return window.__afriOpenAuthNow('signup')">Créer un compte</button></div></header><main class="public-hero public-landing-part"><div class="hero-copy"><div class="eyebrow">LE COMPAGNON FINANCIER PENSÉ POUR L’AFRIQUE</div><h1>Votre argent,<br><em>plus simple. Plus libre.</em></h1><p>Portefeuille, paiements Mobile Money, cartes virtuelles, numéros virtuels et échanges de cryptomonnaies : retrouvez vos services financiers dans un seul espace.</p><div class="hero-actions"><button type="button" class="primary" id="heroSignup" onclick="return window.__afriOpenAuthNow('signup')">Créer mon compte</button><button type="button" class="hero-login" id="heroLogin" onclick="return window.__afriOpenAuthNow('login')">J’ai déjà un compte →</button></div><div class="hero-proof"><span>✓ Portefeuille en XOF</span><span>✓ Achat et vente crypto</span><span>✓ Services selon disponibilité locale</span></div></div><div class="hero-visual africart-banner-frame"><img class="africart-banner-image" src="/assets/africart-home-banner.webp?v=africart-dashboard-banner-v66-20261219" alt="AfriCart — votre passerelle financière en Afrique" loading="eager" fetchpriority="high" decoding="async"></div></main><section class="public-stats public-landing-part" id="publicStats"><div class="stats-grid"><article class="stat-card"><strong>12 500+</strong><span>Utilisateurs — exemple</span></article><article class="stat-card"><strong>16</strong><span>Pays ciblés — objectif</span></article><article class="stat-card"><strong>30+</strong><span>Opérateurs et moyens locaux ciblés</span></article><article class="stat-card"><strong>85 000+</strong><span>Transactions — simulation</span></article><article class="stat-card"><strong>2,4 M$</strong><span>Volume crypto & fiat — simulation</span></article><article class="stat-card"><strong>8+</strong><span>Actifs numériques envisagés</span></article><article class="stat-card"><strong>24 h/24</strong><span>Accès à votre espace en ligne</span></article><article class="stat-card"><strong>XOF</strong><span>Devise locale prise en charge dans les parcours concernés</span></article></div></section><section class="public-features public-landing-part" id="publicFeatures"><div class="eyebrow">LES SERVICES AFRICART</div><h2>Tous vos services financiers, dans un seul espace.</h2><div class="feature-grid"><article><span>▤</span><h3>Portefeuille & dépôts</h3><p>Préparez vos dépôts, consultez votre solde et suivez les mouvements de votre portefeuille en XOF.</p></article><article><span>⇄</span><h3>Achat et vente de cryptos</h3><p>Consultez les devis d’achat et de vente de cryptomonnaies, avec les frais et le montant net affichés avant confirmation.</p></article><article><span>▣</span><h3>Cartes virtuelles</h3><p>Retrouvez vos cartes, suivez leur statut et accédez aux options de recharge selon les possibilités de l’émetteur.</p></article><article><span>▣</span><h3>Numéros virtuels</h3><p>Découvrez les offres de numéros virtuels et suivez vos commandes depuis votre espace personnel.</p></article><article><span>♧</span><h3>Parrainage</h3><p>Invitez vos proches avec votre code de parrainage et suivez les commissions éligibles.</p></article><article><span>◉</span><h3>Paiements locaux</h3><p>Des parcours adaptés aux moyens de paiement disponibles dans chaque pays et auprès des partenaires connectés.</p></article><article id="publicSecurity"><span>⌑</span><h3>Sécurité du compte</h3><p>Gérez vos informations personnelles, votre mot de passe et votre vérification d’identité.</p></article><article><span>▧</span><h3>Historique des opérations</h3><p>Retrouvez le suivi de vos demandes, dépôts, recharges et échanges dans votre espace.</p></article><article><span>◌</span><h3>Fiat et actifs numériques</h3><p>Une expérience conçue pour rapprocher les monnaies locales et les actifs numériques.</p></article></div></section><section class="public-cta public-landing-part"><div><h2>Prêt à découvrir AfriCart ?</h2><p>Créez votre espace et retrouvez vos services au même endroit.<br>La disponibilité de chaque opération dépend du pays et des partenaires activés.</p></div><button type="button" class="primary" id="publicCtaSignup" onclick="return window.__afriOpenAuthNow('signup')">Commencer gratuitement</button></section><footer class="public-footer public-landing-part"><div class="footer-main"><div class="footer-brand"><div class="brand">Afri<span>Cart</span></div><p>Une plateforme financière conçue pour rapprocher portefeuille, cartes, paiements locaux et actifs numériques en Afrique.</p><div class="footer-status"><i></i> Services disponibles progressivement selon les partenaires</div></div><div class="footer-col"><h4>Découvrir</h4><a href="#publicFeatures">Nos services</a><a href="#publicStats">AfriCart en chiffres</a><a href="#publicView">Accueil</a></div><div class="footer-col"><h4>Votre espace</h4><a href="#publicView" id="footerLogin" onclick="return window.__afriOpenAuthNow('login')">Connexion</a><a href="#publicView" id="footerSignup" onclick="return window.__afriOpenAuthNow('signup')">Créer un compte</a><a href="#publicFeatures">Cartes, wallet & échanges</a></div><div class="footer-col"><h4>Assistance</h4><span>Retrouvez les coordonnées du support dans votre profil AfriCart après connexion.</span></div></div><div class="footer-bottom"><span>© 2026 AfriCart. Tous droits réservés.</span><span>Conçu pour l’Afrique · XOF</span></div></footer></section><section id="authView" class="auth-shell hidden"><div class="auth-intro"><div class="brand">Afri<span>Cart</span></div><div class="eyebrow" style="margin-top:42px">Votre espace financier africain</div><h1>Votre argent.<br>Votre liberté.</h1><p>Un espace simple pour suivre votre portefeuille, vos cartes et vos opérations. Créez votre compte pour commencer.</p></div>
 <div class="panel"><h2 id="authTitle">Connexion</h2><p class="muted" id="authSub">Accédez à votre espace AfriCart.</p><button type="button" class="google-signin" id="googleSignInBtn"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.01 13.22l7.98 6.19C11.88 13.72 17.47 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.91c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.39 38.08 46.98 31.93 46.98 24.55z"/><path fill="#FBBC05" d="M9.99 28.59A14.4 14.4 0 0 1 9.2 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.58 10.78l7.41-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.88 2.3-8.17 2.3-6.53 0-12.12-4.22-14.01-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
 <div class="tabs"><button id="loginTab" class="active">Connexion</button><button id="signupTab">Inscription</button></div>
@@ -2328,9 +2356,9 @@ html.afri-drawer-open{overflow:hidden!important}
 <form id="issuerKycForm" class="form-stack" novalidate>
 <div class="reference-kyc-step-title"><h2 id="referenceKycTitle">Vos informations d'identité</h2><p id="kycStepCaption">Renseignez-les exactement comme sur votre pièce officielle.</p></div>
 <section class="kyc-wizard-panel" data-kyc-panel="1">
-<label class="field"><span>Pays de résidence</span><select id="issuerCountry" class="form-select" required><option value="TG">🇹🇬 Togo</option></select></label>
-<label class="field"><span>Pays émetteur de la pièce d’identité</span><select id="issuerDocumentCountry" class="form-select" required><option value="TG">🇹🇬 Togo</option></select><small>Choisissez le pays qui a délivré votre carte d’identité ou votre passeport, même s’il est différent de votre pays de résidence. L’acceptation d’une pièce nationale étrangère reste soumise aux contrôles Monerails.</small></label>
-<label class="field"><span>Type de document</span><select id="issuerDocumentType" class="form-select" required><option value="national_id">Carte nationale d'identité</option><option value="passport">Passeport</option><option value="driver_license">Permis de conduire</option><option value="voters_card">Carte d'électeur</option></select></label>
+<label class="field"><span>Pays</span><select id="issuerCountry" class="form-select" required><option value="TG">🇹🇬 Togo</option></select></label>
+<input type="hidden" id="issuerDocumentCountry" value="TG">
+<label class="field"><span>Type de pièce d’identité</span><select id="issuerDocumentType" class="form-select" required><option value="national_id">Carte nationale d'identité</option><option value="passport">Passeport</option><option value="driver_license">Permis de conduire</option><option value="voters_card">Carte d'électeur</option></select></label>
 <label class="field"><span>Numéro du document</span><input id="issuerDocumentNumber" required autocomplete="off" maxlength="80" placeholder="Numéro de votre pièce"></label>
 <label class="field"><span>Ville de naissance</span><input id="issuerPlaceOfBirth" required maxlength="60" autocomplete="off" placeholder="Ville où vous êtes né(e)"></label>
 <label class="field"><span>Date de naissance</span><div class="kyc-date-control"><input id="issuerBirthDate" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="JJ/MM/AAAA" required data-kyc-date="birth" aria-label="Date de naissance au format jour, mois, année"><button type="button" class="kyc-date-trigger" data-kyc-date-open="issuerBirthDate" aria-label="Ouvrir le calendrier de naissance" aria-expanded="false">▦</button><div class="kyc-calendar" id="issuerBirthDateCalendar" hidden></div></div><small class="kyc-date-hint">Saisissez la date au format JJ/MM/AAAA ou sélectionnez-la dans le calendrier.</small></label>
@@ -3830,9 +3858,8 @@ const kycCountryNames=Object.fromEntries(kycDocumentCountryCodes.map(code=>[code
 function populateKycCountrySelects(){
  const residence=$('issuerCountry'),documentCountry=$('issuerDocumentCountry');
  const residenceValue=residence?.value||currentUser?.user_metadata?.country_code||'TG';
- const documentValue=documentCountry?.value||currentUser?.user_metadata?.country_code||residenceValue;
  if(residence){residence.replaceChildren(new Option('Sélectionner un pays',''));kycResidenceCountryCodes.forEach(code=>residence.add(new Option(flagEmoji(code)+' '+(kycCountryNames[code]||code)+' ('+code+')',code)));residence.value=kycResidenceCountryCodes.includes(residenceValue)?residenceValue:'TG';}
- if(documentCountry){documentCountry.replaceChildren(new Option('Sélectionner un pays',''));kycDocumentCountryCodes.forEach(code=>documentCountry.add(new Option(flagEmoji(code)+' '+(kycCountryNames[code]||code)+' ('+code+')',code)));documentCountry.value=kycDocumentCountryCodes.includes(documentValue)?documentValue:'TG';}
+ if(documentCountry&&residence)documentCountry.value=residence.value;
 }
 populateKycCountrySelects();
 let currentKycSubmission=null;
@@ -3981,7 +4008,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
           const rawName=String(network.name||network.networkName||network.provider||network.code||network.shortCode||'').trim();
           if(!networkId||!rawName)return null;
           const key=normProvider(rawName);
-          const logo=key.includes('orange')?'Orange':key.includes('mtn')?'MTN':key.includes('wave')?'Wave':key.includes('flooz')?'Flooz':key.includes('moov')?'Moov':key.includes('togocell')||key.includes('yas')||key.includes('mixx')?'Yas':key.includes('celtiis')?'Celtiis':key.includes('airtel')?'Airtel':key.includes('free')?'Free':key.includes('tigo')?'Tigo':key.includes('halopesa')?'HaloPesa':key.includes('myzaka')?'MyZaka':key.includes('tnm')?'TNM':rawName;
+          const logo=key.includes('orange')?'Orange':key.includes('mtn')?'MTN':key.includes('wave')?'Wave':key.includes('flooz')?'Flooz':key.includes('moov')?'Moov':key.includes('togocell')||key.includes('yas')||key.includes('mixx')?'Yas':key.includes('opay')?'OPay':key.includes('palmpay')?'PalmPay':key.includes('telecel')?'Telecel':key.includes('celtiis')?'Celtiis':key.includes('airtel')?'Airtel':key.includes('free')?'Free':key.includes('tigo')?'Tigo':key.includes('halopesa')?'HaloPesa':key.includes('myzaka')?'MyZaka':key.includes('tnm')?'TNM':rawName;
           const displayName=key.includes('togocell')?'Mixx by Yas':rawName;
           return {country,countryName:meta?.name||country,countryFlag:meta?.flag||flagFor(country),currency:meta?.currency||String(channel.currency||channel.currencyCode||'XOF').toUpperCase(),name:displayName,providerName:rawName,logo,logoUrl:typeof network.logoUrl==='string'?network.logoUrl:typeof network.logoUrl?.url==='string'?network.logoUrl.url:typeof network.logo==='string'?network.logo:typeof network.logo?.url==='string'?network.logo.url:String(network.iconUrl||''),channelId,networkId};
         }).filter(Boolean);
@@ -4055,7 +4082,13 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       return b;
     }
     const giveButton=makePickerButton('give'),receiveButton=makePickerButton('receive');
-    headingGive.appendChild(giveButton);headingReceive.appendChild(receiveButton);
+    headingGive.appendChild(giveButton);
+    const receiveSelectionRow=document.createElement('div');receiveSelectionRow.className='exchange-receive-selection-row';
+    const receiveQuoteWrap=document.createElement('div');receiveQuoteWrap.className='exchange-receive-quote-wrap';
+    const receiveQuoteLabel=document.createElement('span');receiveQuoteLabel.className='exchange-receive-quote-label';receiveQuoteLabel.textContent='Montant à recevoir';
+    const receiveQuoteValue=document.createElement('div');receiveQuoteValue.id='exchangeReceiveQuoteValue';receiveQuoteValue.className='exchange-receive-quote-value';
+    receiveQuoteWrap.append(receiveQuoteLabel,receiveQuoteValue);receiveSelectionRow.append(receiveQuoteWrap,receiveButton);
+    headingReceive.insertAdjacentElement('afterend',receiveSelectionRow);
     const switchRow=document.createElement('div');switchRow.className='exchange-switch-row';
     const switchButton=document.createElement('button');switchButton.type='button';switchButton.className='exchange-switch-button';switchButton.setAttribute('aria-label','Inverser les devises');switchButton.textContent='↕';switchRow.appendChild(switchButton);
     shell.querySelector('.exchange-grid').insertBefore(switchRow,shell.querySelector('.exchange-grid').children[1]);
@@ -4113,7 +4146,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
         const rows=activeCountry==='ALL'?[]:providers.filter(p=>p.country===activeCountry&&((p.name+' '+p.logo).toLowerCase().includes(q)));
         rows.forEach(p=>{const c=countries.find(x=>x.code===p.country)||{};const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';const icon=document.createElement('span');const providerLogoSlug=p.logo==='TMoney'?'yas':p.logo.toLowerCase().replace(/[^a-z0-9]/g,'');icon.className='picker-coin provider-logo provider-logo-'+providerLogoSlug;icon.textContent=({TMoney:'YAS',Celtis:'C',Orange:'O',Moov:'Moov',MTN:'MTN',Wave:'W',Flooz:'F',Airtel:'Air',Telecel:'T',Djamo:'D',Free:'Free',OPay:'OPay',PalmPay:'Palm'})[p.logo]||p.logo.slice(0,3);const providerSlugs={Orange:'orange',MTN:'mtn',Wave:'wave',Moov:'moovafrica',Flooz:'moovafrica',Airtel:'airtel',Free:'free',Yas:'yas',Celtiis:'celtiis',Tigo:'tigo',HaloPesa:'halopesa',MyZaka:'myzaka',TNM:'tnm'};
         const providerColors={Orange:'FFFFFF',MTN:'111111',Wave:'FFFFFF',Moov:'FFFFFF',Airtel:'FFFFFF',Free:'FFFFFF',Yas:'FFFFFF',Celtiis:'FFFFFF',Tigo:'FFFFFF',HaloPesa:'FFFFFF',MyZaka:'FFFFFF',TNM:'FFFFFF'};
-        const officialProviderLogos={Yas:'https://cb2mixx.yas.tg/android-chrome-512x512.png',Moov:'https://moov-africa.tg/favicon.ico',Flooz:'https://upload.wikimedia.org/wikipedia/commons/a/a8/Moov_Money_Flooz.png',OPay:'https://gstatic.opayweb.com/website-ng/img/opay-logo.684aa98.svg',PalmPay:'https://www.palmpay.com/favicon.ico'};
+        const officialProviderLogos={Yas:'https://cb2mixx.yas.tg/android-chrome-512x512.png',Moov:'https://moov-africa.tg/favicon.ico',Flooz:'https://upload.wikimedia.org/wikipedia/commons/a/a8/Moov_Money_Flooz.png',OPay:'https://gstatic.opayweb.com/website-ng/img/opay-logo.684aa98.svg',PalmPay:'https://www.palmpay.com/favicon.ico',Orange:'https://www.orange.com/favicon.ico',MTN:'https://www.mtn.com/favicon.ico',Wave:'https://www.wave.com/favicon.ico',Airtel:'https://www.airtel.com/favicon.ico',Free:'https://www.free.sn/favicon.ico',Telecel:'https://telecel.com.gh/favicon.ico'};
         const fallbackLogo=officialProviderLogos[p.logo]||(providerSlugs[p.logo]?'https://cdn.simpleicons.org/'+providerSlugs[p.logo]+'/'+(providerColors[p.logo]||'FFFFFF'):'');
         if(p.logoUrl||fallbackLogo){
           const logo=document.createElement('img');logo.alt='Logo officiel '+p.logo;logo.loading='lazy';logo.decoding='async';
@@ -4142,10 +4175,13 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       afterSelection();
     }
     function chooseAsset(a){
-      activeAsset=a;items.replaceChildren();
-      const title=document.createElement('div');title.className='exchange-picker-section';title.textContent='CHOISIR LE RÉSEAU · '+a.name;items.appendChild(title);
-      const assetNetworks=modeFor(activeSide,'crypto')==='buy'?a.receiveNetworks:a.sendNetworks;
-      assetNetworks.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';const icon=document.createElement('span');icon.className='picker-coin crypto-logo crypto-logo-'+activeAsset.code.toLowerCase().replace(/[^a-z0-9]/g,'');icon.textContent=activeAsset.symbol;const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');name.textContent=n[1];sub.textContent='Réseau de réception / envoi';copy.append(name,sub);b.append(icon,copy);b.onclick=()=>{const opposite=activeSide==='give'?'receive':'give';const expectedMode=modeFor(activeSide,'crypto');const activeMode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode;if(activeMode!==expectedMode){const tab=document.querySelector('[data-exchange-mode="'+expectedMode+'"]');if(tab)tab.click();selections[opposite]=null}updateUnderlying(activeSide,'crypto',a.code,n[0],null,null);selections[activeSide]={type:'crypto',label:a.name+' ('+a.symbol+') · '+n[0],asset:a.code,symbol:a.symbol,logoUrl:a.logoUrl||'',network:n[0]};window.__afriExchangeSelections=selections;afterSelection()};items.appendChild(b)});
+      const opposite=activeSide==='give'?'receive':'give';
+      const expectedMode=modeFor(activeSide,'crypto');
+      const activeMode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode;
+      if(activeMode!==expectedMode){const tab=document.querySelector('[data-exchange-mode="'+expectedMode+'"]');if(tab)tab.click();selections[opposite]=null}
+      updateUnderlying(activeSide,'crypto',a.code,'',null,null);
+      selections[activeSide]={type:'crypto',label:a.code,asset:a.code,symbol:a.symbol,logoUrl:a.logoUrl};
+      afterSelection();
     }
     function afterSelection(){
       shell.classList.toggle('exchange-configured',!!(selections.give&&selections.receive));
@@ -4154,11 +4190,18 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
         const status=byId('exchangeStatus');status.textContent='Renseignez le montant, votre numéro Mobile Money et votre adresse crypto, puis confirmez votre demande.';status.className='notice';
       }
     }
-    function refreshPickerButtons(){
+    function pickerLogoUrl(selection){
+       if(selection?.logoUrl&&/^https:\/\//i.test(selection.logoUrl))return selection.logoUrl;
+       if(selection?.type==='crypto'&&selection.asset)return 'https://assets.coincap.io/assets/icons/'+String(selection.asset).toLowerCase()+'@2x.png';
+       const key=normProvider(selection?.providerName||selection?.label||'');
+       const domains=[['opay','https://gstatic.opayweb.com/website-ng/img/opay-logo.684aa98.svg'],['palmpay','https://www.palmpay.com/favicon.ico'],['yas','https://cb2mixx.yas.tg/android-chrome-512x512.png'],['togocell','https://cb2mixx.yas.tg/android-chrome-512x512.png'],['moov','https://moov-africa.tg/favicon.ico'],['flooz','https://upload.wikimedia.org/wikipedia/commons/a/a8/Moov_Money_Flooz.png'],['orange','https://www.orange.com/favicon.ico'],['mtn','https://www.mtn.com/favicon.ico'],['wave','https://www.wave.com/favicon.ico'],['airtel','https://www.airtel.com/favicon.ico'],['free','https://www.free.sn/favicon.ico'],['telecel','https://telecel.com.gh/favicon.ico']];
+       return domains.find(([name])=>key.includes(name))?.[1]||'';
+     }
+     function refreshPickerButtons(){
       [[giveButton,'give'],[receiveButton,'receive']].forEach(pair=>{
         const b=pair[0],side=pair[1],s=selections[side];const value=b.querySelector('.picker-value');
         value.textContent=s?s.label:(side==='give'?'Je donne':'Je reçois');
-        b.querySelector('.picker-icon').textContent=s?(s.type==='crypto'?'◈':'●'):'◎';
+        const icon=b.querySelector('.picker-icon');icon.replaceChildren();const src=pickerLogoUrl(s);if(src){const img=document.createElement('img');img.alt=s?.type==='crypto'?'Logo '+(s.symbol||s.asset):'Logo officiel '+(s?.providerName||s?.label||'opérateur');img.loading='eager';img.decoding='async';img.src=src;img.onerror=()=>{img.remove();icon.textContent=s?(s.type==='crypto'?(s.symbol||'◈'):(s.providerName||s.label||'●').slice(0,4)):'◎'};icon.appendChild(img)}else icon.textContent=s?(s.type==='crypto'?(s.symbol||'◈'):(s.providerName||s.label||'●').slice(0,4)):'◎';
       });
       const mode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode||'buy';
       const amountLabel=shell.querySelector('#exchangeGiveFiat .field span');const fiatCountry=mode==='buy'?(selections.give?.country||'TG'):(selections.receive?.country||'TG');const fiatCurrency=(countries.find(x=>x.code===fiatCountry)||{}).currency||'XOF';if(amountLabel)amountLabel.textContent='Montant à payer ('+fiatCurrency+')';
@@ -4305,10 +4348,10 @@ body{position:static!important}
   const buyNetwork=byId('exchangeBuyNetwork')?.closest('.field');
   const sellPhone=byId('exchangeReceivePhone')?.closest('.field');
   if(buyNetwork&&!byId('exchangeLiveQuoteBuy')){
-   const box=document.createElement('div');box.id='exchangeLiveQuoteBuy';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;buyNetwork.insertAdjacentElement('beforebegin',box);
+   const box=document.createElement('div');box.id='exchangeLiveQuoteBuy';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;byId('exchangeReceiveQuoteValue')?.appendChild(box);
   }
   if(sellPhone&&!byId('exchangeLiveQuoteSell')){
-   const box=document.createElement('div');box.id='exchangeLiveQuoteSell';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;sellPhone.insertAdjacentElement('afterend',box);
+   const box=document.createElement('div');box.id='exchangeLiveQuoteSell';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;byId('exchangeReceiveQuoteValue')?.appendChild(box);
   }
  }
  function activeBox(buy){return byId(buy?'exchangeLiveQuoteBuy':'exchangeLiveQuoteSell')}
@@ -4316,6 +4359,7 @@ body{position:static!important}
   window.__afriExchangeLiveQuote={valid:false};
   const buy=window.__afriExchangeDirection==='buy',box=activeBox(buy);
   if(box){box.hidden=!message;box.textContent=message||''}
+  const inactive=activeBox(!buy);if(inactive)inactive.hidden=true;
   syncButton();
  }
  function syncButton(){
@@ -4341,7 +4385,7 @@ body{position:static!important}
   if(!box)return;
   const key=[mode,amount,selection?.country,selection?.currency,selection?.channelId,selection?.networkId,asset,network].join('|');
   if(!Number.isFinite(amount)||amount<=0||!selection?.channelId||!selection?.networkId||!asset||!network){
-   lastQuoteKey='';invalidate('Choisissez le pays, l’opérateur, la crypto et le réseau, puis saisissez le montant.');return;
+   lastQuoteKey='';invalidate('Choisissez le moyen de paiement, la cryptomonnaie et le réseau, puis saisissez le montant.');return;
   }
   if(key===lastQuoteKey&&window.__afriExchangeLiveQuote?.valid&&Date.now()<Number(window.__afriExchangeLiveQuote.expiresAt||0)){syncButton();return}
   lastQuoteKey=key;
@@ -4359,7 +4403,7 @@ body{position:static!important}
    if(!Number.isFinite(output)||output<=0)throw new Error('quote_amount_unavailable');
    const currency=String(selection.currency||'XOF').toUpperCase();
    box.hidden=false;
-   box.textContent=buy?'Vous recevrez '+format(output,8)+' '+asset:'Vous recevrez '+format(output,0)+' '+(currency==='XOF'?'FCFA':currency);
+   box.textContent=buy?format(output,8)+' '+asset:format(output,0)+' '+(currency==='XOF'?'FCFA':currency);
    const expiryRaw=quote.expireAt||quote.expiresAt;const providerExpiry=typeof expiryRaw==='number'?(expiryRaw>1e12?expiryRaw:expiryRaw*1000):Date.parse(expiryRaw||'');const expiresAt=Number.isFinite(providerExpiry)?Math.min(providerExpiry,Date.now()+45000):Date.now()+45000;if(expiresAt<=Date.now()+1000)throw new Error('quote_expired');
    window.__afriExchangeLiveQuote={valid:true,key,amountOut:output,asset:buy?asset:currency,expiresAt};
    syncButton();setTimeout(()=>{if(window.__afriExchangeLiveQuote?.key===key)scheduleQuote()},Math.max(1000,expiresAt-Date.now()-3000));
