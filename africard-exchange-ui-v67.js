@@ -437,7 +437,8 @@
   function syncExchangeCountryLabels() {
     const names = new Intl.DisplayNames(['fr'], { type: 'region' });
     document.querySelectorAll('#exchangePage .exchange-picker-country-list .exchange-country-chip').forEach(button => {
-      const code = String(button.title || button.querySelector('span:nth-child(2)')?.textContent || '').trim().toUpperCase();
+      const code = String(button.dataset.countryCode || button.title || button.querySelector('span:nth-child(2)')?.textContent || '').trim().toUpperCase();
+      button.dataset.countryCode = code;
       if (!/^[A-Z]{2}$/.test(code)) return;
       const label = button.querySelector('span:nth-child(2)');
       if (!label) return;
