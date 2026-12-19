@@ -193,8 +193,8 @@
         ? (window.__afriCryptoAssetCatalog || []).find(item => item.code === selection.asset)
         : null;
       if (value) value.textContent = selection.type === 'crypto'
-        ? ((assetMeta?.name || selection.asset) + ' (' + selection.asset + ')')
-        : (selection.label || selection.providerName || 'Mobile Money');
+        ? 'USD'
+        : String(selection.currency || 'XOF').toUpperCase();
       let src = String(selection.logoUrl || '');
       let alt = selection.label || 'Moyen sélectionné';
       let fallbackSrc = '';

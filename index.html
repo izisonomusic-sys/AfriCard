@@ -4114,8 +4114,8 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
     headingGive.appendChild(giveButton);
     const receiveSelectionRow=document.createElement('div');receiveSelectionRow.className='exchange-receive-selection-row';
     const receiveQuoteWrap=document.createElement('div');receiveQuoteWrap.className='exchange-receive-quote-wrap';
-    const receiveQuoteLabel=document.createElement('span');receiveQuoteLabel.className='exchange-receive-quote-label';receiveQuoteLabel.textContent='Coût estimé';
-    const receiveQuoteValue=document.createElement('div');receiveQuoteValue.id='exchangeReceiveQuoteValue';receiveQuoteValue.className='exchange-receive-quote-value';
+    const receiveQuoteLabel=document.createElement('span');receiveQuoteLabel.className='exchange-receive-quote-label';receiveQuoteLabel.textContent='VOUS RECEVEZ';
+    const receiveQuoteValue=document.createElement('div');receiveQuoteValue.id='exchangeReceiveQuoteValue';receiveQuoteValue.className='exchange-receive-quote-value';receiveQuoteValue.textContent='0';
     receiveQuoteWrap.append(receiveQuoteLabel,receiveQuoteValue);receiveSelectionRow.append(receiveQuoteWrap,receiveButton);
     headingReceive.insertAdjacentElement('afterend',receiveSelectionRow);
     const switchRow=document.createElement('div');switchRow.className='exchange-switch-row';
@@ -4517,8 +4517,15 @@ body{position:static!important}
 #exchangePage .exchange-customer-details label{display:none!important}
 </style>
 
-<script src="/africard-exchange-ui-v67.js?v=africard-exchange-ui-v72-network-rows-20261219"></script>
-<style id="africart-exchange-reference-layout-v2">
+<script src="/africard-exchange-ui-v67.js?v=africard-exchange-ui-v73-currency-display-20261219"></script>
+<style id="africart-exchange-reference-details-v3">
+#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount)>span,
+#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount)>span{display:none!important}
+#userShell #exchangePage .exchange-receive-quote-label{display:none!important}
+#userShell #exchangePage .exchange-receive-quote-value{min-height:31px}
+#userShell #exchangePage .exchange-panel .field:has(#exchangePhone) input,
+#userShell #exchangePage .exchange-panel .field:has(#exchangeReceivePhone) input{letter-spacing:.25px}
+</style><style id="africart-exchange-reference-layout-v2">
 #userShell #exchangePage{padding-top:4px;padding-bottom:112px}
 #userShell #exchangePage .exchange-shell{width:100%;max-width:680px;margin:0 auto;padding:0 8px 22px}
 #userShell #exchangePage .exchange-reference-title{display:block;margin:0 4px 18px}
