@@ -20,7 +20,7 @@ const json = (body: unknown, status=200) => new Response(JSON.stringify(body), {
 async function provider(path:string, token?:string) {
   const headers:Record<string,string>={Accept:"application/json"};
   if(token) headers.Authorization="Bearer "+token;
-  const res=await fetch(PROVIDER+path,{headers});
+  const res=await fetch(PROVIDER+path,{headers,signal:AbortSignal.timeout(10000)});
   const raw=await res.text();
   let data:any; try{data=raw?JSON.parse(raw):{};}catch{data={message:raw};}
   if(!res.ok) throw new Error(data?.message || data?.error || "Fournisseur indisponible ("+res.status+").");
@@ -91,7 +91,7 @@ Deno.serve(async(req:Request)=>{
       const country=String(body.country).toLowerCase();
       if(!/^[a-z0-9]+$/.test(country)) return json({error:"Pays invalide."},400);
       const products=await provider("/guest/products/"+encodeURIComponent(country)+"/any");
-      const services=Object.entries(products||{}).filter(([id,v]:[string,any])=>v?.Category==="activation"&&Number(v?.Qty)>0).map(([id,v]:[string,any])=>({id,label:serviceLabel(id),logo:id.toLowerCase(),available:Number(v.Qty),price_usd:Number(v.Price)})).sort((a,b)=>a.label.localeCompare(b.label));
+      const services=Object.entries(products||{}).filter(([id,v]:[string,any])=>String(v?.Category||v?.category||"").toLowerCase()==="activation"&&Number(v?.Qty??v?.qty??0)>0).map(([id,v]:[string,any])=>({id,label:serviceLabel(id),logo:id.toLowerCase(),available:Number(v.Qty??v.qty??0),price_usd:Number(v.Price??v.price??0)})).sort((a,b)=>a.label.localeCompare(b.label));
       return json({country,services,provider:"5SIM"});
     }
 
