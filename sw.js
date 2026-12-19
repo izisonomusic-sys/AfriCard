@@ -1,5 +1,5 @@
 /* AfriCart PWA service worker: installation non bloquante et navigation avec secours rapide. */
-const CACHE_NAME = 'africart-shell-v130-crypto-kyc-virtual-catalog-20261219';
+const CACHE_NAME = 'africart-shell-v132-crypto-kyc-20261219';
 const CORE_SHELL = '/index.html';
 const OPTIONAL_SHELL = [
   '/', '/manifest.webmanifest', '/icon.svg',
