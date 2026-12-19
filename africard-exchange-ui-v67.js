@@ -37,7 +37,7 @@
       line-height:1.25;font-weight:850!important;overflow-wrap:anywhere;
     }
     #exchangePage .exchange-live-quote::before {
-      content:"MONTANT À RECEVOIR";display:block;margin-bottom:4px;color:#77858b;
+      content:"COÛT ESTIMÉ";display:block;margin-bottom:4px;color:#77858b;
       font-size:10px;line-height:1.3;letter-spacing:.45px;font-weight:800;
     }
     #exchangePage .exchange-live-quote:has(+ .is-loading),
@@ -432,6 +432,30 @@
       banner.style.opacity = '1';
     }
     return true;
+  }
+
+  function syncExchangeCountryLabels() {
+    const names = new Intl.DisplayNames(['fr'], { type: 'region' });
+    document.querySelectorAll('#exchangePage .exchange-picker-country-list .exchange-country-chip').forEach(button => {
+      const code = String(button.title || button.querySelector('span:nth-child(2)')?.textContent || '').trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(code)) return;
+      const label = button.querySelector('span:nth-child(2)');
+      if (!label) return;
+      const countryName = names.of(code);
+      const nextLabel = countryName && countryName !== code ? countryName + ' (' + code + ')' : code;
+      if (label.textContent !== nextLabel) label.textContent = nextLabel;
+      button.title = countryName && countryName !== code ? countryName + ' (' + code + ')' : code;
+    });
+    const estimateLabel = document.querySelector('#exchangePage .exchange-receive-quote-label');
+    if (estimateLabel && estimateLabel.textContent !== 'Coût estimé') estimateLabel.textContent = 'Coût estimé';
+  }
+
+  function observeExchangePickerLabels() {
+    syncExchangeCountryLabels();
+    if (document.body && !document.body.dataset.afriExchangeLabelObserver) {
+      document.body.dataset.afriExchangeLabelObserver = 'yes';
+      new MutationObserver(syncExchangeCountryLabels).observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   function boot() {
