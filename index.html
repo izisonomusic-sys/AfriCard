@@ -2917,21 +2917,70 @@ let activeCardPaymentIntent=null;let cardPaymentPollTimer=null,cardPaymentPollAt
 function setCardIssuanceMessage(message,kind='pending'){
  const box=$('cardIssuanceStatus');if(!box)return;box.textContent=message;box.className=kind==='success'?'notice success':kind==='error'?'notice error':'notice card-issuance-pending';box.classList.remove('hidden');
 }
-function addAfriCartNotification(title,detail){
- let items=[];try{items=JSON.parse(localStorage.getItem('africard_notifications_'+currentUser.id)||'[]')}catch{}
- items.unshift({title,detail,created_at:new Date().toISOString()});items=items.slice(0,20);
- try{localStorage.setItem('africard_notifications_'+currentUser.id,JSON.stringify(items))}catch{}
- renderAfriCartNotifications();
+const AFRICARD_VAPID_PUBLIC_KEY='BJRmUXstLwPAAnN7BJT0IWoz0CVBI54wY2pqVpyu_lH7AbcQUaV_wAVRJ-SLDXDqJ8Q28boNSTXzflee1haU8BA';
+let notificationRows=[],notificationRealtimeChannel=null,notificationLoadInFlight=false;
+function afriBase64UrlToBytes(value){const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function setAfriPushNotifications(enabled){
+ if(!currentUser||!supabase)throw new Error('Connectez-vous pour configurer les notifications.');
+ if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw new Error('Les notifications push ne sont pas prises en charge par ce navigateur.');
+ const registration=await navigator.serviceWorker.register('/sw.js');
+ const ready=await navigator.serviceWorker.ready;
+ const existing=await ready.pushManager.getSubscription();
+ if(!enabled){
+  if(existing){await supabase.from('push_subscriptions').delete().eq('user_id',currentUser.id).eq('endpoint',existing.endpoint);await existing.unsubscribe()}
+  return true;
+ }
+ const permission=Notification.permission==='granted'? 'granted':await Notification.requestPermission();
+ if(permission!=='granted')throw new Error('Autorisez les notifications dans les paramètres du navigateur pour recevoir les alertes.');
+ const subscription=existing||await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:afriBase64UrlToBytes(AFRICARD_VAPID_PUBLIC_KEY)});
+ const payload=subscription.toJSON();
+ const {error}=await supabase.from('push_subscriptions').upsert({user_id:currentUser.id,endpoint:subscription.endpoint,subscription:payload,user_agent:navigator.userAgent,updated_at:new Date().toISOString()},{onConflict:'endpoint'});
+ if(error)throw new Error('Impossible d’enregistrer cet appareil pour les notifications : '+error.message);
+ return true;
 }
+async function migrateLegacyAfriNotifications(){
+ if(!currentUser)return;
+ const key='africard_notifications_'+currentUser.id;let legacy=[];
+ try{legacy=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+ if(!Array.isArray(legacy)||!legacy.length)return;
+ const rows=legacy.slice(0,50).filter(x=>x&&x.title).map(x=>({user_id:currentUser.id,event_key:'legacy:'+String(x.created_at||'')+':'+String(x.title||'').slice(0,80),type:'info',title:String(x.title).slice(0,120),body:String(x.detail||'').slice(0,1000),created_at:x.created_at||new Date().toISOString()}));
+ if(rows.length){const {error}=await supabase.from('user_notifications').upsert(rows,{onConflict:'user_id,event_key',ignoreDuplicates:true});if(error)throw error}
+ try{localStorage.removeItem(key)}catch{}
+}
+async function loadAfriCartNotifications(){
+ if(!currentUser||notificationLoadInFlight)return;
+ notificationLoadInFlight=true;
+ try{
+  await migrateLegacyAfriNotifications();
+  const {data,error}=await supabase.from('user_notifications').select('id,title,body,type,created_at,read_at,data').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(50);
+  if(error)throw error;notificationRows=data||[];renderAfriCartNotifications();
+ }catch(error){console.warn('AfriCart notifications:',error);const host=$('notificationList');if(host&&!notificationRows.length)host.textContent='Impossible de charger les notifications. Vérifiez votre connexion.'}
+ finally{notificationLoadInFlight=false}
+}
+async function startAfriCartNotificationSync(){
+ if(!currentUser)return;
+ await loadAfriCartNotifications();
+ if(notificationRealtimeChannel){try{await supabase.removeChannel(notificationRealtimeChannel)}catch{}notificationRealtimeChannel=null}
+ notificationRealtimeChannel=supabase.channel('africart-notifications-'+currentUser.id)
+  .on('postgres_changes',{event:'*',schema:'public',table:'user_notifications',filter:'user_id=eq.'+currentUser.id},()=>{void loadAfriCartNotifications()})
+  .subscribe();
+}
+function addAfriCartNotification(){void loadAfriCartNotifications()}
 function renderAfriCartNotifications(){
- if(!currentUser)return;let items=[];try{items=JSON.parse(localStorage.getItem('africard_notifications_'+currentUser.id)||'[]')}catch{}
+ if(!currentUser)return;
  const host=$('notificationList'),count=$('notificationCount');if(!host||!count)return;host.replaceChildren();
- if(!items.length){const empty=document.createElement('p');empty.className='notification-empty';empty.textContent='Aucune notification.';host.appendChild(empty);count.classList.add('hidden');return}
- count.textContent=String(Math.min(items.length,99));count.classList.remove('hidden');
- items.forEach(item=>{const row=document.createElement('div');row.className='notification-item';const title=document.createElement('b');title.textContent=item.title||'Notification AfriCart';const detail=document.createElement('small');detail.textContent=(item.detail||'')+' · '+new Date(item.created_at).toLocaleString('fr-FR');row.append(title,detail);host.appendChild(row)});
+ const unread=notificationRows.filter(item=>!item.read_at).length;
+ if(unread){count.textContent=String(Math.min(unread,99));count.classList.remove('hidden')}else{count.textContent='0';count.classList.add('hidden')}
+ if(!notificationRows.length){const empty=document.createElement('p');empty.className='notification-empty';empty.textContent='Aucune notification.';host.appendChild(empty);return}
+ notificationRows.forEach(item=>{
+  const row=document.createElement('button');row.type='button';row.className='notification-item';row.style.width='100%';row.style.textAlign='left';row.style.background=item.read_at?'transparent':'#f1f7f5';row.style.border='0';row.style.cursor='pointer';
+  const title=document.createElement('b');title.textContent=item.title||'Notification AfriCard';
+  const detail=document.createElement('small');detail.textContent=(item.body||'')+' · '+new Date(item.created_at).toLocaleString('fr-FR');
+  row.append(title,detail);row.addEventListener('click',async()=>{if(item.read_at)return;const {error}=await supabase.from('user_notifications').update({read_at:new Date().toISOString()}).eq('id',item.id).eq('user_id',currentUser.id);if(!error)await loadAfriCartNotifications()});host.appendChild(row);
+ });
 }
-$('notificationBtn').onclick=()=>{const panel=$('notificationPanel'),opening=panel.classList.contains('hidden');panel.classList.toggle('hidden');$('notificationBtn').setAttribute('aria-expanded',String(opening))};
-$('clearNotifications').onclick=()=>{try{localStorage.removeItem('africard_notifications_'+currentUser.id)}catch{}renderAfriCartNotifications()};
+$('notificationBtn').onclick=()=>{const panel=$('notificationPanel'),opening=panel.classList.contains('hidden');panel.classList.toggle('hidden');$('notificationBtn').setAttribute('aria-expanded',String(opening));if(opening)void loadAfriCartNotifications()};
+$('clearNotifications').onclick=async()=>{if(!currentUser)return;const {error}=await supabase.from('user_notifications').delete().eq('user_id',currentUser.id);if(error){console.warn('AfriCart clear notifications:',error);return}notificationRows=[];renderAfriCartNotifications()};
 $('closeCardPaymentFrame').onclick=()=>{$('cardPaymentFrameModal').classList.add('hidden');$('cardPaymentFrame').src='about:blank'};
 async function finishCardPayment(result){
  const cardStatus=String(result?.card_status||'').toLowerCase(),paymentStatus=String(result?.status||'').toLowerCase();
@@ -3476,7 +3525,7 @@ languageClose?.addEventListener('click',closeLanguagePicker);
 languageDialog?.addEventListener('click',event=>{if(event.target===languageDialog)closeLanguagePicker()});
 document.querySelectorAll('[data-language-choice]').forEach(button=>button.addEventListener('click',()=>{setAfriLanguage(button.dataset.languageChoice);closeLanguagePicker()}));
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&languageDialog&&!languageDialog.classList.contains('hidden'))closeLanguagePicker()});
-const notificationToggle=$('settingsNotificationsToggle');let notificationsEnabled=true;try{notificationsEnabled=localStorage.getItem('africart-notifications-enabled')!=='false'}catch{}if(notificationToggle){notificationToggle.checked=notificationsEnabled;document.querySelector('#userShell .notification-wrap')?.classList.toggle('hidden',!notificationsEnabled);notificationToggle.addEventListener('change',()=>{try{localStorage.setItem('africart-notifications-enabled',notificationToggle.checked?'true':'false')}catch{}document.querySelector('#userShell .notification-wrap')?.classList.toggle('hidden',!notificationToggle.checked);$('settingsStatus').textContent='Notifications enregistrées.'})}
+const notificationToggle=$('settingsNotificationsToggle');let notificationsEnabled=true;try{notificationsEnabled=localStorage.getItem('africart-notifications-enabled')!=='false'}catch{}if(notificationToggle){notificationToggle.checked=notificationsEnabled;document.querySelector('#userShell .notification-wrap')?.classList.toggle('hidden',!notificationsEnabled);notificationToggle.addEventListener('change',async()=>{const enabled=notificationToggle.checked;try{localStorage.setItem('africart-notifications-enabled',enabled?'true':'false')}catch{}document.querySelector('#userShell .notification-wrap')?.classList.toggle('hidden',!enabled);if(enabled){try{await setAfriPushNotifications(true);$('settingsStatus').textContent='Notifications synchronisées et notifications push activées sur cet appareil.'}catch(error){notificationToggle.checked=false;try{localStorage.setItem('africart-notifications-enabled','false')}catch{}document.querySelector('#userShell .notification-wrap')?.classList.add('hidden');$('settingsStatus').textContent=error.message||'Autorisation de notification impossible.'}}else{try{await setAfriPushNotifications(false);$('settingsStatus').textContent='Notifications push désactivées sur cet appareil. Les alertes restent consultables dans AfriCart.'}catch(error){$('settingsStatus').textContent=error.message||'Impossible de désactiver les notifications push.'}}})}
 if(window.matchMedia){window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if($('userShell').dataset.themePreference==='system')applyAfriTheme('system')})}
 const afriAdminPanels=['Overview','Performance','Users','Cards','Transactions','Margin','Numbers','KYC'];
 function afriReadRoute(userId=''){
@@ -3537,7 +3586,7 @@ async function openApp(user){
  pageHistory=[];currentPage=null;currentUser=user;window.__afriCurrentUser=user;
  $('publicView').classList.add('hidden');$('authView').classList.add('hidden');$('appView').classList.remove('hidden');
  $('adminShell').classList.add('hidden');$('userShell').classList.remove('hidden');
- renderAfriCartNotifications();
+ void startAfriCartNotificationSync();
  const fallbackName=user.user_metadata?.full_name||user.email?.split('@')[0]||'Client';
  $('welcome').textContent='Bonjour, '+fallbackName+' 👋';$('avatar').textContent=fallbackName.charAt(0).toUpperCase();$('drawerAvatar').textContent=fallbackName.charAt(0).toUpperCase();$('drawerName').textContent=fallbackName;$('drawerContact').textContent=user.email||user.user_metadata?.phone||'Compte AfriCart';
  $('profileName').textContent=user.user_metadata?.full_name||'Non renseigné';$('profileEmail').textContent=user.email||'—';
