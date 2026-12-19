@@ -3913,7 +3913,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       if(channelCatalog.length&&countries.length)return;
       const data=await callYellowCard({action:'channels'});
       channelCatalog=rowsFrom(data,'channels').filter(providerActive);
-      const countryCodes=[...new Set(channelCatalog.filter(c=>['momo','mobilemoney'].includes(normProvider(c.channelType||c.type))&&String(c.currency||c.currencyCode||'').toUpperCase()==='XOF').map(c=>String(c.country||c.countryCode||'').toUpperCase()).filter(c=>/^[A-Z]{2}$/.test(c)))].sort();
+      const countryCodes=[...new Set(channelCatalog.filter(c=>{const code=String(c.country||c.countryCode||'').toUpperCase();const meta=westAfricaExchangeCountries.find(x=>x.code===code);return ['momo','mobilemoney'].includes(normProvider(c.channelType||c.type))&&String(c.currency||c.currencyCode||meta?.currency||'').toUpperCase()==='XOF'}).map(c=>String(c.country||c.countryCode||'').toUpperCase()).filter(c=>/^[A-Z]{2}$/.test(c)))].sort();
       countries=countryCodes.map(code=>{
         const row=channelCatalog.find(c=>String(c.country||c.countryCode||'').toUpperCase()===code);
         return {code,name:countryNames.of(code)||code,currency:String(row?.currency||row?.currencyCode||'XOF').toUpperCase(),flag:flagFor(code)};
@@ -3924,10 +3924,10 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       const direction=activeSide==='give'?'receive':'send';
       const cacheKey=country+':'+direction;
       if(providerNetworksCache[cacheKey]){providers=providerNetworksCache[cacheKey];return}
-      const meta=countries.find(c=>c.code===country);
+      const meta=westAfricaExchangeCountries.find(c=>c.code===country)||countries.find(c=>c.code===country);
       const channels=channelCatalog.filter(c=>{
         const cCountry=String(c.country||c.countryCode||'').toUpperCase();
-        const cCurrency=String(c.currency||c.currencyCode||'').toUpperCase();
+        const cCurrency=String(c.currency||c.currencyCode||westAfricaExchangeCountries.find(x=>x.code===cCountry)?.currency||'').toUpperCase();
         const cType=normProvider(c.channelType||c.type);
         const ramp=normProvider(c.rampType||c.transactionType||c.direction);
         const rampOK=direction==='receive'?['receive','receives','collection','collections','payin','inbound'].includes(ramp):['send','sends','payment','payments','payout','outbound'].includes(ramp);
