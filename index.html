@@ -3357,7 +3357,7 @@ $('exchangePayButton').onclick=async()=>{
  if(!first||!last||! /^\+[1-9]\d{7,14}$/.test(phone)){status.textContent='Renseignez votre nom, votre prénom et un numéro au format international (+228…).';status.className='notice error';status.classList.remove('hidden');return}
  if(!user||!orderId||!client){status.textContent='Session ou demande introuvable.';status.className='notice error';status.classList.remove('hidden');return}
  btn.disabled=true;btn.textContent='Vérification du canal…';
- const call=async body=>{const {data,error}=await client.functions.invoke('africard-yellowcard',{body});if(error){let m=error.message||'Erreur Yellow Card';try{const r=error.context;if(r&&typeof r.clone==='function'){const j=await r.clone().json();m=j?.error||m}}catch{}throw new Error(m)}if(data?.error)throw new Error(data.error);return data||{}};
+ const call=async body=>{const {data,error}=await client.functions.invoke('africard-yellowcard',{body,signal:AbortSignal.timeout(15000)});if(error){let m=error.message||'Erreur Yellow Card';try{const r=error.context;if(r&&typeof r.clone==='function'){const j=await r.clone().json();m=j?.error||m}}catch{}throw new Error(m)}if(data?.error)throw new Error(data.error);return data||{}};
  const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
  const arr=(d,k)=>Array.isArray(d?.[k])?d[k]:Array.isArray(d?.data)?d.data:Array.isArray(d)?d:[];
  try{
@@ -4095,10 +4095,12 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
     let inlineQuoteTimer=null,inlineQuoteSequence=0;
     function inlineQuoteTarget(buy){return byId(buy?'exchangeInlineCryptoQuote':'exchangeInlineFiatQuote')}
     function showInlineQuote(buy,quoteMessage,kind){const target=inlineQuoteTarget(buy);if(!target)return;target.hidden=false;target.className='exchange-inline-quote'+(kind?' '+kind:'');target.textContent=quoteMessage}
+    function setInlineQuoteGate(ready,enabled){window.__afriExchangeQuoteValid=!!ready;window.__afriExchangeTransactionsEnabled=!!enabled;const button=byId('exchangeContinue');if(button)button.disabled=!(ready&&enabled)}
+    setInlineQuoteGate(false,false);
     async function refreshInlineExchangeQuote(){
       const mode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode||'buy',buy=mode==='buy',sequence=++inlineQuoteSequence;
       const target=inlineQuoteTarget(buy),give=selections.give,receive=selections.receive;
-      if(!target)return;
+      setInlineQuoteGate(false,false);if(!target)return;
       if(!give||!receive){target.hidden=true;return}
       const amount=Number(byId(buy?'exchangeFiatAmount':'exchangeCryptoAmount')?.value||0);
       if(!Number.isFinite(amount)||amount<=0){target.hidden=true;return}
@@ -4124,17 +4126,18 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
         if(sequence!==inlineQuoteSequence)return;
         const pricing=quote.pricing||{},raw=quote.quote||{};
         if(!pricing.partner_fee_configured)throw new Error('Le cours n’est pas confirmé avec les frais AfriCard. Aucun montant final ne sera affiché.');
+        const transactionsEnabled=quote.transactions_enabled===true;setInlineQuoteGate(true,transactionsEnabled);
         if(buy){
           const cryptoAmount=Number(raw.cryptoAmount||raw.outputAmount||raw.convertedAmount||0);
           if(!Number.isFinite(cryptoAmount)||cryptoAmount<=0)throw new Error('Le prestataire n’a pas retourné de quantité crypto valide.');
-          showInlineQuote(true,'Vous recevrez '+cryptoAmount.toLocaleString('fr-FR',{maximumFractionDigits:8})+' '+coin,'');
+          showInlineQuote(true,'Vous recevrez '+cryptoAmount.toLocaleString('fr-FR',{maximumFractionDigits:8})+' '+coin+(transactionsEnabled?'':' · confirmation temporairement indisponible'),'');
         }else{
           const localAmount=Number(raw.localAmount||raw.convertedAmount||raw.converted_amount||0);
           if(!Number.isFinite(localAmount)||localAmount<=0)throw new Error('Le prestataire n’a pas retourné de montant Mobile Money valide.');
           const currencyLabel=['XOF','XAF'].includes(currency)?'FCFA':currency;
-          showInlineQuote(false,'Vous recevrez '+localAmount.toLocaleString('fr-FR',{maximumFractionDigits:0})+' '+currencyLabel,'');
+          showInlineQuote(false,'Vous recevrez '+localAmount.toLocaleString('fr-FR',{maximumFractionDigits:0})+' '+currencyLabel+(transactionsEnabled?'':' · confirmation temporairement indisponible'),'');
         }
-      }catch(error){if(sequence===inlineQuoteSequence)showInlineQuote(buy,error.message||'Cours indisponible. Réessayez.','is-error')}
+      }catch(error){if(sequence===inlineQuoteSequence){setInlineQuoteGate(false,false);showInlineQuote(buy,error.message||'Cours indisponible. Réessayez.','is-error')}}
     }
     function scheduleInlineExchangeQuote(){clearTimeout(inlineQuoteTimer);inlineQuoteTimer=setTimeout(refreshInlineExchangeQuote,450)}
     ['exchangeFiatAmount','exchangeCryptoAmount','exchangeBuyAsset','exchangeBuyNetwork','exchangeSellAsset','exchangeSellNetwork','exchangeCountry','exchangeReceiveCountry','exchangeOperator','exchangeReceiveOperator'].forEach(id=>{const el=byId(id);if(el){el.addEventListener('input',scheduleInlineExchangeQuote);el.addEventListener('change',scheduleInlineExchangeQuote)}});
