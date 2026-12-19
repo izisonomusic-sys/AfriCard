@@ -130,23 +130,71 @@ function validProviderChannel(row: any, country: string, currency: string, direc
   return providerIsActive(row) && rowCountry === country && rowCurrency === currency &&
     ["momo", "mobilemoney"].includes(rowType) && rampOK;
 }
+
+const yellowCardFeeConfigCache = new Map<string, { expiresAt: number; value: any }>();
+async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" | "Sell", inputLocalAmount: number, currency: string, country: string, forceRefresh = false) {
+  const { data: policy, error } = await admin.from("crypto_exchange_margin_policy")
+    .select("buy_margin_bps,sell_margin_bps,minimum_fee_xof,live_pricing_enabled")
+    .eq("policy_key", "default").maybeSingle();
+  if (error) throw error;
+  const feeType = transactionType === "Buy" ? "receive" : "send";
+  const cacheKey = country + ":" + currency + ":" + feeType;
+  let feeConfig = yellowCardFeeConfigCache.get(cacheKey);
+  if (forceRefresh || !feeConfig || feeConfig.expiresAt <= Date.now()) {
+    const rawConfig = await ycRequest("/business/fees/get-config", "POST", {
+      txType: feeType, country, currency, channelType: "momo", directSettlement: true,
+    });
+    const value = rawConfig?.data || rawConfig;
+    feeConfig = { expiresAt: Date.now() + 60000, value };
+    yellowCardFeeConfigCache.set(cacheKey, feeConfig);
+  }
+  const partnerSchedule = feeConfig.value?.partnerFee || feeConfig.value?.partner_fee || {};
+  const expectedBps = Number(transactionType === "Buy" ? policy?.buy_margin_bps : policy?.sell_margin_bps);
+  const expectedPercentage = expectedBps / 100;
+  const expectedMinimum = Number(policy?.minimum_fee_xof || 0);
+  const actualPercentage = Number(partnerSchedule.feePercentage ?? partnerSchedule.fee_percentage ?? 0);
+  const actualMinimum = Number(partnerSchedule.minFeeLocal ?? partnerSchedule.minimumFeeLocal ?? partnerSchedule.min_fee_local ?? 0);
+  const flatFee = Number(partnerSchedule.flatFeeLocal ?? partnerSchedule.flat_fee_local ?? 0);
+  const tiers = Array.isArray(partnerSchedule.tieredFees) ? partnerSchedule.tieredFees : [];
+  const quoteFee = Number(quote?.partnerFeeLocal ?? quote?.partner_fee_local ?? quote?.partnerFeeAmountLocal ?? quote?.partner_fee_amount_local ?? 0);
+  const serviceFee = Number(quote?.serviceFeeLocal ?? quote?.service_fee_local ?? 0);
+  const networkFee = Number(quote?.networkFeeLocal ?? quote?.network_fee_local ?? 0);
+  const baseLocal = transactionType === "Buy"
+    ? inputLocalAmount
+    : Number(quote?.fiatReceived ?? quote?.fiat_received ?? 0) + quoteFee + serviceFee + networkFee;
+  const expectedFee = Math.max(expectedMinimum, Math.round(baseLocal * expectedBps / 10000));
+  const partner_fee_configured = currency === "XOF" &&
+    policy?.live_pricing_enabled === true &&
+    Number.isFinite(baseLocal) && baseLocal > 0 &&
+    Number.isFinite(expectedFee) && expectedFee > 0 &&
+    Math.abs(actualPercentage - expectedPercentage) <= 0.01 &&
+    Math.abs(actualMinimum - expectedMinimum) <= 1 &&
+    flatFee === 0 && tiers.length === 0 &&
+    Number.isFinite(quoteFee) && Math.abs(quoteFee - expectedFee) <= 2;
+  if (!partner_fee_configured) {
+    console.warn("Yellow Card partner fee is not aligned with AfriCard policy", {
+      transactionType, country, currency, expectedPercentage, actualPercentage,
+      expectedMinimum, actualMinimum, expectedFee, quoteFee,
+      livePricingEnabled: policy?.live_pricing_enabled === true,
+    });
+  }
+  return { partner_fee_configured };
+}
+function sanitizeProviderQuote(value: any): any {
+  if (Array.isArray(value)) return value.map(sanitizeProviderQuote);
+  if (!value || typeof value !== "object") return value;
+  const result: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (/partner.?fee/i.test(key)) continue;
+    result[key] = sanitizeProviderQuote(item);
+  }
+  return result;
+}
+
 function dobForYellowCard(value: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
   if (!m) throw new Error("La date de naissance KYC doit être au format AAAA-MM-JJ.");
   return m[2] + "/" + m[3] + "/" + m[1];
-}
-async function calculateQuotePricing(admin:any,transactionType:string,quote:any,requestedLocalAmount:number){
- const {data:policy,error}=await admin.from("crypto_exchange_margin_policy").select("buy_margin_bps,sell_margin_bps,minimum_fee_xof,live_pricing_enabled").eq("policy_key","default").maybeSingle();
- if(error)throw error;
- const buy=transactionType==="Buy";
- const localAmount=buy?Number(requestedLocalAmount):Number(quote?.localAmount??quote?.convertedAmount??quote?.converted_amount??quote?.local_amount??0);
- const marginBps=Number(buy?policy?.buy_margin_bps:policy?.sell_margin_bps);
- const minimumFee=Number(policy?.minimum_fee_xof);
- const expectedFee=Number.isFinite(localAmount)&&localAmount>0&&Number.isFinite(marginBps)&&Number.isFinite(minimumFee)?Math.max(Math.round(localAmount*marginBps/10000),minimumFee):0;
- const feeSources=[quote?.partnerFeeAmountLocal,quote?.partner_fee_amount_local,quote?.fees?.partnerFeeAmountLocal,quote?.feeBreakdown?.partnerFeeAmountLocal,quote?.partnerFee?.localAmount];
- const providerFee=feeSources.map(Number).find(value=>Number.isFinite(value)&&value>=0);
- const configured=policy?.live_pricing_enabled===true&&expectedFee>0&&providerFee!==undefined&&Math.abs(providerFee-expectedFee)<=1;
- return {partner_fee_configured:configured,live_pricing_enabled:policy?.live_pricing_enabled===true,margin_bps:Number.isFinite(marginBps)?marginBps:null,minimum_fee_xof:Number.isFinite(minimumFee)?minimumFee:null,expected_fee_xof:expectedFee,provider_fee_xof:providerFee??null,local_amount_xof:localAmount};
 }
 
 Deno.serve(async (req: Request) => {
@@ -301,7 +349,7 @@ Deno.serve(async (req: Request) => {
       const firstName = String(k.firstName || k.first_name || "").trim();
       const lastName = String(k.lastName || k.last_name || "").trim();
       const country = String(k.country || "").toUpperCase();
-      const documentCountry = String(k.documentCountry || k.nationality || country).toUpperCase();
+      const documentCountry = String(k.documentCountry || k.document_country || country).toUpperCase();
       const phone = String(k.phone || "").trim();
       const addressInput = k.address || {};
       const address = typeof addressInput === "string"
@@ -311,7 +359,7 @@ Deno.serve(async (req: Request) => {
       const idNumber = String(k.idNumber || k.id_number || "").trim();
       const rawIdType = String(k.idType || k.id_type || "").trim().toLowerCase();
       const idType = ({ national_id: "national_id", passport: "passport", driver_license: "license", voters_card: "voters_card" } as Record<string, string>)[rawIdType] || rawIdType;
-      const countries = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+      const restrictedCountries = new Set(["AF","BY","CF","CN","CU","CD","ET","HT","IR","IQ","XK","LB","LY","KP","ME","ML","MM","NI","PS","RU","RS","SO","SS","SD","SY","UA","VE","YE","ZW"]);
       const birthDate = new Date(dob + "T00:00:00Z");
       const latestAdultBirth = new Date(); latestAdultBirth.setFullYear(latestAdultBirth.getFullYear() - 18);
       const email = String(user.email || "").trim().toLowerCase();
@@ -319,7 +367,7 @@ Deno.serve(async (req: Request) => {
         Number.isFinite(birthDate.getTime()) && birthDate.toISOString().slice(0, 10) === dob;
       if (body.consent !== true) return json({ error: "Le consentement explicite au transfert KYC vers Yellow Card est obligatoire." }, 400);
       if (firstName.length < 1 || firstName.length > 60 || lastName.length < 1 || lastName.length > 60 ||
-          !countries.includes(country) || !/^[A-Z]{2}$/.test(documentCountry) || !/^\+[1-9]\d{7,14}$/.test(phone) ||
+          !/^[A-Z]{2}$/.test(country) || restrictedCountries.has(country) || !/^[A-Z]{2}$/.test(documentCountry) || !/^\+[1-9]\d{7,14}$/.test(phone) ||
           !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
           address.length < 8 || address.length > 220 || !dateIsExact ||
           birthDate > latestAdultBirth || idNumber.length < 2 || idNumber.length > 80 ||
@@ -332,7 +380,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Pour le Nigeria, le numéro BVN et le type BVN sont également obligatoires." }, 400);
       }
       const payload = {
-        firstName, lastName, name: firstName + " " + lastName, country, nationality: documentCountry, documentCountry, phone, address,
+        firstName, lastName, name: firstName + " " + lastName, country, documentCountry, phone, address,
         dob, email, idNumber, idType,
         ...(country === "NG" ? { additionalIdType, additionalIdNumber } : {}),
       };
@@ -352,9 +400,19 @@ Deno.serve(async (req: Request) => {
       if (statusError) throw statusError;
       return json({ saved: true, provider: "Yellow Card", status: "not_started", message: "Les informations sont enregistrées de manière sécurisée et seront jointes au premier ordre Yellow Card.", consent_at: consentAt });
     }
+    if (action === "public-readiness") {
+      const { data: policy, error: policyError } = await admin.from("crypto_exchange_margin_policy").select("live_pricing_enabled").eq("policy_key", "default").maybeSingle();
+      if (policyError) throw policyError;
+      return json({ provider: "Yellow Card", transactions_enabled: Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") === "true", live_pricing_enabled: Boolean(policy?.live_pricing_enabled) });
+    }
     const { apiKey, secret, base, environment } = config();
     if (!apiKey || !secret) return json({ error: "API Yellow Card non configurée. Les secrets YELLOWCARD_API_KEY et YELLOWCARD_SECRET_KEY sont requis." }, 503);
 
+    if (action === "crypto-channels") {
+      const data = await ycRequest("/business/channels/crypto");
+      const rows = Array.isArray(data) ? data : (data?.data || data?.channels || data?.currencies || data?.assets || data?.coins || []);
+      return json({ cryptoChannels: rows });
+    }
     if (action === "channels") {
       const country = String(body.country || "").toUpperCase();
       if (country && !/^[A-Z]{2}$/.test(country)) return json({ error: "Code pays invalide." }, 400);
@@ -374,12 +432,13 @@ Deno.serve(async (req: Request) => {
     if (action === "quote") {
       const transactionType = String(body.transactionType || "");
       const currency = String(body.currency || "").toUpperCase();
+      const country = String(body.country || "").toUpperCase();
       const coin = String(body.coin || "").toUpperCase();
       const network = String(body.network || "").toUpperCase();
       const channelId = String(body.channelId || "");
       const localAmount = Number(body.localAmount);
       const cryptoAmount = Number(body.cryptoAmount);
-      if (!["Buy","Sell"].includes(transactionType) || !/^[A-Z]{3}$/.test(currency) || !coin || !network || !channelId || ((Number.isFinite(localAmount) && localAmount > 0) === (Number.isFinite(cryptoAmount) && cryptoAmount > 0))) {
+      if (!["Buy","Sell"].includes(transactionType) || !/^[A-Z]{3}$/.test(currency) || !/^[A-Z]{2}$/.test(country) || !coin || !network || !channelId || ((Number.isFinite(localAmount) && localAmount > 0) === (Number.isFinite(cryptoAmount) && cryptoAmount > 0))) {
         return json({ error: "Renseignez le type Buy/Sell, la devise, la crypto, le réseau, le channel et un seul montant." }, 400);
       }
       const quoteBody: Record<string, unknown> = { transactionType, currency, coin, network, channelId };
@@ -387,8 +446,8 @@ Deno.serve(async (req: Request) => {
       else quoteBody.cryptoAmount = cryptoAmount;
       const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
       const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
-      const pricing = await calculateQuotePricing(admin, transactionType, quote, Number.isFinite(localAmount) && localAmount > 0 ? localAmount : 0);
-      return json({ quote, pricing, provider: "Yellow Card" });
+      const pricing = await partnerFeePricing(admin, quote, transactionType as "Buy" | "Sell", transactionType === "Buy" ? localAmount : 0, currency, country);
+      return json({ quote: sanitizeProviderQuote(quote), pricing, provider: "Yellow Card" });
     }
     if (action === "create-order") {
       if (Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") !== "true") {
@@ -441,12 +500,10 @@ Deno.serve(async (req: Request) => {
       else quoteBody.cryptoAmount = cryptoAmount;
       const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
       const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
-      const pricing = await calculateQuotePricing(admin, direction === "receive" ? "Buy" : "Sell", quote, direction === "receive" ? localAmount : 0);
-      if (!pricing.partner_fee_configured) {
-        return json({ error: "Le devis Yellow Card ne confirme pas les frais AfriCard configurés. Aucun ordre ni paiement n'a été lancé.", pricing }, 409);
-      }
+      const pricing = await partnerFeePricing(admin, quote, direction === "receive" ? "Buy" : "Sell", direction === "receive" ? localAmount : 0, currency, country, true);
+      if (!pricing.partner_fee_configured) return json({ error: "La commission partenaire Yellow Card ne correspond pas à la politique de tarification AfriCard. Aucune transaction n'a été lancée." }, 409);
       const quotedLocalAmount = direction === "send"
-        ? Number(quote?.localAmount ?? quote?.convertedAmount ?? quote?.converted_amount ?? 0)
+        ? Number(quote?.fiatReceived ?? quote?.fiat_received ?? quote?.localAmount ?? quote?.convertedAmount ?? quote?.converted_amount ?? 0)
         : localAmount;
       if (direction === "send" && (!Number.isFinite(quotedLocalAmount) || quotedLocalAmount <= 0)) {
         return json({ error: "Le devis Yellow Card ne fournit pas de montant local exploitable. Aucune commande n'a été envoyée." }, 502);
@@ -459,7 +516,7 @@ Deno.serve(async (req: Request) => {
         provider_last_status: "submission_started", quote_expires_at: quote?.expiresAt || quote?.expireAt || null,
         quote_rate: Number(quote?.rate || quote?.exchangeRate || 0) || null,
         provider_fee: Number(quote?.totalFees || quote?.fee || 0) || null,
-        output_amount: Number(direction === "receive" ? quote?.cryptoAmount || quote?.outputAmount || 0 : quotedLocalAmount) || null,
+        output_amount: Number(direction === "receive" ? quote?.cryptoReceived || quote?.crypto_received || quote?.cryptoAmount || quote?.outputAmount || 0 : quotedLocalAmount) || null,
         updated_at: new Date().toISOString(),
       }).eq("id", order.id).eq("user_id", user.id).eq("status", "draft").select("id").maybeSingle();
       if (reservation.error) throw reservation.error;
@@ -569,7 +626,7 @@ Deno.serve(async (req: Request) => {
         status: nextStatus, payment_details: paymentDetails,
         deposit_address: direction === "send" ? settlement.walletAddress || null : null,
         deposit_tag: direction === "send" ? settlement.walletTag || null : null,
-        expires_at: result?.expiresAt || null, quote,
+        expires_at: result?.expiresAt || null, quote: sanitizeProviderQuote(quote),
       }, 201);
     }
     if (action === "accept-order") {
