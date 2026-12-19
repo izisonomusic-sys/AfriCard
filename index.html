@@ -2284,13 +2284,13 @@ html.afri-drawer-open{overflow:hidden!important}
 <form id="exchangeForm" novalidate><div class="exchange-grid">
 <div class="exchange-panel"><div class="exchange-panel-heading"><h3>VOUS PAYEZ</h3><label class="exchange-type-choice"><span>Mode de paiement</span><select id="exchangeGiveType" aria-label="Type de moyen donné"><option value="mobile_money">Mobile Money</option><option value="crypto">Cryptomonnaie</option></select></label></div>
 <div id="exchangeGiveFiat">
-<label class="field"><span>Montant à payer</span><input id="exchangeFiatAmount" type="number" min="1" step="1" inputmode="decimal" placeholder="Ex. 2 000 XOF" data-required="true"></label>
+<label class="field"><span>Montant à payer</span><input id="exchangeFiatAmount" type="number" min="1" step="1" inputmode="decimal" placeholder="Montant en XOF" data-required="true"></label>
 <label class="field"><span>Pays</span><select id="exchangeCountry" data-required="true"></select></label><div class="exchange-currency-note" id="exchangeCurrencyNote">Devise locale</div><div class="exchange-hint">Pour le Togo : achat entre 1 000 et 1 500 000 XOF par transaction. Les autres pays suivent les limites du canal Yellow Card disponible.</div>
 <label class="field"><span>Opérateur Mobile Money</span><input id="exchangeOperator" type="text" maxlength="60" placeholder="Ex. Flooz, TMoney, Wave, MTN MoMo" data-required="true"></label>
 <label class="field"><span>Numéro Mobile Money</span><input id="exchangePhone" type="tel" maxlength="24" placeholder="Numéro au format international" data-required="true"></label>
 </div>
 <div id="exchangeGiveCrypto" hidden>
-<label class="field"><span>Montant crypto à vendre</span><input id="exchangeCryptoAmount" type="number" min="0.00000001" step="any" placeholder="Ex. 25" data-required="true" disabled></label>
+<label class="field"><span>Montant crypto à vendre</span><input id="exchangeCryptoAmount" type="number" min="0.00000001" step="any" placeholder="Montant crypto" data-required="true" disabled></label>
 <label class="field"><span>Cryptomonnaie</span><select id="exchangeSellAsset" data-required="true" disabled><option value="">Sélectionner une cryptomonnaie</option></select></label>
 <label class="field"><span>Réseau blockchain</span><select id="exchangeSellNetwork" data-required="true" disabled></select></label>
 <div class="exchange-hint">La liste affiche uniquement les cryptomonnaies et réseaux actifs retournés par le prestataire pour cette opération.</div><label class="field"><span>Adresse de votre portefeuille source (remboursement)</span><input id="exchangeSendAddress" type="text" maxlength="180" placeholder="Adresse publique du portefeuille depuis lequel vous enverrez la crypto" data-required="true"></label><div class="exchange-hint">Saisissez l’adresse de votre portefeuille personnel, pas l’adresse de dépôt Yellow Card. En cas d’échec, Yellow Card pourra tenter de retourner les cryptos à cette adresse.</div><div class="exchange-hint">Après le devis, le prestataire fournira une adresse de dépôt temporaire. Vous enverrez vos cryptos depuis votre portefeuille source.</div><div class="exchange-hint">Pour le Togo, la contre-valeur en XOF doit être comprise entre 1 000 et 1 500 000 XOF. Elle sera contrôlée sur le devis réel Yellow Card avant toute confirmation.</div>
@@ -3876,7 +3876,7 @@ function setProfileKycState(status){
  const state=status||'not_started',verified=state==='approved'||state==='verified',rejected=state==='rejected'||state==='failed';
  badge.dataset.kycStatus=state;
  const submitted=!['not_started','not_created','none',''].includes(state);
- icon.textContent=verified?'➜':'!';
+ icon.innerHTML=verified?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.2 3 3 6-6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6m0 3v.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
  icon.classList.toggle('profile-green',verified);icon.classList.toggle('profile-red',!verified);
  description.textContent=verified?'Identité approuvée':rejected?'Dossier refusé — consultez le motif et recommencez':submitted?'Votre dossier a été transmis pour vérification':'Vérification à effectuer';
  chip.style.display=submitted?'inline-flex':'none';chip.classList.toggle('is-verified',verified);chip.classList.toggle('is-pending',submitted&&!verified);
@@ -3985,7 +3985,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
 {country:'BJ',name:'CELTIIS BÉNIN',logo:'Celtiis'},{country:'BJ',name:'MOOV BÉNIN',logo:'Moov'},{country:'BJ',name:'MTN BÉNIN',logo:'MTN'},
 {country:'CI',name:'DJAMO CI',logo:'Djamo'},{country:'CI',name:'ORANGE MONEY CI',logo:'Orange'},{country:'CI',name:'MTN CI',logo:'MTN'},{country:'CI',name:'MOOV CI',logo:'Moov'},{country:'CI',name:'WAVE CI',logo:'Wave'},
 {country:'BF',name:'MOOV BURKINA',logo:'Moov'},{country:'BF',name:'ORANGE MONEY BF',logo:'Orange'},
-{country:'TG',name:'MIX BY YAS TOGO',logo:'Yas'},{country:'TG',name:'MOOV TOGO',logo:'Moov'},{country:'TG',name:'FLOOZ TOGO',logo:'Flooz'},
+{country:'TG',name:'MIXX BY YAS TOGO',logo:'Yas'},{country:'TG',name:'MOOV TOGO',logo:'Moov'},{country:'TG',name:'FLOOZ TOGO',logo:'Flooz'},
 {country:'SN',name:'ORANGE SÉNÉGAL',logo:'Orange'},{country:'SN',name:'WAVE SÉNÉGAL',logo:'Wave'},{country:'SN',name:'FREE MONEY SÉNÉGAL',logo:'Free'},
 {country:'ML',name:'ORANGE MALI',logo:'Orange'},{country:'ML',name:'MOOV MALI',logo:'Moov'},
 {country:'NE',name:'AIRTEL NIGER',logo:'Airtel'},{country:'NE',name:'MOOV NIGER',logo:'Moov'},
@@ -4126,7 +4126,7 @@ if(byId('exchangeConvertReceiveAsset')?.value){updateConvertNetworks('exchangeCo
         const rows=providers.filter(p=>(activeCountry==='ALL'||p.country===activeCountry)&&((p.name+' '+p.logo+' '+p.country+' '+p.countryName).toLowerCase().includes(q)));
         rows.forEach(p=>{const c=countries.find(x=>x.code===p.country)||{};const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';const icon=document.createElement('span');const providerLogoSlug=p.logo==='TMoney'?'yas':p.logo.toLowerCase().replace(/[^a-z0-9]/g,'');icon.className='picker-coin provider-logo provider-logo-'+providerLogoSlug;icon.textContent=({TMoney:'YAS',Celtis:'C',Orange:'O',Moov:'Moov',MTN:'MTN',Wave:'W',Flooz:'F',Airtel:'Air',Telecel:'T',Djamo:'D',Free:'Free',OPay:'OPay',PalmPay:'Palm'})[p.logo]||p.logo.slice(0,3);const providerSlugs={Orange:'orange',MTN:'mtn',Wave:'wave',Moov:'moovafrica',Flooz:'moovafrica',Airtel:'airtel',Free:'free',Yas:'yas',Celtiis:'celtiis',Tigo:'tigo',HaloPesa:'halopesa',MyZaka:'myzaka',TNM:'tnm'};
         const providerColors={Orange:'FFFFFF',MTN:'111111',Wave:'FFFFFF',Moov:'FFFFFF',Airtel:'FFFFFF',Free:'FFFFFF',Yas:'FFFFFF',Celtiis:'FFFFFF',Tigo:'FFFFFF',HaloPesa:'FFFFFF',MyZaka:'FFFFFF',TNM:'FFFFFF'};
-        const officialProviderLogos={Yas:'https://cb2mixx.yas.tg/android-chrome-512x512.png',Moov:'https://moov-africa.tg/favicon.ico',Flooz:'https://upload.wikimedia.org/wikipedia/commons/a/a8/Moov_Money_Flooz.png',OPay:'https://gstatic.opayweb.com/website-ng/img/opay-logo.684aa98.svg',PalmPay:'https://www.palmpay.com/favicon.ico',Orange:'https://www.orange.com/favicon.ico',MTN:'https://www.mtn.com/favicon.ico',Wave:'https://www.wave.com/favicon.ico',Airtel:'https://www.airtel.com/favicon.ico',Free:'https://www.free.sn/favicon.ico',Telecel:'https://telecel.com.gh/favicon.ico'};
+        const officialProviderLogos={Yas:'https://cb2mixx.yas.tg/android-chrome-512x512.png',Moov:'https://moov-africa.tg/favicon.ico',Flooz:'https://upload.wikimedia.org/wikipedia/commons/a/a8/Moov_Money_Flooz.png',OPay:'https://gstatic.opayweb.com/website-ng/img/opay-logo.684aa98.svg',PalmPay:'https://www.palmpay.com/favicon.ico',Orange:'https://cdn.simpleicons.org/orange/FF7900',MTN:'https://cdn.simpleicons.org/mtn/FFCC00',Wave:'https://cdn.simpleicons.org/wave/1DC4B7',Airtel:'https://www.airtel.com/favicon.ico',Free:'https://www.free.sn/favicon.ico',Telecel:'https://telecel.com.gh/favicon.ico',Celtiis:'https://cdn.simpleicons.org/celtiis/E32329',Djamo:'https://djamo.com/favicon.ico'};
         const fallbackLogo=officialProviderLogos[p.logo]||(providerSlugs[p.logo]?'https://cdn.simpleicons.org/'+providerSlugs[p.logo]+'/'+(providerColors[p.logo]||'FFFFFF'):'');
         if(p.logoUrl||fallbackLogo){
           const logo=document.createElement('img');logo.alt='Logo officiel '+p.logo;logo.loading='lazy';logo.decoding='async';
@@ -4617,4 +4617,37 @@ body{position:static!important}
 #userShell #exchangePage .exchange-switch-button{width:46px!important;height:46px!important;flex-basis:46px!important}
 #userShell #exchangePage #exchangeContinue{min-height:54px!important;margin-top:14px!important}
 @media(max-width:420px){#userShell #exchangePage .exchange-panel{padding:10px 11px!important}#userShell #exchangePage .exchange-picker-sheet{padding:14px 14px calc(18px + env(safe-area-inset-bottom))!important}}
+</style><style id="africart-exchange-profile-compact-v151">
+#userShell #exchangePage .exchange-panel{padding:12px 14px!important;border-radius:17px!important}
+#userShell #exchangePage .exchange-panel-heading{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:9px!important;margin:0 0 7px!important}
+#userShell #exchangePage .exchange-panel-heading h3{display:block!important;font-size:11px!important;line-height:1.25!important;letter-spacing:.65px!important}
+#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount),#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount){display:grid!important;grid-template-columns:1fr!important;gap:3px!important;margin:5px 0!important}
+#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount)>span,#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount)>span{display:block!important;font-size:10px!important;font-weight:800!important;letter-spacing:.45px!important;color:#718087!important}
+#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount) input,#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount) input{display:block!important;width:100%!important;min-height:42px!important;padding:4px 0!important;font-size:23px!important;line-height:1.2!important;font-weight:800!important;border:0!important;background:transparent!important}
+#userShell #exchangePage .exchange-picker-button{min-height:38px!important;min-width:108px!important;padding:7px 10px!important;font-size:11px!important}
+#userShell #exchangePage .exchange-switch-button{width:44px!important;height:44px!important;flex-basis:44px!important}
+#userShell #exchangePage .exchange-receive-quote-value{font-size:22px!important;line-height:1.2!important}
+#userShell #exchangePage .exchange-receive-quote-label{font-size:10px!important}
+#userShell #exchangePage .exchange-picker-item .provider-logo{width:38px!important;height:38px!important;min-width:38px!important;flex:0 0 38px!important;display:grid!important;place-items:center!important;overflow:hidden!important;border-radius:50%!important;font-size:10px!important;font-weight:950!important;line-height:1!important}
+#userShell #exchangePage .exchange-picker-item .provider-logo img{display:block!important;width:30px!important;height:30px!important;max-width:30px!important;max-height:30px!important;object-fit:contain!important;opacity:1!important;visibility:visible!important}
+#userShell #exchangePage .exchange-picker-item .provider-logo-mtn{background:#ffcf00!important;color:#161616!important}
+#userShell #exchangePage .exchange-picker-item .provider-logo-yas{background:#ffdc00!important;color:#123c8a!important}
+#userShell #exchangePage .exchange-picker-item .provider-logo-celtiis{background:#e32329!important;color:#fff!important}
+#userShell #exchangePage .exchange-picker-item .provider-logo-djamo{background:#202027!important;color:#fff!important}
+#userShell #exchangePage .exchange-picker-item .provider-logo-orange{background:#f58220!important;color:#fff!important}
+#userShell #exchangePage .exchange-picker-item .provider-logo-moov{background:#1768b2!important;color:#fff!important}
+#userShell #exchangePage .exchange-picker-item .provider-logo-wave{background:#1dc4b7!important;color:#fff!important}
+#userShell #exchangePage .exchange-convert-card{padding:12px 13px!important;border-radius:15px!important}
+#userShell #exchangePage .exchange-convert-label{font-size:9px!important;margin-bottom:7px!important}
+#userShell #exchangePage .exchange-convert-row{min-height:36px!important}
+#userShell #exchangePage .exchange-convert-amount,#userShell #exchangePage .exchange-convert-output{font-size:19px!important}
+#userShell #exchangePage .exchange-asset-trigger{min-height:36px!important;padding:7px 9px!important;font-size:12px!important}
+#userShell #exchangePage .exchange-convert-network,#userShell #exchangePage .exchange-convert-address{margin-top:8px!important}
+#userShell #exchangePage .exchange-convert-network select,#userShell #exchangePage .exchange-convert-address input{min-height:38px!important;padding:8px 10px!important;font-size:11px!important}
+#userShell #exchangePage #exchangeConvertPreview{min-height:43px!important;font-size:12px!important}
+#userShell #profilePage #profileKycIcon{display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important}
+#userShell #profilePage #profileKycIcon svg{display:block!important;width:25px!important;height:25px!important;max-width:25px!important;max-height:25px!important;stroke:currentColor!important}
+#userShell #profilePage #profileKycIcon.profile-red{background:#fff0f0!important;color:#d92f38!important;border-color:#ffd8da!important}
+#userShell #profilePage #profileKycIcon.profile-green{background:#e8f8ee!important;color:#16834b!important;border-color:#c9efd8!important}
+@media(max-width:380px){#userShell #exchangePage .exchange-panel{padding:10px 11px!important}#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount) input,#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount) input{font-size:21px!important}#userShell #exchangePage .exchange-picker-button{min-width:98px!important}}
 </style></body></html>
