@@ -137,7 +137,7 @@ async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" 
     .select("buy_margin_bps,sell_margin_bps,minimum_fee_xof,live_pricing_enabled")
     .eq("policy_key", "default").maybeSingle();
   if (error) throw error;
-  const feeType = transactionType === "Buy" ? "collection" : "payment";
+  const feeType = transactionType === "Buy" ? "receive" : "send";
   const cacheKey = country + ":" + currency + ":" + feeType;
   let feeConfig = yellowCardFeeConfigCache.get(cacheKey);
   if (forceRefresh || !feeConfig || feeConfig.expiresAt <= Date.now()) {
@@ -156,11 +156,11 @@ async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" 
   const actualMinimum = Number(partnerSchedule.minFeeLocal ?? partnerSchedule.minimumFeeLocal ?? partnerSchedule.min_fee_local ?? 0);
   const flatFee = Number(partnerSchedule.flatFeeLocal ?? partnerSchedule.flat_fee_local ?? 0);
   const tiers = Array.isArray(partnerSchedule.tieredFees) ? partnerSchedule.tieredFees : [];
+  const quoteFee = Number(quote?.partnerFeeLocal ?? quote?.partner_fee_local ?? quote?.partnerFeeAmountLocal ?? quote?.partner_fee_amount_local ?? 0);
   const baseLocal = transactionType === "Buy"
     ? inputLocalAmount
-    : Number(quote?.convertedAmount ?? quote?.localAmount ?? quote?.local_amount ?? 0);
+    : Number(quote?.convertedAmount ?? quote?.localAmount ?? quote?.local_amount ?? quote?.fiatReceived ?? quote?.fiat_received ?? 0) + quoteFee;
   const expectedFee = Math.max(expectedMinimum, Math.round(baseLocal * expectedBps / 10000));
-  const quoteFee = Number(quote?.partnerFeeAmountLocal ?? quote?.partner_fee_amount_local ?? 0);
   const partner_fee_configured = currency === "XOF" &&
     policy?.live_pricing_enabled === true &&
     Number.isFinite(baseLocal) && baseLocal > 0 &&
@@ -439,7 +439,7 @@ Deno.serve(async (req: Request) => {
       if (!["Buy","Sell"].includes(transactionType) || !/^[A-Z]{3}$/.test(currency) || !/^[A-Z]{2}$/.test(country) || !coin || !network || !channelId || ((Number.isFinite(localAmount) && localAmount > 0) === (Number.isFinite(cryptoAmount) && cryptoAmount > 0))) {
         return json({ error: "Renseignez le type Buy/Sell, la devise, la crypto, le réseau, le channel et un seul montant." }, 400);
       }
-      const quoteBody: Record<string, unknown> = { transactionType, currency, coin, network, channelId };
+      const quoteBody: Record<string, unknown> = { transactionType, currency, coin, network, channelId, directSettlement: true };
       if (Number.isFinite(localAmount) && localAmount > 0) quoteBody.localAmount = localAmount;
       else quoteBody.cryptoAmount = cryptoAmount;
       const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
@@ -492,7 +492,7 @@ Deno.serve(async (req: Request) => {
 
       const quoteBody: Record<string, unknown> = {
         transactionType: direction === "receive" ? "Buy" : "Sell",
-        currency, coin, network, channelId,
+        currency, coin, network, channelId, directSettlement: true,
       };
       if (direction === "receive") quoteBody.localAmount = localAmount;
       else quoteBody.cryptoAmount = cryptoAmount;
@@ -501,7 +501,7 @@ Deno.serve(async (req: Request) => {
       const pricing = await partnerFeePricing(admin, quote, direction === "receive" ? "Buy" : "Sell", direction === "receive" ? localAmount : 0, currency, country, true);
       if (!pricing.partner_fee_configured) return json({ error: "La commission partenaire Yellow Card ne correspond pas à la politique de tarification AfriCard. Aucune transaction n'a été lancée." }, 409);
       const quotedLocalAmount = direction === "send"
-        ? Number(quote?.localAmount ?? quote?.convertedAmount ?? quote?.converted_amount ?? 0)
+        ? Number(quote?.fiatReceived ?? quote?.fiat_received ?? quote?.localAmount ?? quote?.convertedAmount ?? quote?.converted_amount ?? 0)
         : localAmount;
       if (direction === "send" && (!Number.isFinite(quotedLocalAmount) || quotedLocalAmount <= 0)) {
         return json({ error: "Le devis Yellow Card ne fournit pas de montant local exploitable. Aucune commande n'a été envoyée." }, 502);
@@ -514,7 +514,7 @@ Deno.serve(async (req: Request) => {
         provider_last_status: "submission_started", quote_expires_at: quote?.expiresAt || quote?.expireAt || null,
         quote_rate: Number(quote?.rate || quote?.exchangeRate || 0) || null,
         provider_fee: Number(quote?.totalFees || quote?.fee || 0) || null,
-        output_amount: Number(direction === "receive" ? quote?.cryptoAmount || quote?.outputAmount || 0 : quotedLocalAmount) || null,
+        output_amount: Number(direction === "receive" ? quote?.cryptoReceived || quote?.crypto_received || quote?.cryptoAmount || quote?.outputAmount || 0 : quotedLocalAmount) || null,
         updated_at: new Date().toISOString(),
       }).eq("id", order.id).eq("user_id", user.id).eq("status", "draft").select("id").maybeSingle();
       if (reservation.error) throw reservation.error;
