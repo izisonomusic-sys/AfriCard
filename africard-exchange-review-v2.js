@@ -100,8 +100,8 @@ const showReview=m=>{
  addRow(host,b?'Vous recevez':'Moyen de réception',b?(coin+' · '+net):(operator+' · '+(countryNames[country]||country)));
  addRow(host,'Numéro Mobile Money',tel);
  addRow(host,b?'Adresse de réception':'Adresse du portefeuille source',address);
- addRow(host,'Frais prestataire',q?'Inclus dans la cotation sécurisée':'En attente de la cotation API','afriReviewFeeRow');
- addRow(host,'Montant net estimé',q?fmt(q.amountOut,8)+' '+String(q.asset||coin):'En attente de la cotation API','afriReviewQuoteRow');
+ const feeValue=addRow(host,'Frais prestataire',q?'Inclus dans la cotation sécurisée':'En attente de la cotation API','afriReviewFeeRow');feeValue.id='afriReviewFeeValue';
+ const quoteValue=addRow(host,'Montant net estimé',q?fmt(q.amountOut,8)+' '+String(q.asset||coin):'En attente de la cotation API','afriReviewQuoteRow');quoteValue.id='afriReviewQuoteValue';
  const notice=$('exchangeProviderNotice');if(notice)notice.textContent='Récapitulatif uniquement. Aucun paiement Mobile Money, transfert crypto ni ordre fournisseur ne sera lancé ici. La création de commande restera verrouillée jusqu’à la configuration et l’activation autorisée de l’API.';
  const pay=$('exchangePayButton');if(pay){pay.disabled=true;pay.textContent='API fournisseur à connecter';pay.onclick=null;}
  const status=$('exchangePayStatus');if(status){status.textContent='Votre demande n’a pas été envoyée au fournisseur. Vérifiez les informations ci-dessus.';status.className='notice';status.classList.remove('hidden');}
