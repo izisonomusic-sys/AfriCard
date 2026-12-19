@@ -4199,4 +4199,113 @@ body{position:static!important}
 #userShell .af-card-recharge-page>.section,#userShell #depositPage>.section{margin-top:10px}
 #userShell #topupPageStatus:empty{display:none}
 </style>
+
+<script id="africard-exchange-live-quote-v1">
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const format=(value,decimals=8)=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:decimals}).format(value);
+ let quoteTimer=null,quoteSequence=0,lastQuoteKey='';
+ function insertQuoteBoxes(){
+  const buyNetwork=byId('exchangeBuyNetwork')?.closest('.field');
+  const sellPhone=byId('exchangeReceivePhone')?.closest('.field');
+  if(buyNetwork&&!byId('exchangeLiveQuoteBuy')){
+   const box=document.createElement('div');box.id='exchangeLiveQuoteBuy';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;buyNetwork.insertAdjacentElement('afterend',box);
+  }
+  if(sellPhone&&!byId('exchangeLiveQuoteSell')){
+   const box=document.createElement('div');box.id='exchangeLiveQuoteSell';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;sellPhone.insertAdjacentElement('afterend',box);
+  }
+ }
+ function activeBox(buy){return byId(buy?'exchangeLiveQuoteBuy':'exchangeLiveQuoteSell')}
+ function invalidate(message){
+  window.__afriExchangeLiveQuote={valid:false};
+  const buy=window.__afriExchangeDirection==='buy',box=activeBox(buy);
+  if(box){box.hidden=!message;box.textContent=message||''}
+  syncButton();
+ }
+ function syncButton(){
+  const button=byId('exchangeContinue'),mode=window.__afriExchangeDirection;
+  if(!button||!['buy','sell'].includes(mode))return;
+  const buy=mode==='buy',selection=window.__afriExchangeSelections?.[buy?'give':'receive'];
+  const amount=Number(byId(buy?'exchangeFiatAmount':'exchangeCryptoAmount')?.value||0);
+  const asset=byId(buy?'exchangeBuyAsset':'exchangeSellAsset')?.value||'';
+  const network=byId(buy?'exchangeBuyNetwork':'exchangeSellNetwork')?.value||'';
+  const phone=(byId(buy?'exchangePhone':'exchangeReceivePhone')?.value||'').trim();
+  const address=(byId(buy?'exchangeReceiveAddress':'exchangeSendAddress')?.value||'').trim();
+  const validFields=Number.isFinite(amount)&&amount>0&&!!selection?.channelId&&!!selection?.networkId&&!!asset&&!!network&&/^\+[1-9]\d{7,14}$/.test(phone)&&address.length>=12&&!/\s/.test(address);
+  const quote=window.__afriExchangeLiveQuote;
+  button.disabled=!(validFields&&quote?.valid===true&&Date.now()<Number(quote.expiresAt||0));
+ }
+ async function refreshQuote(){
+  const mode=window.__afriExchangeDirection;
+  if(!['buy','sell'].includes(mode)){window.__afriExchangeLiveQuote={valid:false};return}
+  const buy=mode==='buy',box=activeBox(buy),selection=window.__afriExchangeSelections?.[buy?'give':'receive'];
+  const amount=Number(byId(buy?'exchangeFiatAmount':'exchangeCryptoAmount')?.value||0);
+  const asset=byId(buy?'exchangeBuyAsset':'exchangeSellAsset')?.value||'';
+  const network=byId(buy?'exchangeBuyNetwork':'exchangeSellNetwork')?.value||'';
+  if(!box)return;
+  const key=[mode,amount,selection?.country,selection?.currency,selection?.channelId,selection?.networkId,asset,network].join('|');
+  if(!Number.isFinite(amount)||amount<=0||!selection?.channelId||!selection?.networkId||!asset||!network){
+   lastQuoteKey='';invalidate('Choisissez le pays, l’opérateur, la crypto et le réseau, puis saisissez le montant.');return;
+  }
+  if(key===lastQuoteKey&&window.__afriExchangeLiveQuote?.valid&&Date.now()<Number(window.__afriExchangeLiveQuote.expiresAt||0)){syncButton();return}
+  lastQuoteKey=key;
+  const seq=++quoteSequence;
+  window.__afriExchangeLiveQuote={valid:false};syncButton();box.hidden=false;box.textContent='Calcul du montant…';
+  const client=window.__afriSupabaseClient;
+  if(!client){invalidate('Cotation indisponible pour le moment.');return}
+  try{
+   const request={action:'quote',transactionType:buy?'Buy':'Sell',currency:String(selection.currency||'XOF').toUpperCase(),coin:asset,network,channelId:String(selection.channelId),...(buy?{localAmount:amount}:{cryptoAmount:amount})};
+   const {data,error}=await client.functions.invoke('africard-yellowcard',{body:request});
+   if(seq!==quoteSequence)return;
+   if(error||data?.error||data?.pricing?.partner_fee_configured!==true)throw new Error('quote_unavailable');
+   const quote=data.quote||{};
+   const output=buy?Number(quote.cryptoAmount||quote.outputAmount||0):Number(quote.localAmount||quote.convertedAmount||quote.converted_amount||0);
+   if(!Number.isFinite(output)||output<=0)throw new Error('quote_amount_unavailable');
+   const currency=String(selection.currency||'XOF').toUpperCase();
+   box.hidden=false;
+   box.textContent=buy?'Vous recevrez '+format(output,8)+' '+asset:'Vous recevrez '+format(output,0)+' '+(currency==='XOF'?'FCFA':currency);
+   window.__afriExchangeLiveQuote={valid:true,key,amountOut:output,asset:buy?asset:currency,expiresAt:Date.now()+45000};
+   syncButton();
+  }catch(_){
+   if(seq!==quoteSequence)return;
+   window.__afriExchangeLiveQuote={valid:false};box.hidden=false;box.textContent='Montant indisponible pour le moment.';syncButton();
+  }
+ }
+ function scheduleQuote(){clearTimeout(quoteTimer);quoteTimer=setTimeout(refreshQuote,450)}
+ window.__afriCheckExchangeReadiness=async()=>{
+  const button=byId('exchangePayButton');if(!button)return;
+  const client=window.__afriSupabaseClient;if(!client){button.disabled=true;return}
+  try{
+   const {data,error}=await client.functions.invoke('africard-yellowcard',{body:{action:'public-readiness'}});
+   if(error||data?.transactions_enabled!==true){
+    button.disabled=true;button.textContent='Transactions bientôt disponibles';
+    const notice=byId('exchangeProviderNotice');
+    if(notice)notice.textContent='Les transactions Yellow Card restent verrouillées en attendant la validation et l’activation de la production. Votre demande reste en brouillon : aucun paiement ni dépôt crypto ne sera lancé.';
+   }else{button.disabled=false;button.textContent=window.__afriExchangeDirection==='sell'?'Confirmer la vente':"Confirmer l'achat"}
+  }catch(_){button.disabled=true;button.textContent='Transactions indisponibles'}
+ };
+ function init(){
+  insertQuoteBoxes();
+  ['exchangeFiatAmount','exchangeCryptoAmount','exchangeBuyAsset','exchangeSellAsset','exchangeBuyNetwork','exchangeSellNetwork','exchangeCountry','exchangeReceiveCountry','exchangeOperator','exchangeReceiveOperator'].forEach(id=>{
+   const el=byId(id);if(!el)return;
+   el.addEventListener('input',scheduleQuote);el.addEventListener('change',scheduleQuote);
+  });
+  ['exchangePhone','exchangeReceivePhone','exchangeReceiveAddress','exchangeSendAddress'].forEach(id=>{
+   const el=byId(id);if(!el)return;el.addEventListener('input',syncButton);el.addEventListener('change',syncButton);
+  });
+  window.addEventListener('afri-exchange-selection-changed',scheduleQuote);
+  document.querySelectorAll('[data-exchange-mode]').forEach(button=>button.addEventListener('click',()=>{window.__afriExchangeLiveQuote={valid:false};lastQuoteKey='';scheduleQuote()}));
+  scheduleQuote();window.__afriCheckExchangeReadiness?.();
+ }
+ if(document.readyState==='complete')setTimeout(init,100);else window.addEventListener('load',()=>setTimeout(init,100),{once:true});
+})();
+</script>
+<style id="africard-exchange-live-quote-style-v1">
+#exchangePage .exchange-live-quote{margin:7px 0 11px;padding:9px 11px;border:1px solid #b8dfc9;border-radius:11px;background:#f0faf4;color:#176348;font-size:13px;font-weight:800;line-height:1.45}
+#exchangePage .exchange-live-quote[hidden]{display:none!important}
+#exchangePage #exchangeContinue:disabled{opacity:.48;cursor:not-allowed}
+#exchangePage #exchangePhone,#exchangePage #exchangeReceivePhone{display:block!important}
+#exchangePage .exchange-customer-details label{display:none!important}
+</style>
+
 </body></html>
