@@ -3991,10 +3991,10 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       });
       if(!countries.length){channelCatalog=[];throw new Error('Aucun pays Mobile Money actif n’est actuellement proposé par Yellow Card.');}
     }
-    async function loadProviderNetworks(country){
+    async function loadProviderNetworks(country,assign=true){
       const direction=activeSide==='give'?'receive':'send';
       const cacheKey=country+':'+direction;
-      if(providerNetworksCache[cacheKey]){providers=providerNetworksCache[cacheKey];return}
+      if(providerNetworksCache[cacheKey]){if(assign)providers=providerNetworksCache[cacheKey];return providerNetworksCache[cacheKey]}
       const meta=westAfricaExchangeCountries.find(c=>c.code===country)||countries.find(c=>c.code===country);
       const channels=channelCatalog.filter(c=>{
         const cCountry=String(c.country||c.countryCode||'').toUpperCase();
@@ -4018,11 +4018,13 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
           return {country,countryName:meta?.name||country,countryFlag:meta?.flag||flagFor(country),currency:meta?.currency||String(channel.currency||channel.currencyCode||'XOF').toUpperCase(),name:displayName,providerName:rawName,logo,logoUrl:typeof network.logoUrl==='string'?network.logoUrl:typeof network.logoUrl?.url==='string'?network.logoUrl.url:typeof network.logo==='string'?network.logo:typeof network.logo?.url==='string'?network.logo.url:String(network.iconUrl||''),channelId,networkId};
         }).filter(Boolean);
       }));
-      providers=groups.flat();
+      const combined=groups.flat();
       const unique=new Map();
-      providers.forEach(p=>{const key=p.country+':'+p.channelId+':'+p.networkId;if(!unique.has(key))unique.set(key,p)});
-      providers=[...unique.values()];
-      providerNetworksCache[cacheKey]=providers;
+      combined.forEach(p=>{const key=p.country+':'+p.channelId+':'+p.networkId;if(!unique.has(key))unique.set(key,p)});
+      const result=[...unique.values()];
+      providerNetworksCache[cacheKey]=result;
+      if(assign)providers=result;
+      return result;
     }
     async function loadAllProviderNetworks(){
       const direction=activeSide==='give'?'receive':'send';
@@ -4030,8 +4032,8 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       if(providerNetworksCache[cacheKey]){providers=providerNetworksCache[cacheKey];return}
       const combined=[];
       for(const country of countries){
-        await loadProviderNetworks(country.code);
-        combined.push(...providers);
+        const countryRows=await loadProviderNetworks(country.code,false);
+        combined.push(...countryRows);
       }
       const unique=new Map();
       combined.forEach(p=>{const key=p.country+':'+p.channelId+':'+p.networkId;if(!unique.has(key))unique.set(key,p)});
