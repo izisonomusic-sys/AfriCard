@@ -3167,17 +3167,17 @@ function setExchangeGroup(id,enabled){
  const group=$(id);group.hidden=!enabled;
  group.querySelectorAll('input,select').forEach(el=>{el.disabled=!enabled;el.required=enabled&&el.dataset.required==='true'});
 }
-function exchangeNetworks(asset){
+function exchangeNetworks(asset,direction='send'){
  const map={
-  USDT:[['TRC20','TRON (TRC20)'],['CELO','Celo'],['SOL','Solana'],['POL','Polygon']],
-  USDC:[['ERC20','Ethereum (ERC20)'],['XLM','Stellar'],['SOL','Solana'],['BASE','Base']],
-  PYUSD:[['ERC20','Ethereum (ERC20)']]
+  USDT:{send:[['TRC20','TRON (TRC20)'],['CELO','Celo'],['SOL','Solana'],['POL','Polygon']],receive:[['TRC20','TRON (TRC20)'],['CELO','Celo'],['SOL','Solana'],['POL','Polygon']]},
+  USDC:{send:[['ERC20','Ethereum (ERC20)'],['XLM','Stellar'],['SOL','Solana'],['BASE','Base']],receive:[['ERC20','Ethereum (ERC20)'],['XLM','Stellar'],['SOL','Solana'],['BASE','Base'],['CELO','Celo']]},
+  PYUSD:{send:[['ERC20','Ethereum (ERC20)']],receive:[['ERC20','Ethereum (ERC20)']]}
  };
- return map[asset]||[];
+ return map[asset]?.[direction]||map[asset]?.send||[];
 }
 function updateExchangeNetworks(assetId,networkId){
  const asset=$(assetId).value,select=$(networkId);select.replaceChildren();
- exchangeNetworks(asset).forEach(n=>select.add(new Option(n[1],n[0])));
+ exchangeNetworks(asset,assetId==='exchangeBuyAsset'?'receive':'send').forEach(n=>select.add(new Option(n[1],n[0])));
 }
 function setExchangeDirection(mode){
  exchangeDirection=mode;window.__afriExchangeDirection=mode;
@@ -3223,7 +3223,7 @@ updateExchangeNetworks('exchangeSellAsset','exchangeSellNetwork');
 });
 function updateConvertNetworks(assetId,networkId){
  const select=$(networkId);select.replaceChildren();
- exchangeNetworks($(assetId).value).forEach(n=>select.add(new Option(n[1],n[0])));
+ exchangeNetworks($(assetId).value,'send').forEach(n=>select.add(new Option(n[1],n[0])));
 }
 function closeConvertMenus(){
  ['exchangeGiveAssetMenu','exchangeReceiveAssetMenu'].forEach(id=>$(id).hidden=true);
@@ -3386,9 +3386,9 @@ const exchangeMoneyProviders=[
  {country:'NG',name:'OPAY NIGERIA',logo:'OPay'},{country:'NG',name:'PALMPAY NIGERIA',logo:'PalmPay'}
 ];
 const exchangeCryptoAssets=[
- {code:'USDT',name:'Tether USD',logo:'₮',networks:['TRC20','CELO','SOL','POL'],provider:'yellowcard'},
- {code:'USDC',name:'USD Coin',logo:'◎',networks:['ERC20','XLM','SOL','BASE'],provider:'yellowcard'},
- {code:'PYUSD',name:'PayPal USD',logo:'P',networks:['ERC20'],provider:'yellowcard'}
+ {code:'USDT',name:'Tether USD',logo:'₮',sendNetworks:['TRC20','CELO','SOL','POL'],receiveNetworks:['TRC20','CELO','SOL','POL'],provider:'yellowcard'},
+ {code:'USDC',name:'USD Coin',logo:'◎',sendNetworks:['ERC20','XLM','SOL','BASE'],receiveNetworks:['ERC20','XLM','SOL','BASE','CELO'],provider:'yellowcard'},
+ {code:'PYUSD',name:'PayPal USD',logo:'P',sendNetworks:['ERC20'],receiveNetworks:['ERC20'],provider:'yellowcard'}
 ];function notice(];function notice(t,type=''){const n=$('status');n.textContent=t;n.className='notice '+type}
 function setMode(m){mode=m;window.__afriAuthMode=m;$('loginTab').classList.toggle('active',m==='login');$('signupTab').classList.toggle('active',m==='signup');$('nameField').classList.toggle('hidden',m!=='signup');$('phoneField').classList.toggle('hidden',m!=='signup');$('countryField').classList.toggle('hidden',m!=='signup');$('referralCodeField').classList.toggle('hidden',m!=='signup');$('confirmField').classList.toggle('hidden',m!=='signup');$('authTitle').textContent=m==='login'?'Connexion':'Créer mon compte';$('authSub').textContent=m==='login'?'Accédez à votre espace AfriCart.':'Rejoignez AfriCart en quelques instants.';$('submitBtn').textContent=m==='login'?'Se connecter':'Créer mon compte';$('password').value='';$('confirmPassword').value='';$('status').textContent='';$('status').className='notice hidden'}
 window.__afriSetAuthMode=setMode;
@@ -3958,9 +3958,9 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       providerNetworksCache[cacheKey]=providers;
     }
     const assets=[
-      {code:'USDT',name:'TETHER USD',symbol:'₮',networks:[['TRC20','TRON (TRC20)'],['CELO','Celo'],['SOL','Solana'],['POL','Polygon']]},
-      {code:'USDC',name:'USD COIN',symbol:'◎',networks:[['ERC20','Ethereum (ERC20)'],['XLM','Stellar'],['SOL','Solana'],['BASE','Base']]},
-      {code:'PYUSD',name:'PAYPAL USD',symbol:'P',networks:[['ERC20','Ethereum (ERC20)']]}
+      {code:'USDT',name:'TETHER USD',symbol:'₮',sendNetworks:[['TRC20','TRON (TRC20)'],['CELO','Celo'],['SOL','Solana'],['POL','Polygon']],receiveNetworks:[['TRC20','TRON (TRC20)'],['CELO','Celo'],['SOL','Solana'],['POL','Polygon']]},
+      {code:'USDC',name:'USD COIN',symbol:'◎',sendNetworks:[['ERC20','Ethereum (ERC20)'],['XLM','Stellar'],['SOL','Solana'],['BASE','Base']],receiveNetworks:[['ERC20','Ethereum (ERC20)'],['XLM','Stellar'],['SOL','Solana'],['BASE','Base'],['CELO','Celo']]},
+      {code:'PYUSD',name:'PAYPAL USD',symbol:'P',sendNetworks:[['ERC20','Ethereum (ERC20)']],receiveNetworks:[['ERC20','Ethereum (ERC20)']]}
     ];
     const selections={give:null,receive:null};
     let activeSide='give',activeCategory='mobile_money',activeCountry='ALL',activeAsset=null;
@@ -4051,7 +4051,8 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
     function chooseAsset(a){
       activeAsset=a;items.replaceChildren();
       const title=document.createElement('div');title.className='exchange-picker-section';title.textContent='CHOISIR LE RÉSEAU · '+a.name;items.appendChild(title);
-      a.networks.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';const icon=document.createElement('span');icon.className='picker-coin crypto-logo crypto-logo-'+activeAsset.code.toLowerCase().replace(/[^a-z0-9]/g,'');icon.textContent=activeAsset.symbol;const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');name.textContent=n[1];sub.textContent='Réseau de réception / envoi';copy.append(name,sub);b.append(icon,copy);b.onclick=()=>{const opposite=activeSide==='give'?'receive':'give';const expectedMode=modeFor(activeSide,'crypto');const activeMode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode;if(activeMode!==expectedMode){const tab=document.querySelector('[data-exchange-mode="'+expectedMode+'"]');if(tab)tab.click();selections[opposite]=null}updateUnderlying(activeSide,'crypto',a.code,n[0],null,null);selections[activeSide]={type:'crypto',label:a.name+' · '+n[0],asset:a.code,network:n[0]};window.__afriExchangeSelections=selections;afterSelection()};items.appendChild(b)});
+      const assetNetworks=modeFor(activeSide,'crypto')==='buy'?a.receiveNetworks:a.sendNetworks;
+      assetNetworks.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';const icon=document.createElement('span');icon.className='picker-coin crypto-logo crypto-logo-'+activeAsset.code.toLowerCase().replace(/[^a-z0-9]/g,'');icon.textContent=activeAsset.symbol;const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');name.textContent=n[1];sub.textContent='Réseau de réception / envoi';copy.append(name,sub);b.append(icon,copy);b.onclick=()=>{const opposite=activeSide==='give'?'receive':'give';const expectedMode=modeFor(activeSide,'crypto');const activeMode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode;if(activeMode!==expectedMode){const tab=document.querySelector('[data-exchange-mode="'+expectedMode+'"]');if(tab)tab.click();selections[opposite]=null}updateUnderlying(activeSide,'crypto',a.code,n[0],null,null);selections[activeSide]={type:'crypto',label:a.name+' · '+n[0],asset:a.code,network:n[0]};window.__afriExchangeSelections=selections;afterSelection()};items.appendChild(b)});
     }
     function afterSelection(){
       shell.classList.toggle('exchange-configured',!!(selections.give&&selections.receive));
