@@ -4015,6 +4015,33 @@ if(assign)providers=result;return result;
 providers=localMoneyCatalog.map(p=>{const m=countries.find(x=>x.code===p.country)||{};return {...p,countryName:m.name||p.country,countryFlag:m.flag||flagFor(p.country),currency:m.currency||'XOF',providerName:p.name,channelId:'',networkId:''}});
 }
     let assets=[],cryptoCatalogLoaded=false;
+    // Helpers locaux : ce runtime est une IIFE distincte du script principal.
+    function updatePickerAssetNetworks(assetId,networkId,direction){
+      const asset=byId(assetId)?.value||'';
+      const select=byId(networkId);
+      if(!select)return;
+      select.replaceChildren(new Option('Sélectionner un réseau',''));
+      const entry=assets.find(x=>String(x.code).toUpperCase()===String(asset).toUpperCase());
+      const rows=entry?.[direction==='receive'?'receiveNetworks':'sendNetworks']||[];
+      rows.forEach(n=>{const row=Array.isArray(n)?n:[n.network||n.code,n.name||n.label||n.network||n.code];if(row[0])select.add(new Option(row[1],row[0]))});
+    }
+    function updatePickerConvertNetworks(assetId,networkId){
+      updatePickerAssetNetworks(assetId,networkId,'send');
+    }
+    function updatePickerConvertTrigger(side){
+      const give=side==='give';
+      const trigger=byId(give?'exchangeGiveAssetTrigger':'exchangeReceiveAssetTrigger');
+      const symbol=byId(give?'exchangeGiveAssetSymbol':'exchangeReceiveAssetSymbol');
+      const asset=byId(give?'exchangeConvertGiveAsset':'exchangeConvertReceiveAsset')?.value||'';
+      if(!trigger||!symbol)return;
+      symbol.textContent=asset;
+      trigger.querySelector('.exchange-convert-asset-logo')?.remove();
+      const entry=assets.find(x=>x.code===asset);
+      const holder=document.createElement('span');holder.className='exchange-convert-asset-logo';holder.setAttribute('aria-hidden','true');
+      if(entry?.logoUrl){const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.src=entry.logoUrl;img.onerror=()=>img.remove();holder.appendChild(img)}
+      if(!holder.childElementCount)holder.textContent=entry?.symbol||asset.slice(0,3);
+      trigger.insertBefore(holder,symbol);
+    }
     async function loadCryptoAssets(){
 if(cryptoCatalogLoaded&&assets.length)return;
 assets=localCryptoCatalog.map(x=>({code:x.code,name:x.name,symbol:x.symbol,logoUrl:'https://assets.coincap.io/assets/icons/'+x.code.toLowerCase()+'@2x.png',sendNetworks:x.networks,receiveNetworks:x.networks}));
@@ -4025,10 +4052,10 @@ assets.forEach(x=>select.add(new Option(x.code+' — '+x.name,x.code)));
 if(assets.some(x=>x.code===old))select.value=old;else if(id.startsWith('exchangeConvert'))select.value='USDT';
 });
 cryptoCatalogLoaded=true;
-if(byId('exchangeBuyAsset')?.value)updateExchangeNetworks('exchangeBuyAsset','exchangeBuyNetwork');
-if(byId('exchangeSellAsset')?.value)updateExchangeNetworks('exchangeSellAsset','exchangeSellNetwork');
-if(byId('exchangeConvertGiveAsset')?.value){updateConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');updateConvertAssetTrigger('give')}
-if(byId('exchangeConvertReceiveAsset')?.value){updateConvertNetworks('exchangeConvertReceiveAsset','exchangeConvertReceiveNetwork');updateConvertAssetTrigger('receive')}
+if(byId('exchangeBuyAsset')?.value)updatePickerAssetNetworks('exchangeBuyAsset','exchangeBuyNetwork','receive');
+if(byId('exchangeSellAsset')?.value)updatePickerAssetNetworks('exchangeSellAsset','exchangeSellNetwork','send');
+if(byId('exchangeConvertGiveAsset')?.value){updatePickerConvertNetworks('exchangeConvertGiveAsset','exchangeConvertGiveNetwork');updatePickerConvertTrigger('give')}
+if(byId('exchangeConvertReceiveAsset')?.value){updatePickerConvertNetworks('exchangeConvertReceiveAsset','exchangeConvertReceiveNetwork');updatePickerConvertTrigger('receive')}
 }
     const selections={give:null,receive:null};
     let activeSide='give',activeCategory='mobile_money',activeCountry='',activeAsset=null;
@@ -4380,7 +4407,7 @@ body{position:static!important}
   if(!box)return;
   const key=[mode,amount,selection?.country,selection?.currency,selection?.channelId,selection?.networkId,asset,network].join('|');
   if(!Number.isFinite(amount)||amount<=0||!selection?.channelId||!selection?.networkId||!asset||!network){
-   lastQuoteKey='';invalidate('Choisissez le moyen de paiement, la cryptomonnaie et le réseau, puis saisissez le montant.');return;
+   lastQuoteKey='';invalidate('');return;
   }
   if(key===lastQuoteKey&&window.__afriExchangeLiveQuote?.valid&&Date.now()<Number(window.__afriExchangeLiveQuote.expiresAt||0)){syncButton();return}
   lastQuoteKey=key;
