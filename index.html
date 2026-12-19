@@ -2917,7 +2917,7 @@ let activeCardPaymentIntent=null;let cardPaymentPollTimer=null,cardPaymentPollAt
 function setCardIssuanceMessage(message,kind='pending'){
  const box=$('cardIssuanceStatus');if(!box)return;box.textContent=message;box.className=kind==='success'?'notice success':kind==='error'?'notice error':'notice card-issuance-pending';box.classList.remove('hidden');
 }
-const AFRICARD_VAPID_PUBLIC_KEY='BJRmUXstLwPAAnN7BJT0IWoz0CVBI54wY2pqVpyu_lH7AbcQUaV_wAVRJ-SLDXDqJ8Q28boNSTXzflee1haU8BA';
+const AFRICARD_VAPID_PUBLIC_KEY='BNlqzB071UqKmFpAu06H_5zaWNw7ueBcY-XVEw3cRk_SbRPbMY23p7FjOSaM27LTlyh04tus2QGWzc6mOTVu0CQ';
 let notificationRows=[],notificationRealtimeChannel=null,notificationLoadInFlight=false;
 function afriBase64UrlToBytes(value){const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function setAfriPushNotifications(enabled){
