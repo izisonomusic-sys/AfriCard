@@ -135,6 +135,19 @@ function dobForYellowCard(value: string) {
   if (!m) throw new Error("La date de naissance KYC doit être au format AAAA-MM-JJ.");
   return m[2] + "/" + m[3] + "/" + m[1];
 }
+async function calculateQuotePricing(admin:any,transactionType:string,quote:any,requestedLocalAmount:number){
+ const {data:policy,error}=await admin.from("crypto_exchange_margin_policy").select("buy_margin_bps,sell_margin_bps,minimum_fee_xof,live_pricing_enabled").eq("policy_key","default").maybeSingle();
+ if(error)throw error;
+ const buy=transactionType==="Buy";
+ const localAmount=buy?Number(requestedLocalAmount):Number(quote?.localAmount??quote?.convertedAmount??quote?.converted_amount??quote?.local_amount??0);
+ const marginBps=Number(buy?policy?.buy_margin_bps:policy?.sell_margin_bps);
+ const minimumFee=Number(policy?.minimum_fee_xof);
+ const expectedFee=Number.isFinite(localAmount)&&localAmount>0&&Number.isFinite(marginBps)&&Number.isFinite(minimumFee)?Math.max(Math.round(localAmount*marginBps/10000),minimumFee):0;
+ const feeSources=[quote?.partnerFeeAmountLocal,quote?.partner_fee_amount_local,quote?.fees?.partnerFeeAmountLocal,quote?.feeBreakdown?.partnerFeeAmountLocal,quote?.partnerFee?.localAmount];
+ const providerFee=feeSources.map(Number).find(value=>Number.isFinite(value)&&value>=0);
+ const configured=policy?.live_pricing_enabled===true&&expectedFee>0&&providerFee!==undefined&&Math.abs(providerFee-expectedFee)<=1;
+ return {partner_fee_configured:configured,live_pricing_enabled:policy?.live_pricing_enabled===true,margin_bps:Number.isFinite(marginBps)?marginBps:null,minimum_fee_xof:Number.isFinite(minimumFee)?minimumFee:null,expected_fee_xof:expectedFee,provider_fee_xof:providerFee??null,local_amount_xof:localAmount};
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -372,8 +385,10 @@ Deno.serve(async (req: Request) => {
       const quoteBody: Record<string, unknown> = { transactionType, currency, coin, network, channelId };
       if (Number.isFinite(localAmount) && localAmount > 0) quoteBody.localAmount = localAmount;
       else quoteBody.cryptoAmount = cryptoAmount;
-      const quote = await ycRequest("/business/api/quote", "POST", quoteBody);
-      return json({ quote, provider: "Yellow Card" });
+      const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
+      const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
+      const pricing = await calculateQuotePricing(admin, transactionType, quote, Number.isFinite(localAmount) && localAmount > 0 ? localAmount : 0);
+      return json({ quote, pricing, provider: "Yellow Card" });
     }
     if (action === "create-order") {
       if (Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") !== "true") {
@@ -426,6 +441,10 @@ Deno.serve(async (req: Request) => {
       else quoteBody.cryptoAmount = cryptoAmount;
       const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
       const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
+      const pricing = await calculateQuotePricing(admin, direction === "receive" ? "Buy" : "Sell", quote, direction === "receive" ? localAmount : 0);
+      if (!pricing.partner_fee_configured) {
+        return json({ error: "Le devis Yellow Card ne confirme pas les frais AfriCard configurés. Aucun ordre ni paiement n'a été lancé.", pricing }, 409);
+      }
       const quotedLocalAmount = direction === "send"
         ? Number(quote?.localAmount ?? quote?.convertedAmount ?? quote?.converted_amount ?? 0)
         : localAmount;
