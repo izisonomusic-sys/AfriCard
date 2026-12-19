@@ -157,9 +157,11 @@ async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" 
   const flatFee = Number(partnerSchedule.flatFeeLocal ?? partnerSchedule.flat_fee_local ?? 0);
   const tiers = Array.isArray(partnerSchedule.tieredFees) ? partnerSchedule.tieredFees : [];
   const quoteFee = Number(quote?.partnerFeeLocal ?? quote?.partner_fee_local ?? quote?.partnerFeeAmountLocal ?? quote?.partner_fee_amount_local ?? 0);
+  const serviceFee = Number(quote?.serviceFeeLocal ?? quote?.service_fee_local ?? 0);
+  const networkFee = Number(quote?.networkFeeLocal ?? quote?.network_fee_local ?? 0);
   const baseLocal = transactionType === "Buy"
     ? inputLocalAmount
-    : Number(quote?.convertedAmount ?? quote?.localAmount ?? quote?.local_amount ?? quote?.fiatReceived ?? quote?.fiat_received ?? 0) + quoteFee;
+    : Number(quote?.fiatReceived ?? quote?.fiat_received ?? 0) + quoteFee + serviceFee + networkFee;
   const expectedFee = Math.max(expectedMinimum, Math.round(baseLocal * expectedBps / 10000));
   const partner_fee_configured = currency === "XOF" &&
     policy?.live_pricing_enabled === true &&
@@ -439,7 +441,7 @@ Deno.serve(async (req: Request) => {
       if (!["Buy","Sell"].includes(transactionType) || !/^[A-Z]{3}$/.test(currency) || !/^[A-Z]{2}$/.test(country) || !coin || !network || !channelId || ((Number.isFinite(localAmount) && localAmount > 0) === (Number.isFinite(cryptoAmount) && cryptoAmount > 0))) {
         return json({ error: "Renseignez le type Buy/Sell, la devise, la crypto, le réseau, le channel et un seul montant." }, 400);
       }
-      const quoteBody: Record<string, unknown> = { transactionType, currency, coin, network, channelId, directSettlement: true };
+      const quoteBody: Record<string, unknown> = { transactionType, currency, coin, network, channelId };
       if (Number.isFinite(localAmount) && localAmount > 0) quoteBody.localAmount = localAmount;
       else quoteBody.cryptoAmount = cryptoAmount;
       const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
@@ -492,7 +494,7 @@ Deno.serve(async (req: Request) => {
 
       const quoteBody: Record<string, unknown> = {
         transactionType: direction === "receive" ? "Buy" : "Sell",
-        currency, coin, network, channelId, directSettlement: true,
+        currency, coin, network, channelId,
       };
       if (direction === "receive") quoteBody.localAmount = localAmount;
       else quoteBody.cryptoAmount = cryptoAmount;
