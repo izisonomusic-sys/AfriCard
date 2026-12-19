@@ -1,5 +1,5 @@
 /* AfriCart PWA service worker: installation non bloquante et navigation avec secours rapide. */
-const CACHE_NAME = 'africart-shell-v128-stable-controller-20261219';
+const CACHE_NAME = 'africart-shell-v129-central-notifications-20261219';
 const CORE_SHELL = '/index.html';
 const OPTIONAL_SHELL = [
   '/', '/manifest.webmanifest', '/icon.svg',
@@ -44,6 +44,35 @@ self.addEventListener('activate', event => {
       }
     }));
   })());
+});
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) { payload = { body: event.data?.text() || '' }; }
+  const title = String(payload.title || 'AfriCard');
+  const options = {
+    body: String(payload.body || 'Vous avez une nouvelle notification.'),
+    icon: '/icon.svg',
+    badge: '/icon.svg',
+    tag: String(payload.tag || payload.id || 'africard-notification'),
+    renotify: false,
+    data: { url: String(payload.url || '/?notifications=1') }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const raw = String(event.notification.data?.url || '/');
+  let target = new URL('/', self.location.origin);
+  try { const parsed = new URL(raw, self.location.origin); if (parsed.origin === self.location.origin) target = parsed; } catch (_) {}
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
+    for (const client of clients) {
+      if ('focus' in client) {
+        if ('navigate' in client && client.url !== target.href) await client.navigate(target.href);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target.href);
+  }));
 });
 self.addEventListener('fetch', event => {
   const request = event.request;
