@@ -131,7 +131,7 @@ function validProviderChannel(row: any, country: string, currency: string, direc
     ["momo", "mobilemoney"].includes(rowType) && rampOK;
 }
 
-async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" | "Sell", inputLocalAmount: number) {
+async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" | "Sell", inputLocalAmount: number, currency: string) {
   const { data: policy, error } = await admin.from("crypto_exchange_margin_policy")
     .select("buy_margin_bps,sell_margin_bps,minimum_fee_xof,live_pricing_enabled")
     .eq("policy_key", "default").maybeSingle();
@@ -141,6 +141,7 @@ async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" 
     : Number(quote?.convertedAmount ?? quote?.localAmount ?? quote?.local_amount ?? 0);
   const bps = Number(transactionType === "Buy" ? policy?.buy_margin_bps : policy?.sell_margin_bps);
   const minimum = Number(policy?.minimum_fee_xof || 0);
+  const currencyPolicyReady = currency === "XOF" || minimum === 0;
   const expectedFee = Math.max(minimum, Math.round(baseLocal * bps / 10000));
   const localFeeValue = quote?.partnerFeeAmountLocal ?? quote?.partner_fee_amount_local;
   const usdFeeValue = quote?.partnerFeeAmountUSD ?? quote?.partner_fee_amount_usd;
@@ -150,7 +151,7 @@ async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" 
     : usdFeeValue !== undefined && usdFeeValue !== null && fxRate > 0
       ? Number(usdFeeValue) * fxRate
       : 0;
-  const partner_fee_configured = policy?.live_pricing_enabled === true &&
+  const partner_fee_configured = currencyPolicyReady && policy?.live_pricing_enabled === true &&
     Number.isFinite(baseLocal) && baseLocal > 0 &&
     Number.isFinite(expectedFee) && expectedFee > 0 &&
     Number.isFinite(actualFee) && Math.abs(actualFee - expectedFee) <= 1.01;
@@ -427,7 +428,7 @@ Deno.serve(async (req: Request) => {
       else quoteBody.cryptoAmount = cryptoAmount;
       const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
       const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
-      const pricing = await partnerFeePricing(admin, quote, transactionType as "Buy" | "Sell", transactionType === "Buy" ? localAmount : 0);
+      const pricing = await partnerFeePricing(admin, quote, transactionType as "Buy" | "Sell", transactionType === "Buy" ? localAmount : 0, currency);
       return json({ quote: sanitizeProviderQuote(quote), pricing, provider: "Yellow Card" });
     }
     if (action === "create-order") {
@@ -481,7 +482,7 @@ Deno.serve(async (req: Request) => {
       else quoteBody.cryptoAmount = cryptoAmount;
       const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
       const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
-      const pricing = await partnerFeePricing(admin, quote, direction === "receive" ? "Buy" : "Sell", direction === "receive" ? localAmount : 0);
+      const pricing = await partnerFeePricing(admin, quote, direction === "receive" ? "Buy" : "Sell", direction === "receive" ? localAmount : 0, currency);
       if (!pricing.partner_fee_configured) return json({ error: "La commission partenaire Yellow Card ne correspond pas à la politique de tarification AfriCard. Aucune transaction n'a été lancée." }, 409);
       const quotedLocalAmount = direction === "send"
         ? Number(quote?.localAmount ?? quote?.convertedAmount ?? quote?.converted_amount ?? 0)
