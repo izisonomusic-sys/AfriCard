@@ -2397,7 +2397,7 @@ html.afri-drawer-open{overflow:hidden!important}
 <p id="securityGeneralStatus" class="notice hidden" role="status" aria-live="polite"></p>
 </section><section id="profilePage" class="page profile-redesign">
 <div class="profile-redesign-head"><button type="button" class="profile-back" id="profileBackHome" aria-label="Retour">‹</button><h1>Profil</h1></div>
-<div class="profile-identity-card"><div class="profile-photo-wrap"><div class="profile-avatar-large" id="profileAvatarLarge">A</div><img id="profileAvatarImage" class="profile-avatar-large hidden" alt="Photo de profil"><button type="button" class="profile-photo-mark" id="profilePhotoOpen" aria-label="Modifier la photo de profil">＋</button><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden></div><div class="profile-identity-copy"><strong id="profileName">—</strong><span id="profileEmail">—</span><span id="profileKycBadge" class="profile-verified-pill">● Compte actif</span></div></div><p id="profileGeneralStatus" class="notice hidden" role="status" aria-live="polite"></p>
+<div class="profile-identity-card"><div class="profile-photo-wrap"><div class="profile-avatar-large" id="profileAvatarLarge">A</div><img id="profileAvatarImage" class="profile-avatar-large hidden" alt="Photo de profil"><button type="button" class="profile-photo-mark" id="profilePhotoOpen" aria-label="Modifier la photo de profil">＋</button><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden></div><div class="profile-identity-copy"><strong id="profileName">—</strong><span id="profileEmail">—</span><span id="profileKycBadge" class="profile-verified-pill">! Vérification à effectuer</span></div></div><p id="profileGeneralStatus" class="notice hidden" role="status" aria-live="polite"></p>
 <div id="profilePhone" class="hidden"></div><input id="issuerEmail" type="hidden">
 <div class="profile-group"><h2>COMPTE</h2><div class="profile-menu-card">
 <button type="button" class="profile-menu-row" id="profileEditOpen"><span class="profile-menu-icon profile-icon-person"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 3.3-6 7.5-6s6.7 2 7.5 6"/></svg></span><span><b>Informations personnelles</b><small>Nom, e-mail et téléphone</small></span><i>›</i></button>
@@ -3852,14 +3852,14 @@ function setProfileKycState(status){
  chip.style.display=submitted?'inline-flex':'none';chip.classList.toggle('is-verified',verified);chip.classList.toggle('is-pending',submitted&&!verified);
  const mark=chip.querySelector('.profile-kyc-chip-icon'),label=chip.querySelector('.profile-kyc-chip-label');
  if(mark)mark.textContent=verified?'✓':'!';if(label)label.textContent=verified?'Validée':rejected?'Refusée':'En attente';
- badge.textContent=verified?'✓ Identité vérifiée':rejected?'! Vérification refusée':submitted?'! Vérification en attente':'● Compte actif';
- badge.classList.toggle('is-verified',verified);badge.classList.toggle('is-pending',submitted&&!verified);
+ badge.textContent=verified?'✓ Identité vérifiée':rejected?'! Vérification refusée':submitted?'! Vérification en attente':'! Vérification à effectuer';
+ badge.classList.toggle('is-verified',verified);badge.classList.toggle('is-pending',!verified&&!rejected);try{localStorage.setItem('africard_kyc_status',state)}catch{}
 }
 async function loadMyKyc(){
  if(!currentUser)return;
  const pill=$('myKycStatus'),msg=$('myKycMessage'),feedback=$('myKycFeedback');
  const {data,error}=await supabase.from('monerails_cardholders').select('status,provider_reason,updated_at,first_name,last_name,id_document,id_number_last4,country_code,phone,email,provider_payload').eq('user_id',currentUser.id).maybeSingle();
- if(error){pill.textContent='Indisponible';msg.textContent='Impossible de charger le statut Monerails. Votre dernier statut connu est conservé.';return}
+ if(error){try{const saved=localStorage.getItem('africard_kyc_status');if(saved)setProfileKycState(saved==='verified'?'approved':saved)}catch{}pill.textContent='Indisponible';msg.textContent='Impossible de charger le statut Monerails. Le dernier statut enregistré est conservé.';return}
  const row=data||null,status=row?.status||'not_created';
  if($('issuerCountry')&&row?.country_code)$('issuerCountry').value=row.country_code;
  const savedDocumentCountry=row?.provider_payload?.document_country||row?.country_code||currentUser.user_metadata?.country_code||'TG';
