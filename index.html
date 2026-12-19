@@ -4031,10 +4031,17 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       const cacheKey='ALL:'+direction;
       if(providerNetworksCache[cacheKey]){providers=providerNetworksCache[cacheKey];return}
       const combined=[];
+      const failedCountries=[];
       for(const country of countries){
-        const countryRows=await loadProviderNetworks(country.code,false);
-        combined.push(...countryRows);
+        try{
+          const countryRows=await loadProviderNetworks(country.code,false);
+          combined.push(...countryRows);
+        }catch(error){
+          failedCountries.push(country.code);
+          console.warn('AfriCart: opérateurs indisponibles pour '+country.code,error);
+        }
       }
+      if(!combined.length&&failedCountries.length)throw new Error('Le catalogue Mobile Money est momentanément indisponible. Réessayez dans quelques instants.');
       const unique=new Map();
       combined.forEach(p=>{const key=p.country+':'+p.channelId+':'+p.networkId;if(!unique.has(key))unique.set(key,p)});
       providers=[...unique.values()];
