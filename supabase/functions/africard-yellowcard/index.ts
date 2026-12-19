@@ -137,7 +137,7 @@ async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" 
     .select("buy_margin_bps,sell_margin_bps,minimum_fee_xof,live_pricing_enabled")
     .eq("policy_key", "default").maybeSingle();
   if (error) throw error;
-  const feeType = transactionType === "Buy" ? "receive" : "send";
+  const feeType = transactionType === "Buy" ? "collection" : "payment";
   const cacheKey = country + ":" + currency + ":" + feeType;
   let feeConfig = yellowCardFeeConfigCache.get(cacheKey);
   if (forceRefresh || !feeConfig || feeConfig.expiresAt <= Date.now()) {
