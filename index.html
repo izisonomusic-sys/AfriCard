@@ -4447,7 +4447,7 @@ body{position:static!important}
 #exchangePage .exchange-customer-details label{display:none!important}
 </style>
 
-<script src="/africard-exchange-ui-v67.js?v=africard-exchange-ui-v73-currency-display-20261219"></script>
+<script src="/africard-exchange-ui-v68.js?v=africard-exchange-ui-v68-layout-20261219"></script>
 <style id="africart-exchange-reference-fix-v4">
 /* Keep both selection controls visible before and after a choice. */
 #userShell #exchangePage .exchange-panel-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-height:38px!important;margin:0 0 12px!important}
@@ -4650,4 +4650,33 @@ body{position:static!important}
 #userShell #profilePage #profileKycIcon.profile-red{background:#fff0f0!important;color:#d92f38!important;border-color:#ffd8da!important}
 #userShell #profilePage #profileKycIcon.profile-green{background:#e8f8ee!important;color:#16834b!important;border-color:#c9efd8!important}
 @media(max-width:380px){#userShell #exchangePage .exchange-panel{padding:10px 11px!important}#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount) input,#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount) input{font-size:21px!important}#userShell #exchangePage .exchange-picker-button{min-width:98px!important}}
-</style></body></html>
+</style>
+<script id="africart-pwa-auto-update-v153">
+(()=> {
+  if (!('serviceWorker' in navigator)) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    window.location.reload();
+  });
+  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v153-exchange-layout-20261219', { updateViaCache: 'none' })
+    .then(registration => {
+      registration.update().catch(() => {});
+      if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      registration.addEventListener('updatefound', () => {
+        const worker = registration.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            worker.postMessage({ type: 'SKIP_WAITING' });
+          }
+        });
+      });
+    })
+    .catch(error => console.warn('AfriCart PWA update check:', error));
+})();
+</script>
+
+</body></html>
