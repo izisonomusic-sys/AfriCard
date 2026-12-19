@@ -3358,7 +3358,7 @@ $('exchangeForm').onsubmit=async e=>{
  try{
   const {data:kycRecord,error:kycError}=await supabase.from('monerails_cardholders').select('status').eq('user_id',currentUser.id).maybeSingle();
   if(kycError)throw kycError;
-  if(kycRecord?.status!=='verified')throw new Error('Votre vérification KYC doit être approuvée avant de réaliser un échange.');
+  if(!['verified','approved'].includes(String(kycRecord?.status||'').toLowerCase()))throw new Error('Votre vérification KYC doit être approuvée avant de réaliser un échange.');
   const {data,error}=await supabase.from('crypto_exchange_orders').insert(payload).select('id').single();
   if(error)throw error;exchangeDraftId=data.id;window.__afriExchangeDraftId=data.id;
   $('exchangeReviewRows').replaceChildren();
@@ -3373,7 +3373,7 @@ $('exchangeForm').onsubmit=async e=>{
   const route=$('exchangeCustomerRoute');if(route)route.textContent=(countryData.flag||'')+' '+countryData.name+' · '+operator;
   await $('exchangePayButton').onclick();
  }catch(err){$('exchangeStatus').textContent='Impossible d’enregistrer votre demande : '+(err.message||'réessayez.');$('exchangeStatus').className='notice error'}
- finally{btn.disabled=!(window.__afriExchangeLiveQuote?.valid&&window.__afriExchangeLiveQuote?.transactionsEnabled===true);btn.textContent=buy?"Confirmer l'achat":"Confirmer la vente"}
+ finally{const completed=$('exchangePayStatus')?.classList.contains('success');btn.disabled=!!completed||!(window.__afriExchangeLiveQuote?.valid&&window.__afriExchangeLiveQuote?.transactionsEnabled===true);btn.textContent=completed?'Demande enregistrée':buy?"Confirmer l'achat":"Confirmer la vente"}
 };
 $('exchangeBack').onclick=()=>navigate('exchange');
 $('exchangePayButton').onclick=async()=>{
