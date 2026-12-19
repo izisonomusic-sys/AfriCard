@@ -3302,7 +3302,7 @@ $('exchangeForm').onsubmit=async e=>{
  const network=buy?$('exchangeBuyNetwork').value:$('exchangeSellNetwork').value;
  const address=buy?$('exchangeReceiveAddress').value.trim():null;
  const senderAddress=buy?null:$('exchangeSendAddress').value.trim();
- if(!Number.isFinite(amount)||amount<=0||!country||!operator||!asset||!network||(buy&&address.length<12)||(!buy&&(!senderAddress||senderAddress.length<12||/\s/.test(senderAddress)))){
+ if(!Number.isFinite(amount)||amount<=0||!country||!operator||!/^\+[1-9]\d{7,14}$/.test(phone)||!asset||!network||(buy&&address.length<12)||(!buy&&(!senderAddress||senderAddress.length<12||/\s/.test(senderAddress)))){
   $('exchangeStatus').textContent='Vérifiez le montant, le pays, l’opérateur, le numéro, la crypto, le réseau et les adresses de réception ou de remboursement.';$('exchangeStatus').className='notice error';return;
  }
  if(buy&&country==='TG'&&(amount<1000||amount>1500000)){
@@ -3953,7 +3953,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       }));
       providers=groups.flat();
       const unique=new Map();
-      providers.forEach(p=>{const key=p.country+':'+p.networkId;if(!unique.has(key))unique.set(key,p)});
+      providers.forEach(p=>{const key=p.country+':'+p.channelId+':'+p.networkId;if(!unique.has(key))unique.set(key,p)});
       providers=[...unique.values()];
       providerNetworksCache[cacheKey]=providers;
     }
