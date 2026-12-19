@@ -2918,7 +2918,7 @@ function setCardIssuanceMessage(message,kind='pending'){
  const box=$('cardIssuanceStatus');if(!box)return;box.textContent=message;box.className=kind==='success'?'notice success':kind==='error'?'notice error':'notice card-issuance-pending';box.classList.remove('hidden');
 }
 const AFRICARD_VAPID_PUBLIC_KEY='BNlqzB071UqKmFpAu06H_5zaWNw7ueBcY-XVEw3cRk_SbRPbMY23p7FjOSaM27LTlyh04tus2QGWzc6mOTVu0CQ';
-let notificationRows=[],notificationRealtimeChannel=null,notificationLoadInFlight=false;
+let notificationRows=[],notificationRealtimeChannel=null,notificationLoadInFlight=false,notificationLoadSequence=0,notificationLoadUserId=null;
 function afriBase64UrlToBytes(value){const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function setAfriPushNotifications(enabled){
  if(!currentUser||!supabase)throw new Error('Connectez-vous pour configurer les notifications.');
@@ -2947,32 +2947,40 @@ async function setAfriPushNotifications(enabled){
  if(error)throw new Error('Impossible d’enregistrer cet appareil pour les notifications : '+error.message);
  return true;
 }
-async function migrateLegacyAfriNotifications(){
- if(!currentUser)return;
- const key='africard_notifications_'+currentUser.id;let legacy=[];
+async function migrateLegacyAfriNotifications(userId=currentUser?.id){
+ if(!userId)return;
+ const key='africard_notifications_'+userId;let legacy=[];
  try{legacy=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
  if(!Array.isArray(legacy)||!legacy.length)return;
- const rows=legacy.slice(0,50).filter(x=>x&&x.title).map(x=>({user_id:currentUser.id,event_key:'legacy:'+String(x.created_at||'')+':'+String(x.title||'').slice(0,80),type:'info',title:String(x.title).slice(0,120),body:String(x.detail||'').slice(0,1000),created_at:x.created_at||new Date().toISOString()}));
+ const rows=legacy.slice(0,50).filter(x=>x&&x.title).map(x=>({user_id:userId,event_key:'legacy:'+String(x.created_at||'')+':'+String(x.title||'').slice(0,80),type:'info',title:String(x.title).slice(0,120),body:String(x.detail||'').slice(0,1000),created_at:x.created_at||new Date().toISOString()}));
  if(rows.length){const {error}=await supabase.from('user_notifications').upsert(rows,{onConflict:'user_id,event_key',ignoreDuplicates:true});if(error)throw error}
  try{localStorage.removeItem(key)}catch{}
 }
 async function loadAfriCartNotifications(){
- if(!currentUser||notificationLoadInFlight)return;
- notificationLoadInFlight=true;
+ const userId=currentUser?.id;
+ if(!userId)return;
+ if(notificationLoadInFlight&&notificationLoadUserId===userId)return;
+ if(notificationLoadInFlight){notificationLoadSequence++;notificationLoadInFlight=false}
+ const sequence=++notificationLoadSequence;notificationLoadUserId=userId;notificationLoadInFlight=true;
  try{
-  await migrateLegacyAfriNotifications();
-  const {data,error}=await supabase.from('user_notifications').select('id,title,body,type,created_at,read_at,data').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(50);
-  if(error)throw error;notificationRows=data||[];renderAfriCartNotifications();
- }catch(error){console.warn('AfriCart notifications:',error);const host=$('notificationList');if(host&&!notificationRows.length)host.textContent='Impossible de charger les notifications. Vérifiez votre connexion.'}
- finally{notificationLoadInFlight=false}
+  await migrateLegacyAfriNotifications(userId);
+  const {data,error}=await supabase.from('user_notifications').select('id,title,body,type,created_at,read_at,data').eq('user_id',userId).order('created_at',{ascending:false}).limit(50);
+  if(error)throw error;
+  if(sequence!==notificationLoadSequence||currentUser?.id!==userId)return;
+  notificationRows=data||[];renderAfriCartNotifications();
+ }catch(error){if(sequence===notificationLoadSequence&&currentUser?.id===userId){console.warn('AfriCard notifications:',error);const host=$('notificationList');if(host&&!notificationRows.length)host.textContent='Impossible de charger les notifications. Vérifiez votre connexion.'}}
+ finally{if(sequence===notificationLoadSequence){notificationLoadInFlight=false;notificationLoadUserId=null}}
 }
-async function stopAfriCartNotificationSync(){if(notificationRealtimeChannel){void supabase.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null}notificationRows=[];notificationLoadInFlight=false}
+function stopAfriCartNotificationSync(){notificationLoadSequence++;notificationLoadInFlight=false;notificationLoadUserId=null;if(notificationRealtimeChannel){void supabase.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null}notificationRows=[]}
 async function startAfriCartNotificationSync(){
- if(!currentUser)return;
+ const userId=currentUser?.id;
+ if(!userId)return;
  await loadAfriCartNotifications();
+ if(currentUser?.id!==userId)return;
  if(notificationRealtimeChannel){try{await supabase.removeChannel(notificationRealtimeChannel)}catch{}notificationRealtimeChannel=null}
- notificationRealtimeChannel=supabase.channel('africart-notifications-'+currentUser.id)
-  .on('postgres_changes',{event:'*',schema:'public',table:'user_notifications',filter:'user_id=eq.'+currentUser.id},()=>{void loadAfriCartNotifications()})
+ if(currentUser?.id!==userId)return;
+ notificationRealtimeChannel=supabase.channel('africard-notifications-'+userId)
+  .on('postgres_changes',{event:'*',schema:'public',table:'user_notifications',filter:'user_id=eq.'+userId},()=>{void loadAfriCartNotifications()})
   .subscribe();
 }
 function addAfriCartNotification(){void loadAfriCartNotifications()}
