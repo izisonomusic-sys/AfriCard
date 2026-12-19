@@ -3352,7 +3352,7 @@ $('exchangePayButton').onclick=async()=>{
   const net=ns.find(x=>selected?.networkId?String(x.id||x.networkId||'')===String(selected.networkId):(()=>{const t=norm([x.name,x.networkName,x.code,x.shortCode,x.provider,x.id].join(' '));return aliases.some(a=>a&&t.includes(a))})())||(ns.length===1?ns[0]:null);
   if(!channelId||!net)throw new Error('Réseau Mobile Money non reconnu par Yellow Card. Aucun paiement n’a été lancé.');
   btn.textContent='Vérification du devis et des frais…';
-  const quoteRequest={action:'quote',transactionType:buy?'Buy':'Sell',currency,coin:buy?$('exchangeBuyAsset').value:$('exchangeSellAsset').value,network:buy?$('exchangeBuyNetwork').value:$('exchangeSellNetwork').value,channelId,...(buy?{localAmount:Number($('exchangeFiatAmount').value)}:{cryptoAmount:Number($('exchangeCryptoAmount').value)})};
+  const quoteRequest={action:'quote',transactionType:buy?'Buy':'Sell',country,currency,coin:buy?$('exchangeBuyAsset').value:$('exchangeSellAsset').value,network:buy?$('exchangeBuyNetwork').value:$('exchangeSellNetwork').value,channelId,...(buy?{localAmount:Number($('exchangeFiatAmount').value)}:{cryptoAmount:Number($('exchangeCryptoAmount').value)})};
   const quoteCheck=await call(quoteRequest),pricing=quoteCheck.pricing||{};
   if(!pricing.partner_fee_configured){status.textContent='La cotation n’est pas disponible pour le moment. Aucune transaction n’a été lancée.';status.className='notice error';status.classList.remove('hidden');btn.disabled=true;btn.textContent='Transactions indisponibles';return}
   btn.textContent='Transmission à Yellow Card…';
@@ -4299,7 +4299,7 @@ body{position:static!important}
   const client=window.__afriSupabaseClient;
   if(!client){invalidate('Cotation indisponible pour le moment.');return}
   try{
-   const request={action:'quote',transactionType:buy?'Buy':'Sell',currency:String(selection.currency||'XOF').toUpperCase(),coin:asset,network,channelId:String(selection.channelId),...(buy?{localAmount:amount}:{cryptoAmount:amount})};
+   const request={action:'quote',transactionType:buy?'Buy':'Sell',country:String(selection.country||''),currency:String(selection.currency||'XOF').toUpperCase(),coin:asset,network,channelId:String(selection.channelId),...(buy?{localAmount:amount}:{cryptoAmount:amount})};
    const {data,error}=await client.functions.invoke('africard-yellowcard',{body:request});
    if(seq!==quoteSequence)return;
    if(error||data?.error||data?.pricing?.partner_fee_configured!==true)throw new Error('quote_unavailable');
