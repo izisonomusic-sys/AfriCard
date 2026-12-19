@@ -1,5 +1,5 @@
 /* AfriCart PWA service worker: installation non bloquante et navigation avec secours rapide. */
-const CACHE_NAME = 'africart-shell-v150-exchange-country-picker-polish-20261219';
+const CACHE_NAME = 'africart-shell-v151-exchange-profile-polish-20261219';
 const CORE_SHELL = '/index.html';
 const OPTIONAL_SHELL = [
   '/', '/manifest.webmanifest', '/icon.svg',
