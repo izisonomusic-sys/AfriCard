@@ -62,3 +62,25 @@ Le client remplit un seul formulaire KYC dans AfriCard. Après consentement expl
 Les décisions restent indépendantes dans `user_provider_kyc` : `monerails` et `crypto`. Le profil global n'est marqué vérifié que lorsque les deux sont vérifiés. L'accès utilisateur à cette table est en lecture sur ses propres lignes uniquement ; toutes les écritures sont effectuées par les fonctions Edge.
 
 Yellow Card exige les métadonnées KYC du client dans chaque requête receive/send et ne propose pas de validation KYC isolée dans ce parcours API. Sa validation ne peut donc intervenir qu'à l'occasion du premier ordre réel ; l'enregistrement anticipé ne signifie pas que Yellow Card a déjà approuvé le client. Les opérations restent verrouillées tant que KYB et Production ne sont pas prêts.
+
+
+## Pays de résidence et contrôle KYC — règle Monerails vérifiée le 19 décembre 2026
+
+La documentation officielle Monerails « Cardholders » indique que le champ `country` représente le **pays de résidence** au format ISO 3166-1 alpha-2. Pour la création d'un titulaire de carte, tous les pays sont acceptés sauf les pays soumis aux sanctions internationales globales : Cuba (`CU`), Iran (`IR`), Corée du Nord (`KP`), Syrie (`SY`), Russie (`RU`) et Biélorussie (`BY`). La liste de résidence AfriCard doit suivre cette règle et ne doit pas être confondue avec la couverture Mobile Money.
+
+Règles de vérification publiées par Monerails :
+- prénom et nom identiques à la pièce officielle ;
+- téléphone au format international E.164 et longueur nationale cohérente avec le pays ;
+- date de naissance réelle, titulaire âgé d'au moins 18 ans ;
+- types de pièces annoncés : `national_id`, `passport`, `driver_license`, `voters_card` ; le type réellement accepté peut dépendre du pays et l'API peut répondre `id_document_unsupported` ;
+- image JPEG/PNG, 4 Mo maximum, au moins 600 × 400 pixels ; recto et verso sauf passeport ;
+- adresse avec rue, ville et région/État, cette dernière étant obligatoire lors de l'envoi de la vérification.
+
+Le champ « pays émetteur / nationalité du document » est conservé séparément dans les métadonnées AfriCard. Le contrat `POST /v1/cardholders` documente `country` comme pays de résidence et ne documente pas de champ `document_country` dans son corps : AfriCard ne doit donc pas prétendre que ce champ séparé est un paramètre transmis ou validé par Monerails.
+
+La couverture des encaissements et paiements Mobile Money reste distincte : Monerails publie 22 marchés africains et recommande de récupérer les opérateurs actifs via `GET /v1/operators`. Ne jamais activer un dépôt ou un paiement dans un pays uniquement parce qu'il apparaît dans la liste KYC.
+
+Références officielles :
+- https://docs.monerails.com/fr/api-reference/cardholders/
+- https://docs.monerails.com/fr/coverage/
+- https://docs.monerails.com/fr/guides/cards/
