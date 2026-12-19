@@ -191,11 +191,22 @@
       if (!box) return;
       const text = box.textContent || '';
       if (/^Vous recevrez\s+/i.test(text)) box.textContent = text.replace(/^Vous recevrez\s+/i, '');
+      box.dataset.afriError = /montant indisponible|cotation indisponible/i.test(box.textContent || '') ? 'true' : 'false';
+    }
+    function syncQuoteVisibility() {
+      const mode = window.__afriExchangeDirection || page.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode || 'buy';
+      const shouldShow = box => {
+        const text = (box?.textContent || '').trim();
+        return !!text && !/choisissez le pays|choisissez un pays|saisissez le montant/i.test(text);
+      };
+      if (buyQuote) buyQuote.hidden = mode !== 'buy' || !shouldShow(buyQuote);
+      if (sellQuote) sellQuote.hidden = mode !== 'sell' || !shouldShow(sellQuote);
     }
     [buyQuote,sellQuote].forEach(box => {
-      new MutationObserver(() => normalizeQuote(box)).observe(box,{childList:true,characterData:true,subtree:true});
+      new MutationObserver(() => { normalizeQuote(box); syncQuoteVisibility(); }).observe(box,{childList:true,characterData:true,subtree:true});
       normalizeQuote(box);
     });
+    syncQuoteVisibility();
 
     const residence = byId('issuerCountry');
     const documentCountry = byId('issuerDocumentCountry');
