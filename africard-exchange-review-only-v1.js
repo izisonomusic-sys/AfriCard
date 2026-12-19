@@ -44,7 +44,7 @@
     const operator=buy?(give?.providerName||give?.label||''):(receive?.providerName||receive?.label||'');
     const asset=buy?($('exchangeBuyAsset')?.value||receive?.asset||''):($('exchangeSellAsset')?.value||give?.asset||'');
     const network=buy?($('exchangeBuyNetwork')?.selectedOptions?.[0]?.textContent||receive?.networkName||''):($('exchangeSellNetwork')?.selectedOptions?.[0]?.textContent||give?.networkName||'');
-    const phoneValid=/^\\+?[0-9 ()-]{8,22}$/.test(String(phone||'').trim());
+    const phoneValid=/^\+?[0-9 ()-]{8,22}$/.test(String(phone||'').trim());
     if(!give||!receive||!(Number(amount)>0)||!phoneValid||String(address||'').trim().length<12){
       const status=$('exchangeStatus');
       if(status){status.textContent='Complétez les deux sélections, le montant, le numéro Mobile Money et l’adresse du portefeuille.';status.className='notice error';status.classList.remove('hidden');}
