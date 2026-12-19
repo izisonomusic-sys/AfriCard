@@ -2284,7 +2284,7 @@ html.afri-drawer-open{overflow:hidden!important}
 <form id="exchangeForm" novalidate><div class="exchange-grid">
 <div class="exchange-panel"><div class="exchange-panel-heading"><h3>VOUS PAYEZ</h3><label class="exchange-type-choice"><span>Mode de paiement</span><select id="exchangeGiveType" aria-label="Type de moyen donné"><option value="mobile_money">Mobile Money</option><option value="crypto">Cryptomonnaie</option></select></label></div>
 <div id="exchangeGiveFiat">
-<label class="field"><span>Montant à payer</span><input id="exchangeFiatAmount" type="number" min="1000" step="1" placeholder="De 1 000 à 1 500 000 XOF" data-required="true"></label>
+<label class="field"><span>Montant à payer</span><input id="exchangeFiatAmount" type="number" min="1" step="1" inputmode="decimal" placeholder="Ex. 2 000 XOF" data-required="true"></label>
 <label class="field"><span>Pays</span><select id="exchangeCountry" data-required="true"></select></label><div class="exchange-currency-note" id="exchangeCurrencyNote">Devise locale</div><div class="exchange-hint">Pour le Togo : achat entre 1 000 et 1 500 000 XOF par transaction. Les autres pays suivent les limites du canal Yellow Card disponible.</div>
 <label class="field"><span>Opérateur Mobile Money</span><input id="exchangeOperator" type="text" maxlength="60" placeholder="Ex. Flooz, TMoney, Wave, MTN MoMo" data-required="true"></label>
 <label class="field"><span>Numéro Mobile Money</span><input id="exchangePhone" type="tel" maxlength="24" placeholder="Numéro au format international" data-required="true"></label>
@@ -4004,7 +4004,7 @@ const localCryptoCatalog=[
 {code:'USDC',name:'USD COIN',symbol:'◎',networks:[['ERC20','ERC20'],['SOL','Solana'],['BASE','Base']]}];
     async function loadProviderCountries(){
 if(countries.length)return;
-countries=[...new Set(localMoneyCatalog.map(p=>p.country))].map(code=>{const m=westAfricaExchangeCountries.find(x=>x.code===code);return {code,name:m?.name||countryNames.of(code)||code,currency:m?.currency||'XOF',flag:flagFor(code)}});
+const regionNames=new Intl.DisplayNames(['fr'],{type:'region'});const currencies={GH:'GHS',NG:'NGN'};countries=[...new Set(localMoneyCatalog.map(p=>p.country))].map(code=>({code,name:regionNames.of(code)||code,currency:currencies[code]||'XOF',flag:flagFor(code)}));
 }
     async function loadProviderNetworks(country,assign=true){
 const m=countries.find(x=>x.code===country)||{};
@@ -4118,7 +4118,7 @@ if(byId('exchangeConvertReceiveAsset')?.value){updateConvertNetworks('exchangeCo
       countryList.hidden=activeCategory!=='mobile_money';items.replaceChildren();networkList.replaceChildren();networkList.hidden=true;
       if(activeCategory==='mobile_money'){
         countryList.replaceChildren();
-        const allButton=document.createElement('button');allButton.type='button';allButton.className='exchange-country-chip'+(activeCountry==='ALL'?' active':'');allButton.textContent='Tous';allButton.setAttribute('aria-label','Afficher tous les opérateurs Mobile Money');allButton.onclick=()=>selectMobileCountry('ALL');countryList.appendChild(allButton);
+        const allButton=document.createElement('button');allButton.type='button';allButton.className='exchange-country-chip'+(activeCountry==='ALL'?' active':'');allButton.textContent='Tout';allButton.setAttribute('aria-label','Afficher tous les opérateurs Mobile Money');allButton.onclick=()=>selectMobileCountry('ALL');countryList.appendChild(allButton);
         const chips=countries.map(c=>({code:c.code,name:c.name,flag:c.flag}));
         chips.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='exchange-country-chip'+(activeCountry===c.code?' active':'');const flag=document.createElement('span');flag.className='country-flag';flag.textContent=c.flag;const name=document.createElement('span');name.textContent=c.code;b.title=c.code;b.dataset.countryCode=c.code;b.append(flag,name);b.onclick=()=>selectMobileCountry(c.code);countryList.appendChild(b)});
         section.textContent=activeCountry==='ALL'?'TOUS LES OPÉRATEURS':'MOBILE MONEY';
@@ -4595,4 +4595,26 @@ body{position:static!important}
 #userShell #exchangePage .exchange-picker-item{display:flex!important;width:100%!important;min-height:60px!important;align-items:center!important}
 #userShell #exchangePage .exchange-picker-item .picker-coin{width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important}
 #userShell #exchangePage .exchange-picker-item .picker-coin img{width:34px!important;height:34px!important;object-fit:contain!important}
+</style><style id="africart-exchange-mobile-money-polish-v6">
+#userShell #exchangePage .exchange-picker-country-list{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:8px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;padding:4px 0 12px!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch}
+#userShell #exchangePage .exchange-picker-country-list::-webkit-scrollbar{display:none}
+#userShell #exchangePage .exchange-picker-country-list .exchange-country-chip{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-height:38px!important;padding:8px 13px!important;border-radius:24px!important;font-size:12px!important}
+#userShell #exchangePage .exchange-picker-country-list .country-flag{font-size:17px!important;line-height:1!important}
+#userShell #exchangePage .exchange-picker-section{margin:12px 0 8px!important;font-size:11px!important}
+#userShell #exchangePage .exchange-picker-items{display:flex!important;flex-direction:column!important;gap:0!important}
+#userShell #exchangePage .exchange-picker-item{min-height:62px!important;padding:9px 5px!important;gap:12px!important}
+#userShell #exchangePage .exchange-picker-item .picker-coin{width:40px!important;height:40px!important;min-width:40px!important;flex:0 0 40px!important}
+#userShell #exchangePage .exchange-picker-item .picker-coin img{width:34px!important;height:34px!important;object-fit:contain!important}
+#userShell #exchangePage .exchange-picker-item b{font-size:13px!important}
+#userShell #exchangePage .exchange-picker-item small{font-size:11px!important}
+#userShell #exchangePage .exchange-panel{padding:12px 13px!important;border-radius:18px!important}
+#userShell #exchangePage .exchange-panel-heading{margin-bottom:7px!important}
+#userShell #exchangePage .exchange-panel-heading h3{font-size:10px!important}
+#userShell #exchangePage .exchange-panel .field{margin:8px 0!important}
+#userShell #exchangePage .exchange-panel .field input,#userShell #exchangePage .exchange-panel .field select{min-height:46px!important;padding:10px 12px!important;border-radius:12px!important;font-size:14px!important}
+#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount) input{font-size:23px!important;font-weight:800!important;min-height:48px!important;padding:7px 2px!important;background:transparent!important;border:0!important}
+#userShell #exchangePage .exchange-panel .exchange-hint{display:none!important}
+#userShell #exchangePage .exchange-switch-button{width:46px!important;height:46px!important;flex-basis:46px!important}
+#userShell #exchangePage #exchangeContinue{min-height:54px!important;margin-top:14px!important}
+@media(max-width:420px){#userShell #exchangePage .exchange-panel{padding:10px 11px!important}#userShell #exchangePage .exchange-picker-sheet{padding:14px 14px calc(18px + env(safe-area-inset-bottom))!important}}
 </style></body></html>
