@@ -435,17 +435,12 @@
   }
 
   function syncExchangeCountryLabels() {
-    const names = new Intl.DisplayNames(['fr'], { type: 'region' });
-    document.querySelectorAll('#exchangePage .exchange-picker-country-list .exchange-country-chip').forEach(button => {
-      const code = String(button.dataset.countryCode || button.title || button.querySelector('span:nth-child(2)')?.textContent || '').trim().toUpperCase();
-      button.dataset.countryCode = code;
+    document.querySelectorAll('.exchange-picker-modal .exchange-picker-country-list .exchange-country-chip[data-country-code]').forEach(button => {
+      const code = String(button.dataset.countryCode || '').trim().toUpperCase();
       if (!/^[A-Z]{2}$/.test(code)) return;
       const label = button.querySelector('span:nth-child(2)');
-      if (!label) return;
-      const countryName = names.of(code);
-      const nextLabel = countryName && countryName !== code ? countryName + ' (' + code + ')' : code;
-      if (label.textContent !== nextLabel) label.textContent = nextLabel;
-      button.title = countryName && countryName !== code ? countryName + ' (' + code + ')' : code;
+      if (label && label.textContent !== code) label.textContent = code;
+      button.title = code;
     });
     const estimateLabel = document.querySelector('#exchangePage .exchange-receive-quote-label');
     if (estimateLabel && estimateLabel.textContent !== 'Coût estimé') estimateLabel.textContent = 'Coût estimé';
