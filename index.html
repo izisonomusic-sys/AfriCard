@@ -3962,10 +3962,12 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       const groups=new Map();
       (Array.isArray(raw)?raw:[]).forEach(row=>{
         const cryptoObject=typeof row.cryptoCurrency==='object'?row.cryptoCurrency:typeof row.asset==='object'?row.asset:null;
-        const code=String(row.code||row.currency||row.coin||cryptoObject?.code||row.cryptoCurrency||row.asset||'').toUpperCase();
+        const currencyObject=typeof row.currency==='object'?row.currency:null;
+        const code=String(row.code||row.coin||cryptoObject?.code||currencyObject?.code||row.currency||row.cryptoCurrency||row.asset||'').toUpperCase();
         if(!code)return;
         const entry=groups.get(code)||{code,name:String(row.name||row.label||row.displayName||cryptoObject?.name||code),symbol:String(row.symbol||cryptoObject?.symbol||code),logoUrl:typeof row.logoUrl==='string'?row.logoUrl:typeof row.logo==='string'?row.logo:typeof row.icon==='string'?row.icon:'https://assets.coincap.io/assets/icons/'+code.toLowerCase()+'@2x.png',sendNetworks:[],receiveNetworks:[]};
         let rawNetworks=row.networks||row.supportedNetworks||row.networkConfig||row.availableNetworks||[];
+        if(typeof rawNetworks==='string')rawNetworks=rawNetworks.split(/[,\s|]+/).filter(Boolean);
         if(!rawNetworks.length&&!Object.keys(rawNetworks||{}).length&&(row.network||row.networkCode||row.networkName))rawNetworks=[row];
         let networkRows=Array.isArray(rawNetworks)?rawNetworks:(rawNetworks&&typeof rawNetworks==='object'?Object.entries(rawNetworks).map(([key,value])=>typeof value==='object'?{...value,network:value.network||key}:{network:key,status:value===false?'disabled':'active'}):[]);
         networkRows.forEach(item=>{
