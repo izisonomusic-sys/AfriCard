@@ -410,7 +410,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "crypto-channels") {
       const data = await ycRequest("/business/channels/crypto");
-      const rows = Array.isArray(data) ? data : (data?.data || data?.channels || data?.currencies || []);
+      const rows = Array.isArray(data) ? data : (data?.data || data?.channels || data?.currencies || data?.assets || data?.coins || []);
       return json({ cryptoChannels: rows });
     }
     if (action === "channels") {
