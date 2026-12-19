@@ -349,7 +349,7 @@ Deno.serve(async (req: Request) => {
       const idNumber = String(k.idNumber || k.id_number || "").trim();
       const rawIdType = String(k.idType || k.id_type || "").trim().toLowerCase();
       const idType = ({ national_id: "national_id", passport: "passport", driver_license: "license", voters_card: "voters_card" } as Record<string, string>)[rawIdType] || rawIdType;
-      const countries = ["BJ","BF","CV","CI","GM","GH","GN","GW","LR","MR","ML","NE","NG","SN","SL","TG"];
+      const countries = ["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BV","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CR","CU","CV","CW","CX","CY","CZ","DE","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","FI","FJ","FK","FM","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HM","HN","HR","HT","HU","ID","IE","IL","IM","IN","IO","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","UM","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","YE","YT","ZA","ZM","ZW"].filter(code=>!["CU","IR","KP","SY","RU","BY"].includes(code));
       const birthDate = new Date(dob + "T00:00:00Z");
       const latestAdultBirth = new Date(); latestAdultBirth.setFullYear(latestAdultBirth.getFullYear() - 18);
       const email = String(user.email || "").trim().toLowerCase();
@@ -409,7 +409,7 @@ Deno.serve(async (req: Request) => {
         const rowStatus=String(row.status||row.state||"").toLowerCase();
         const rowActive=!rowStatus||["active","enabled","available","live"].includes(rowStatus);
         return {code,name:String(row.name || row.displayName || row.label || code),symbol:code,networks:rowActive?networks:[]};
-      }).filter((asset:any)=>/^[A-Z0-9]{2,12}$/.test(asset.code)&&asset.networks.length>0);
+      }).filter((asset:any)=>/^[A-Z0-9]{2,12}$/.test(asset.code)&&["USDT","USDC","PYUSD"].includes(asset.code)&&asset.networks.length>0);
       return json({assets,provider:"Yellow Card"});
     }
 
