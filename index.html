@@ -4309,8 +4309,9 @@ body{position:static!important}
    const currency=String(selection.currency||'XOF').toUpperCase();
    box.hidden=false;
    box.textContent=buy?'Vous recevrez '+format(output,8)+' '+asset:'Vous recevrez '+format(output,0)+' '+(currency==='XOF'?'FCFA':currency);
-   window.__afriExchangeLiveQuote={valid:true,key,amountOut:output,asset:buy?asset:currency,expiresAt:Date.now()+45000};
-   syncButton();setTimeout(()=>{if(window.__afriExchangeLiveQuote?.key===key)scheduleQuote()},42000);
+   const expiryRaw=quote.expireAt||quote.expiresAt;const providerExpiry=typeof expiryRaw==='number'?(expiryRaw>1e12?expiryRaw:expiryRaw*1000):Date.parse(expiryRaw||'');const expiresAt=Number.isFinite(providerExpiry)?Math.min(providerExpiry,Date.now()+45000):Date.now()+45000;if(expiresAt<=Date.now()+1000)throw new Error('quote_expired');
+   window.__afriExchangeLiveQuote={valid:true,key,amountOut:output,asset:buy?asset:currency,expiresAt};
+   syncButton();setTimeout(()=>{if(window.__afriExchangeLiveQuote?.key===key)scheduleQuote()},Math.max(1000,expiresAt-Date.now()-3000));
   }catch(_){
    if(seq!==quoteSequence)return;
    window.__afriExchangeLiveQuote={valid:false};box.hidden=false;box.textContent='Montant indisponible pour le moment.';syncButton();
