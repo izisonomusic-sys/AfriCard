@@ -37,6 +37,8 @@ jobs:
               node --check "$file"
             fi
           done
+      - name: Check AfriCard safe UI fixes syntax
+        run: node --check africard-safe-fixes.js
       - name: Check KYC date picker syntax and behavior
         run: |
           node --check africard-kyc-date-picker.js
@@ -58,6 +60,8 @@ jobs:
         run: deno check --no-lock supabase/functions/africard-yellowcard/index.ts
       - name: Type-check Monerails edge function
         run: deno check --no-lock supabase/functions/africard-monerails/index.ts
+      - name: Type-check 5SIM virtual numbers edge function
+        run: deno check --no-lock supabase/functions/africard-virtual-numbers/index.ts
       - name: Type-check profit treasury edge function
         run: deno check --no-lock supabase/functions/africard-profit-treasury/index.ts
       - name: Verify source files and migrations
