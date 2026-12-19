@@ -3957,7 +3957,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
     async function loadCryptoAssets(){
       if(cryptoCatalogLoaded&&assets.length)return;
       const data=await callYellowCard({action:'crypto-channels'});
-      let raw=data.cryptoChannels||data.channels||data.currencies||data.data||[];
+      let raw=data.cryptoChannels||data.channels||data.currencies||data.assets||data.coins||data.data||[];
       if(!Array.isArray(raw)&&raw&&typeof raw==='object')raw=Object.entries(raw).map(([code,value])=>typeof value==='object'?{...value,code:value.code||code}:{code,networks:value});
       const groups=new Map();
       (Array.isArray(raw)?raw:[]).forEach(row=>{
