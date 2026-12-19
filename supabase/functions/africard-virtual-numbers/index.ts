@@ -20,14 +20,14 @@ const json = (body: unknown, status=200) => new Response(JSON.stringify(body), {
 async function provider(path:string, token?:string) {
   const headers:Record<string,string>={Accept:"application/json"};
   if(token) headers.Authorization="Bearer "+token;
-  const res=await fetch(PROVIDER+path,{headers});
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),9000);let res:Response;try{res=await fetch(PROVIDER+path,{headers,signal:controller.signal})}catch(error){if(controller.signal.aborted)throw new Error('5SIM ne répond pas dans le délai de 9 secondes. Réessayez.');throw error}finally{clearTimeout(timer)}
   const raw=await res.text();
   let data:any; try{data=raw?JSON.parse(raw):{};}catch{data={message:raw};}
   if(!res.ok) throw new Error(data?.message || data?.error || "Fournisseur indisponible ("+res.status+").");
   return data;
 }
 async function fxRate() {
-  const res=await fetch("https://open.er-api.com/v6/latest/USD",{headers:{Accept:"application/json"}});
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),8000);let res:Response;try{res=await fetch("https://open.er-api.com/v6/latest/USD",{headers:{Accept:"application/json"},signal:controller.signal})}catch(error){if(controller.signal.aborted)throw new Error("Taux USD/XOF trop lent à répondre.");throw error}finally{clearTimeout(timer)}
   if(!res.ok) throw new Error("Taux USD/XOF indisponible.");
   const f=await res.json(); const rate=Number(f?.rates?.XOF);
   const updated=Number(f?.time_last_update_unix);
@@ -91,7 +91,7 @@ Deno.serve(async(req:Request)=>{
       const country=String(body.country).toLowerCase();
       if(!/^[a-z0-9]+$/.test(country)) return json({error:"Pays invalide."},400);
       const products=await provider("/guest/products/"+encodeURIComponent(country)+"/any");
-      const services=Object.entries(products||{}).filter(([id,v]:[string,any])=>v?.Category==="activation").map(([id,v]:[string,any])=>({id,label:serviceLabel(id),logo:id.toLowerCase(),available:Number(v?.Qty)||0,price_usd:Number(v?.Price)||0})).sort((a,b)=>a.label.localeCompare(b.label));
+      const services=Object.entries(products||{}).filter(([id,v]:[string,any])=>String(v?.Category??v?.category??"").toLowerCase()==="activation").map(([id,v]:[string,any])=>({id,label:serviceLabel(id),logo:id.toLowerCase(),available:Number(v?.Qty??v?.qty)||0,price_usd:Number(v?.Price??v?.price)||0})).sort((a,b)=>a.label.localeCompare(b.label));
       return json({country,services,provider:"5SIM"});
     }
 
