@@ -3602,8 +3602,8 @@ async function openApp(user){
    const profile=profileResult.data,profileError=profileResult.error;
    const name=profile?.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Client';
    $('welcome').textContent='Bonjour, '+name+' 👋';$('avatar').textContent=name.charAt(0).toUpperCase();$('profileName').textContent=profile?.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Client';window.__afriProfileHasFullName=Boolean(profile?.full_name||user.user_metadata?.full_name);$('profilePhone').textContent=profile?.phone||user.user_metadata?.phone||'Non renseigné';afriUpdatePersonalInfo({fullName:profile?.full_name||user.user_metadata?.full_name||'',email:user.email,phone:profile?.phone||user.user_metadata?.phone||'',countryCode:profile?.country_code||user.user_metadata?.country_code||'TG',address:user.user_metadata?.address||user.user_metadata?.street_address,city:user.user_metadata?.city||user.user_metadata?.town});$('profileAvatarLarge').textContent=name.charAt(0).toUpperCase();setProfileAvatar(profile?.avatar_url||null);
-   const kycBadge=$('profileKycBadge');if(kycBadge){const verified=profile?.kyc_status==='verified';kycBadge.textContent=verified?'✓ Vérifié':'● Compte actif';kycBadge.classList.toggle('is-verified',verified);$('profileKycDescription').textContent=verified?'Identité vérifiée':'Consultez le statut de votre identité'}
-   $('countryCode').value=profile?.country_code||user.user_metadata?.country_code||'TG';if($('issuerPhone'))$('issuerPhone').value=profile?.phone||user.user_metadata?.phone||'';if($('issuerCountry'))$('issuerCountry').value=profile?.country_code||user.user_metadata?.country_code||'TG';
+   const kycStatus=profile?.kyc_status||'not_started';if(typeof setProfileKycState==='function')setProfileKycState(kycStatus);else{const kycBadge=$('profileKycBadge');if(kycBadge){const verified=kycStatus==='verified',rejected=kycStatus==='rejected'||kycStatus==='failed',submitted=!['not_started','not_created','none',''].includes(kycStatus);kycBadge.textContent=verified?'✓ Identité vérifiée':rejected?'! Vérification refusée':submitted?'! Vérification en attente':'! Vérification à effectuer';kycBadge.classList.toggle('is-verified',verified);kycBadge.classList.toggle('is-pending',submitted&&!verified)}}
+   $('countryCode').value=profile?.country_code||user.user_metadata?.country_code||'TG';if($('issuerPhone'))$('issuerPhone').value=profile?.phone||user.user_metadata?.phone||'';if($('issuerCountry'))$('issuerCountry').value=profile?.country_code||user.user_metadata?.country_code||'TG';if($('issuerDocumentCountry'))$('issuerDocumentCountry').value=profile?.country_code||user.user_metadata?.country_code||'TG';populateKycCountrySelects();
    if(profileError)console.warn('AfriCart profile:',profileError.message);
    const jobs=[
     afriWithTimeout(loadReferralDashboard(),8000,'Chargement des parrainages trop long.'),
@@ -4273,7 +4273,7 @@ body{position:static!important}
    window.__afriExchangeLiveQuote={valid:false};box.hidden=false;box.textContent='Montant indisponible pour le moment.';syncButton();
   }
  }
- function scheduleQuote(){clearTimeout(quoteTimer);quoteTimer=setTimeout(refreshQuote,450)}
+ function scheduleQuote(){clearTimeout(quoteTimer);quoteSequence++;lastQuoteKey='';window.__afriExchangeLiveQuote={valid:false};syncButton();quoteTimer=setTimeout(refreshQuote,450)}
  window.__afriCheckExchangeReadiness=async()=>{
   const button=byId('exchangePayButton');if(!button)return;
   const client=window.__afriSupabaseClient;if(!client){button.disabled=true;return}
