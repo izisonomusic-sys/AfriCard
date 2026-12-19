@@ -288,6 +288,7 @@ Deno.serve(async (req: Request) => {
       const firstName = String(k.firstName || k.first_name || "").trim();
       const lastName = String(k.lastName || k.last_name || "").trim();
       const country = String(k.country || "").toUpperCase();
+      const documentCountry = String(k.documentCountry || k.document_country || country).toUpperCase();
       const phone = String(k.phone || "").trim();
       const addressInput = k.address || {};
       const address = typeof addressInput === "string"
@@ -297,7 +298,7 @@ Deno.serve(async (req: Request) => {
       const idNumber = String(k.idNumber || k.id_number || "").trim();
       const rawIdType = String(k.idType || k.id_type || "").trim().toLowerCase();
       const idType = ({ national_id: "national_id", passport: "passport", driver_license: "license", voters_card: "voters_card" } as Record<string, string>)[rawIdType] || rawIdType;
-      const countries = ["BJ","BF","CV","CI","GM","GH","GN","GW","LR","MR","ML","NE","NG","SN","SL","TG"];
+      const restrictedCountries = new Set(["AF","BY","CF","CN","CU","CD","ET","HT","IR","IQ","LB","LY","KP","ME","ML","MM","NI","PS","RU","RS","SO","SS","SD","SY","UA","VE","YE","ZW"]);
       const birthDate = new Date(dob + "T00:00:00Z");
       const latestAdultBirth = new Date(); latestAdultBirth.setFullYear(latestAdultBirth.getFullYear() - 18);
       const email = String(user.email || "").trim().toLowerCase();
@@ -305,7 +306,7 @@ Deno.serve(async (req: Request) => {
         Number.isFinite(birthDate.getTime()) && birthDate.toISOString().slice(0, 10) === dob;
       if (body.consent !== true) return json({ error: "Le consentement explicite au transfert KYC vers Yellow Card est obligatoire." }, 400);
       if (firstName.length < 1 || firstName.length > 60 || lastName.length < 1 || lastName.length > 60 ||
-          !countries.includes(country) || !/^\+[1-9]\d{7,14}$/.test(phone) ||
+          !/^[A-Z]{2}$/.test(country) || restrictedCountries.has(country) || !/^[A-Z]{2}$/.test(documentCountry) || !/^\+[1-9]\d{7,14}$/.test(phone) ||
           !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
           address.length < 8 || address.length > 220 || !dateIsExact ||
           birthDate > latestAdultBirth || idNumber.length < 2 || idNumber.length > 80 ||
@@ -318,7 +319,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Pour le Nigeria, le numéro BVN et le type BVN sont également obligatoires." }, 400);
       }
       const payload = {
-        firstName, lastName, name: firstName + " " + lastName, country, phone, address,
+        firstName, lastName, name: firstName + " " + lastName, country, documentCountry, phone, address,
         dob, email, idNumber, idType,
         ...(country === "NG" ? { additionalIdType, additionalIdNumber } : {}),
       };
@@ -337,6 +338,11 @@ Deno.serve(async (req: Request) => {
       }, { onConflict: "user_id,provider" });
       if (statusError) throw statusError;
       return json({ saved: true, provider: "Yellow Card", status: "not_started", message: "Les informations sont enregistrées de manière sécurisée et seront jointes au premier ordre Yellow Card.", consent_at: consentAt });
+    }
+    if (action === "public-readiness") {
+      const { data: policy, error: policyError } = await admin.from("crypto_exchange_margin_policy").select("live_pricing_enabled").eq("policy_key", "default").maybeSingle();
+      if (policyError) throw policyError;
+      return json({ provider: "Yellow Card", transactions_enabled: Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") === "true", live_pricing_enabled: Boolean(policy?.live_pricing_enabled) });
     }
     const { apiKey, secret, base, environment } = config();
     if (!apiKey || !secret) return json({ error: "API Yellow Card non configurée. Les secrets YELLOWCARD_API_KEY et YELLOWCARD_SECRET_KEY sont requis." }, 503);
