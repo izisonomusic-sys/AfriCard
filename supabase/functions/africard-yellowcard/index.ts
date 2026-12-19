@@ -344,6 +344,15 @@ Deno.serve(async (req: Request) => {
         webhook_url: Deno.env.get("SUPABASE_URL") + "/functions/v1/africard-yellowcard?webhook=1",
       });
     }
+    if (action === "public-readiness") {
+      const { apiKey, secret, environment } = config();
+      return json({
+        provider: "Yellow Card",
+        configured: Boolean(apiKey && secret),
+        environment,
+        transactions_enabled: Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") === "true",
+      });
+    }
     if (action === "save-kyc") {
       const k = body.kyc || body;
       const firstName = String(k.firstName || k.first_name || "").trim();
@@ -413,6 +422,32 @@ Deno.serve(async (req: Request) => {
       const rows = Array.isArray(data) ? data : (data?.data || data?.channels || data?.currencies || data?.assets || data?.coins || []);
       return json({ cryptoChannels: rows });
     }
+    if (action === "crypto-channels") {
+      const raw = await ycRequest("/custody/vaults/config");
+      const sourceRows = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data :
+        Array.isArray(raw?.assets) ? raw.assets :
+        (raw?.data && typeof raw.data === "object" ? Object.entries(raw.data).map(([code,value]:[string,any])=>({code,...value})) : []);
+      const cryptoChannels = sourceRows.map((row:any) => {
+        const code = String(row.code || row.coin || row.currency || row.asset || row.symbol || "").toUpperCase();
+        const rawNetworks = row.networks && typeof row.networks === "object"
+          ? (Array.isArray(row.networks) ? row.networks : Object.entries(row.networks).map(([networkCode,config]:[string,any])=>({networkCode,...(config||{})})))
+          : [];
+        const networks = rawNetworks.map((network:any) => {
+          const rawNetwork = network.network;
+          const networkCode = String((rawNetwork && typeof rawNetwork === "object" ? rawNetwork.code || rawNetwork.name : rawNetwork) || network.networkCode || network.code || network.name || "").toUpperCase();
+          const networkName = String(network.name || network.networkName || network.label || (rawNetwork && typeof rawNetwork === "object" ? rawNetwork.name : rawNetwork) || networkCode);
+          const activities = Array.isArray(network.activities) ? network.activities.map((v:any)=>String(v).toUpperCase()) : [];
+          const enabled = network.enabled === true || String(network.enabled).toLowerCase() === "true";
+          const active = enabled && activities.some((v:string)=>["SEND","RECEIVE","WITHDRAW","DEPOSIT","BUY","SELL"].includes(v));
+          return active && networkCode ? { network: networkCode, name: networkName, status: "active", enabled: true, activities } : null;
+        }).filter(Boolean);
+        const logoCandidate = row.logoUrl || row.logo_url || row.logo || row.iconUrl || "";
+        const logoUrl = typeof logoCandidate === "string" && /^https?:\/\//i.test(logoCandidate) ? logoCandidate : "";
+        return { code, name: String(row.name || row.displayName || row.label || code), symbol: String(row.symbol || code), logoUrl, networks };
+      }).filter((asset:any)=>/^[A-Z0-9]{2,12}$/.test(asset.code)&&asset.networks.length>0);
+      return json({ cryptoChannels, provider: "Yellow Card" });
+    }
+
     if (action === "channels") {
       const country = String(body.country || "").toUpperCase();
       if (country && !/^[A-Z]{2}$/.test(country)) return json({ error: "Code pays invalide." }, 400);
@@ -447,7 +482,7 @@ Deno.serve(async (req: Request) => {
       const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
       const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
       const pricing = await partnerFeePricing(admin, quote, transactionType as "Buy" | "Sell", transactionType === "Buy" ? localAmount : 0, currency, country);
-      return json({ quote: sanitizeProviderQuote(quote), pricing, provider: "Yellow Card" });
+      return json({ quote: sanitizeProviderQuote(quote), pricing, provider: "Yellow Card", transactions_enabled: Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") === "true" });
     }
     if (action === "create-order") {
       if (Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") !== "true") {
