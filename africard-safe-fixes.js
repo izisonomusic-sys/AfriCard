@@ -1,9 +1,26 @@
 (function(){
 'use strict';
-const isoCodes=('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW XK').split(' ');
+const isoCodes=Array.from(new Set((AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW).split(' ')));
 const flag=c=>String.fromCodePoint(...String(c).toUpperCase().split('').map(x=>127397+x.charCodeAt(0))),byId=id=>document.getElementById(id);
-function addDocumentCountry(){const form=byId('issuerKycForm'),type=byId('issuerDocumentType');if(!form||!type||byId('issuerDocumentCountry'))return;const label=document.createElement('label');label.className='field';const title=document.createElement('span');title.textContent='Pays qui a délivré votre pièce d’identité';const select=document.createElement('select');select.id='issuerDocumentCountry';select.className='form-select';select.required=true;select.add(new Option('Sélectionner le pays du document',''));const names=new Intl.DisplayNames(['fr'],{type:'region'});isoCodes.forEach(code=>{const name=names.of(code);select.add(new Option(flag(code)+' '+(name&&name!==code?name:code)+' ('+code+')',code))});label.append(title,select);type.parentElement.insertAdjacentElement('beforebegin',label)}
-function cleanBoot(){if(!window.__afriAuthBootComplete)return;document.body?.removeAttribute('data-afri-boot-status');const status=byId('status');if(status&&/^La session n’a pas pu être restaurée automatiquement/.test(status.textContent||'')){status.textContent='';status.className='notice hidden'}}
+function addDocumentCountry(){
+ const form=byId('issuerKycForm'),residence=byId('issuerCountry'),type=byId('issuerDocumentType');
+ if(!form||!residence||!type)return;
+ const names=new Intl.DisplayNames(['fr'],{type:'region'}),sanctioned=new Set(['CU','IR','KP','SY','RU','BY']);
+ const addOptions=(select,allowed,placeholder,preserve)=>{
+  const current=preserve||select.value;select.replaceChildren(new Option(placeholder,''));
+  allowed.forEach(code=>{const name=names.of(code);select.add(new Option(flag(code)+' '+(name&&name!==code?name:code)+' ('+code+')',code))});
+  select.value=allowed.includes(current)?current:(allowed.includes('TG')?'TG':'');
+ };
+ addOptions(residence,isoCodes.filter(code=>!sanctioned.has(code)),'Sélectionner le pays de résidence',residence.value||'TG');
+ if(!byId('issuerDocumentCountry')){
+  const label=document.createElement('label');label.className='field';
+  const title=document.createElement('span');title.textContent='Pays qui a délivré votre pièce d’identité';
+  const select=document.createElement('select');select.id='issuerDocumentCountry';select.className='form-select';select.required=true;
+  addOptions(select,isoCodes,'Sélectionner le pays du document','');
+  label.append(title,select);type.parentElement.insertAdjacentElement('beforebegin',label);
+ }
+}
+function cleanBoot(){if(!window.__afriAuthBootComplete)return;document.body?.removeAttribute('data-afri-boot-status');const status=byId('status');if(status&&/^(La session n’a pas pu être restaurée automatiquement|Le démarrage sécurisé a rencontré une erreur technique|Restauration de votre espace sécurisé)/.test(status.textContent||'')){status.textContent='';status.className='notice hidden'}}
 try{let boot=window.__afriAuthBootComplete;Object.defineProperty(window,'__afriAuthBootComplete',{configurable:true,get(){return boot},set(v){boot=!!v;if(boot)cleanBoot()}})}catch(_){}
 new MutationObserver(cleanBoot).observe(document.documentElement,{attributes:true,attributeFilter:['class']});window.addEventListener('load',()=>{addDocumentCountry();cleanBoot()},{once:true});if(document.readyState==='complete')addDocumentCountry();
 const client=()=>window.__afriSupabaseClient,invoke=async body=>{const c=client();if(!c)throw new Error('Session sécurisée indisponible.');const r=await c.functions.invoke('africard-yellowcard',{body,signal:AbortSignal.timeout(15000)});if(r.error){let m=r.error.message||'Devis indisponible.';try{const x=r.error.context;if(x&&typeof x.clone==='function'){const j=await x.clone().json();m=j?.error||m}}catch{}throw new Error(m)}if(r.data?.error)throw new Error(r.data.error);return r.data||{}};
