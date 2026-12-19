@@ -150,3 +150,17 @@ The production policy row is configured with **200 bps (2%) on buys**, **150 bps
 The Yellow Card quote must report a partner fee that matches the expected AfriCard fee (within the server's small rounding tolerance). The create-order path independently rechecks this before submitting an order and stores the verified fee in `platform_fee`. If the provider fee is missing or mismatched, the order is rejected before any transfer or payment is initiated.
 
 This pricing switch does **not** bypass the separate Yellow Card Production/KYB/webhook readiness gate. Keep `YELLOWCARD_TRANSACTIONS_ENABLED` disabled until the provider confirms the Production account, channel availability, settlement webhooks, KYC payload requirements, and treasury funding.
+
+
+## Affichage compact du devis et contrôle des frais côté serveur — 19 décembre 2026
+
+Le formulaire d'échange affiche le résultat du devis dans la zone inline, dans la crypto sélectionnée pour un achat ou dans la devise locale pour une vente. La page de confirmation demeure volontairement distincte de l'estimation : elle sert à revoir les coordonnées avant toute action.
+
+L'action serveur `quote` doit retourner `quote` et `pricing`. `pricing.partner_fee_configured` n'est vrai que si :
+- `live_pricing_enabled` est actif dans `crypto_exchange_margin_policy` ;
+- le montant local du devis est exploitable ;
+- le `partnerFeeAmountLocal` renvoyé par Yellow Card correspond au barème AfriCard (2 % achat, 1,5 % vente, minimum 100 XOF), avec une tolérance d'arrondi d'un XOF.
+
+Le même contrôle est répété dans `create-order` immédiatement après le devis serveur et avant la réservation / soumission d'ordre. En cas de différence ou de frais absents, l'ordre est refusé et aucun paiement ni transfert n'est initié. Le navigateur ne calcule jamais la marge.
+
+Le verrou `YELLOWCARD_TRANSACTIONS_ENABLED` reste indépendant et doit rester désactivé tant que le KYB, les identifiants Production, les webhooks, la réconciliation et la trésorerie ne sont pas validés.
