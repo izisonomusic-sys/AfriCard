@@ -3429,21 +3429,40 @@ Object.assign(afriTranslations,{
 'Historique de mes numéros':'My number history','Mes numéros':'My numbers','Messages':'Messages','Aucune commande.':'No orders.','Aucun SMS reçu.':'No SMS received.','VOUS PAYEZ':'YOU PAY','Mode de paiement':'Payment method','Opérateur Mobile Money':'Mobile Money operator','Réseau blockchain':'Blockchain network','VOUS RECEVEZ':'YOU RECEIVE','Moyen reçu':'Receiving method','Cryptomonnaie à recevoir':'Cryptocurrency to receive','Adresse de votre portefeuille':'Your wallet address','Pays de réception':'Receiving country','Numéro de réception':'Receiving number','JE DONNE':'I SEND','Adresse du portefeuille donneur':'Sender wallet address','JE REÇOIS':'I RECEIVE','Adresse du portefeuille de réception':'Recipient wallet address','Aucun paiement n’est lancé à cette étape. Le taux et les frais seront calculés par le prestataire avant confirmation.':'No payment is initiated at this stage. The provider will calculate the rate and fees before confirmation.'
 });
 const afriReverseTranslations=Object.fromEntries(Object.entries(afriTranslations).map(([fr,en])=>[en,fr]));
-function translateAfriContent(language){
+function translateAfriContent(language, roots=document.body){
  const toEnglish=language==='en',dict=toEnglish?afriTranslations:afriReverseTranslations;
- const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
- const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ const scopes=Array.isArray(roots)?roots:[roots],nodes=new Set(),elements=new Set();
+ for(const root of scopes){
+  if(!root)continue;
+  if(root.nodeType===Node.TEXT_NODE){nodes.add(root);if(root.parentElement)elements.add(root.parentElement);continue}
+  if(root.nodeType!==Node.ELEMENT_NODE&&root.nodeType!==Node.DOCUMENT_FRAGMENT_NODE)continue;
+  if(root.nodeType===Node.ELEMENT_NODE)elements.add(root);
+  root.querySelectorAll?.('*').forEach(el=>elements.add(el));
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode())nodes.add(walker.currentNode);
+ }
  nodes.forEach(node=>{const parent=node.parentElement;if(!parent||parent.closest('script,style,svg,code,pre,[contenteditable="true"]'))return;const raw=node.nodeValue,trimmed=raw.trim();if(!trimmed)return;const translated=dict[trimmed];if(translated){const start=raw.indexOf(trimmed);node.nodeValue=raw.slice(0,start)+translated+raw.slice(start+trimmed.length)}});
  const attrs=['placeholder','aria-label','title'];
- document.querySelectorAll('input,textarea,button,[aria-label],[title]').forEach(el=>attrs.forEach(attr=>{const value=el.getAttribute(attr);if(value&&dict[value])el.setAttribute(attr,dict[value])}));
+ elements.forEach(el=>{if(!el.matches?.('input,textarea,button,[aria-label],[title]'))return;attrs.forEach(attr=>{const value=el.getAttribute(attr);if(value&&dict[value])el.setAttribute(attr,dict[value])})});
 }
-let afriTranslationObserver=null;
+let afriTranslationObserver=null,afriTranslationFrame=0;
 function setAfriLanguage(language){
  const selected=language==='en'?'en':'fr';
  document.documentElement.lang=selected;
  try{localStorage.setItem('africart-language',selected)}catch(e){}
  translateAfriContent(selected);
- if(!afriTranslationObserver){afriTranslationObserver=new MutationObserver(()=>{if(!afriTranslationObserver._queued){afriTranslationObserver._queued=true;queueMicrotask(()=>{afriTranslationObserver._queued=false;translateAfriContent(document.documentElement.lang)})}});afriTranslationObserver.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']})}
+ if(!afriTranslationObserver){
+  afriTranslationObserver=new MutationObserver(records=>{
+   const changed=new Set();
+   records.forEach(record=>{
+    if(record.type==='childList')record.addedNodes.forEach(node=>{if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)changed.add(node)});
+    else if(record.type==='characterData'||record.type==='attributes')changed.add(record.target.nodeType===Node.ELEMENT_NODE?record.target:(record.target.parentElement||record.target));
+   });
+   if(!changed.size||afriTranslationFrame)return;
+   afriTranslationFrame=requestAnimationFrame(()=>{afriTranslationFrame=0;translateAfriContent(document.documentElement.lang,[...changed])});
+  });
+  afriTranslationObserver.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});
+ }
  if(languageCurrent)languageCurrent.textContent=selected==='en'?'English':'Français';
  document.querySelectorAll('[data-language-choice]').forEach(button=>{const active=button.dataset.languageChoice===selected;button.classList.toggle('selected',active);button.setAttribute('aria-pressed',active?'true':'false')});
  if($('settingsStatus'))$('settingsStatus').textContent=selected==='en'?'Language preference saved on this device.':'Préférence linguistique enregistrée sur cet appareil.';
