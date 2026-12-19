@@ -3913,7 +3913,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       if(channelCatalog.length&&countries.length)return;
       const data=await callYellowCard({action:'channels'});
       channelCatalog=rowsFrom(data,'channels').filter(providerActive);
-      const countryCodes=[...new Set(channelCatalog.filter(c=>['momo','mobilemoney'].includes(normProvider(c.channelType||c.type))).map(c=>String(c.country||c.countryCode||'').toUpperCase()).filter(c=>/^[A-Z]{2}$/.test(c)))].sort();
+      const countryCodes=[...new Set(channelCatalog.filter(c=>['momo','mobilemoney'].includes(normProvider(c.channelType||c.type))&&String(c.currency||c.currencyCode||'').toUpperCase()==='XOF').map(c=>String(c.country||c.countryCode||'').toUpperCase()).filter(c=>/^[A-Z]{2}$/.test(c)))].sort();
       countries=countryCodes.map(code=>{
         const row=channelCatalog.find(c=>String(c.country||c.countryCode||'').toUpperCase()===code);
         return {code,name:countryNames.of(code)||code,currency:String(row?.currency||row?.currencyCode||'XOF').toUpperCase(),flag:flagFor(code)};
@@ -3931,7 +3931,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
         const cType=normProvider(c.channelType||c.type);
         const ramp=normProvider(c.rampType||c.transactionType||c.direction);
         const rampOK=direction==='receive'?['receive','receives','collection','collections','payin','inbound'].includes(ramp):['send','sends','payment','payments','payout','outbound'].includes(ramp);
-        return cCountry===country&&(!meta?.currency||cCurrency===meta.currency)&&['momo','mobilemoney'].includes(cType)&&rampOK&&providerActive(c);
+        return cCountry===country&&cCurrency==='XOF'&&(!meta?.currency||cCurrency===meta.currency)&&['momo','mobilemoney'].includes(cType)&&rampOK&&providerActive(c);
       });
       const groups=await Promise.all(channels.map(async channel=>{
         const channelId=String(channel.id||channel.channelId||'');
