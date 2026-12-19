@@ -132,7 +132,7 @@ function validProviderChannel(row: any, country: string, currency: string, direc
 }
 
 const yellowCardFeeConfigCache = new Map<string, { expiresAt: number; value: any }>();
-async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" | "Sell", inputLocalAmount: number, currency: string, country: string) {
+async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" | "Sell", inputLocalAmount: number, currency: string, country: string, forceRefresh = false) {
   const { data: policy, error } = await admin.from("crypto_exchange_margin_policy")
     .select("buy_margin_bps,sell_margin_bps,minimum_fee_xof,live_pricing_enabled")
     .eq("policy_key", "default").maybeSingle();
@@ -140,7 +140,7 @@ async function partnerFeePricing(admin: any, quote: any, transactionType: "Buy" 
   const feeType = transactionType === "Buy" ? "receive" : "send";
   const cacheKey = country + ":" + currency + ":" + feeType;
   let feeConfig = yellowCardFeeConfigCache.get(cacheKey);
-  if (!feeConfig || feeConfig.expiresAt <= Date.now()) {
+  if (forceRefresh || !feeConfig || feeConfig.expiresAt <= Date.now()) {
     const rawConfig = await ycRequest("/business/fees/get-config", "POST", {
       txType: feeType, country, currency, channelType: "momo", directSettlement: true,
     });
@@ -498,7 +498,7 @@ Deno.serve(async (req: Request) => {
       else quoteBody.cryptoAmount = cryptoAmount;
       const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
       const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
-      const pricing = await partnerFeePricing(admin, quote, direction === "receive" ? "Buy" : "Sell", direction === "receive" ? localAmount : 0, currency, country);
+      const pricing = await partnerFeePricing(admin, quote, direction === "receive" ? "Buy" : "Sell", direction === "receive" ? localAmount : 0, currency, country, true);
       if (!pricing.partner_fee_configured) return json({ error: "La commission partenaire Yellow Card ne correspond pas à la politique de tarification AfriCard. Aucune transaction n'a été lancée." }, 409);
       const quotedLocalAmount = direction === "send"
         ? Number(quote?.localAmount ?? quote?.convertedAmount ?? quote?.converted_amount ?? 0)
