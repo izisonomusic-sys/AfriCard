@@ -91,7 +91,7 @@ Deno.serve(async(req:Request)=>{
       const country=String(body.country).toLowerCase();
       if(!/^[a-z0-9]+$/.test(country)) return json({error:"Pays invalide."},400);
       const products=await provider("/guest/products/"+encodeURIComponent(country)+"/any");
-      const services=Object.entries(products||{}).filter(([id,v]:[string,any])=>v?.Category==="activation"&&Number(v?.Qty)>0).map(([id,v]:[string,any])=>({id,label:serviceLabel(id),logo:id.toLowerCase(),available:Number(v.Qty),price_usd:Number(v.Price)})).sort((a,b)=>a.label.localeCompare(b.label));
+      const services=Object.entries(products||{}).filter(([id,v]:[string,any])=>v?.Category==="activation").map(([id,v]:[string,any])=>({id,label:serviceLabel(id),logo:id.toLowerCase(),available:Number(v?.Qty)||0,price_usd:Number(v?.Price)||0})).sort((a,b)=>a.label.localeCompare(b.label));
       return json({country,services,provider:"5SIM"});
     }
 
