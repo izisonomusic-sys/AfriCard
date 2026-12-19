@@ -37,6 +37,10 @@ jobs:
               node --check "$file"
             fi
           done
+      - name: Check exchange UI and PWA worker syntax
+        run: |
+          node --check africard-exchange-ui-v67.js
+          node --check sw.js
       - name: Check KYC date picker syntax and behavior
         run: |
           node --check africard-kyc-date-picker.js
