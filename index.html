@@ -3344,11 +3344,11 @@ $('exchangePayButton').onclick=async()=>{
  if(!/^\+[1-9]\d{7,14}$/.test(phone)){status.textContent='Renseignez un numéro Mobile Money au format international (+228…).';status.className='notice error';status.classList.remove('hidden');return}
  if(!user||!orderId||!client){status.textContent='Session ou demande introuvable.';status.className='notice error';status.classList.remove('hidden');return}
  btn.disabled=true;btn.textContent='Vérification du canal…';
- const readiness=await call({action:'public-readiness'});if(readiness.transactions_enabled!==true){status.textContent='Les transactions Yellow Card ne sont pas encore activées en production. Votre demande reste enregistrée en brouillon ; aucun paiement ni transfert crypto ne sera lancé.';status.className='notice';status.classList.remove('hidden');btn.disabled=true;btn.textContent='Transactions bientôt disponibles';return}
  const call=async body=>{const {data,error}=await client.functions.invoke('africard-yellowcard',{body});if(error){let m=error.message||'Erreur Yellow Card';try{const r=error.context;if(r&&typeof r.clone==='function'){const j=await r.clone().json();m=j?.error||m}}catch{}throw new Error(m)}if(data?.error)throw new Error(data.error);return data||{}};
  const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
  const arr=(d,k)=>Array.isArray(d?.[k])?d[k]:Array.isArray(d?.data)?d.data:Array.isArray(d)?d:[];
  try{
+  const readiness=await call({action:'public-readiness'});if(readiness.transactions_enabled!==true){status.textContent='Les transactions Yellow Card ne sont pas encore activées en production. Votre demande reste enregistrée en brouillon ; aucun paiement ni transfert crypto ne sera lancé.';status.className='notice';status.classList.remove('hidden');btn.disabled=true;btn.textContent='Transactions bientôt disponibles';return}
   const {error:ue}=await client.from('crypto_exchange_orders').update({mobile_money_operator:operator,mobile_money_phone:phone,payment_method:'mobile_money'}).eq('id',orderId).eq('user_id',user.id).eq('status','draft');if(ue)throw ue;
   const dir=buy?'receive':'send',selected=window.__afriExchangeSelections?.[buy?'give':'receive'],currency=String(selected?.currency||(westAfricaExchangeCountries.find(c=>c.code===country)||{}).currency||'XOF').toUpperCase(),channelRows=arr(await call({action:'channels',country}),'channels'),ch=channelRows.find(x=>selected?.channelId?String(x.id||x.channelId||'')===String(selected.channelId):String(x.country||x.countryCode||'').toUpperCase()===country&&['momo','mobilemoney'].includes(norm(x.channelType||x.type))&&(!x.currency||String(x.currency).toUpperCase()===currency)&&(dir==='receive'?['receive','receives','collection','collections','payin','inbound'].includes(norm(x.rampType||x.transactionType||x.direction)):['send','sends','payment','payments','payout','outbound'].includes(norm(x.rampType||x.transactionType||x.direction))));
   if(!ch)throw new Error('Aucun canal Mobile Money Yellow Card actif pour ce pays et ce sens.');
@@ -3914,7 +3914,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       return data||{};
     }
     async function loadProviderCountries(){
-      if(channelCatalog.length)return;
+      if(channelCatalog.length&&countries.length)return;
       const data=await callYellowCard({action:'channels'});
       channelCatalog=rowsFrom(data,'channels').filter(providerActive);
       const countryCodes=[...new Set(channelCatalog.filter(c=>['momo','mobilemoney'].includes(normProvider(c.channelType||c.type))).map(c=>String(c.country||c.countryCode||'').toUpperCase()).filter(c=>/^[A-Z]{2}$/.test(c)))].sort();
@@ -3922,7 +3922,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
         const row=channelCatalog.find(c=>String(c.country||c.countryCode||'').toUpperCase()===code);
         return {code,name:countryNames.of(code)||code,currency:String(row?.currency||row?.currencyCode||'XOF').toUpperCase(),flag:flagFor(code)};
       });
-      if(!countries.length)throw new Error('Aucun pays Mobile Money actif n’est actuellement proposé par Yellow Card.');
+      if(!countries.length){channelCatalog=[];throw new Error('Aucun pays Mobile Money actif n’est actuellement proposé par Yellow Card.');}
     }
     async function loadProviderNetworks(country){
       const direction=activeSide==='give'?'receive':'send';
