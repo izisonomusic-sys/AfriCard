@@ -3239,7 +3239,7 @@ function exchangeNetworks(asset,direction='send'){
  return rows.map(n=>Array.isArray(n)?n:[String(n.network||n.code||''),String(n.name||n.label||n.network||n.code||'')]).filter(n=>n[0]);
 }
 function updateExchangeNetworks(assetId,networkId){
- const asset=$(assetId).value,select=$(networkId);select.replaceChildren();
+ const asset=$(assetId).value,select=$(networkId);select.replaceChildren(new Option('Sélectionner un réseau',''));
  exchangeNetworks(asset,assetId==='exchangeBuyAsset'?'receive':'send').forEach(n=>select.add(new Option(n[1],n[0])));
 }
 function setExchangeDirection(mode){
@@ -4121,7 +4121,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
         const assetId=side==='give'?'exchangeSellAsset':'exchangeBuyAsset';
         const networkId=side==='give'?'exchangeSellNetwork':'exchangeBuyNetwork';
         const s=byId(assetId);if(s){const option=[...s.options].find(o=>o.value===asset||o.textContent.toUpperCase().includes(asset));if(option)s.value=option.value;else{s.add(new Option(asset,asset));s.value=asset}s.dispatchEvent(new Event('change',{bubbles:true}))}
-        const n=byId(networkId);if(n){if(![...n.options].some(o=>o.value===network))n.add(new Option(network,network));n.value=network}
+        const n=byId(networkId);if(n&&network){if(![...n.options].some(o=>o.value===network))n.add(new Option(network,network));n.value=network}
       }
       const countryMeta=countries.find(x=>x.code===country);
       if(mode==='buy'&&countryMeta){byId('exchangeCountry').value=countryMeta.code;byId('exchangeReceiveAddress').placeholder='0x... / T... / bc1...';}
@@ -4187,7 +4187,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       shell.classList.toggle('exchange-configured',!!(selections.give&&selections.receive));
       refreshPickerButtons();closePicker();window.__afriExchangeSelections=selections;window.dispatchEvent(new Event('afri-exchange-selection-changed'));
       if(selections.give&&selections.receive){
-        const status=byId('exchangeStatus');status.textContent='Renseignez le montant, votre numéro Mobile Money et votre adresse crypto, puis confirmez votre demande.';status.className='notice';
+        const status=byId('exchangeStatus');const mode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode||'buy';status.textContent=mode==='buy'?'Renseignez le montant, votre numéro Mobile Money, puis le réseau et l’adresse de réception crypto.':'Renseignez le montant crypto, le réseau et l’adresse d’envoi, puis votre numéro Mobile Money.';status.className='notice';
       }
     }
     function pickerLogoUrl(selection){
