@@ -374,7 +374,7 @@ Deno.serve(async (req: Request) => {
           return active && networkCode ? [networkCode,networkName] : null;
         }).filter(Boolean);
         return {code,name:String(row.name || row.displayName || row.label || code),symbol:code,networks};
-      }).filter((asset:any)=>/^[A-Z0-9]{2,12}$/.test(asset.code)&&["USDT","USDC","PYUSD"].includes(asset.code)&&asset.networks.length>0);
+      }).filter((asset:any)=>/^[A-Z0-9]{2,12}$/.test(asset.code)&&asset.networks.length>0);
       return json({assets,provider:"Yellow Card"});
     }
 
