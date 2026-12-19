@@ -144,17 +144,18 @@ async function createCollection(user:any,b:any){const amount=Math.round(Number(b
 }}
 async function createCardholder(user:any,b:any){
  const db=dbAdmin();
- const allowedCountries=["BJ","BF","CI","GW","ML","NE","SN","TG"];
+ const unsupportedResidenceCountries=new Set(["CU","IR","KP","SY","RU","BY"]);
  const allowedDocs=["national_id","passport","driver_license","voters_card"];
  const first=String(b.first_name||"").trim(),last=String(b.last_name||"").trim();
  const email=String(user.email||b.email||"").trim().toLowerCase(),phone=String(b.phone||"").trim();
  const country=String(b.country||"").toUpperCase(),birth=String(b.birth_date||"");
+ const documentCountry=String(b.document_country||country).toUpperCase();
  const doc=String(b.id_document||""),number=String(b.id_number||"").trim(),address=b.address||{};
  const line1=String(address.line1||"").trim(),city=String(address.city||"").trim(),state=String(address.state||"").trim();
   const placeOfBirth=String(b.place_of_birth||"").trim();
  const birthTime=Date.parse(birth+"T00:00:00Z"),adult=Number.isFinite(birthTime)&&birthTime<=Date.now()-18*365.25*24*60*60*1000;
  const validImage=(v:unknown)=>typeof v==="string"&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v)&&Math.floor((v.length-v.indexOf(",")-1)*3/4)<=4*1024*1024;
- if(first.length<1||first.length>50||last.length<1||last.length>50||!email||!/^\+[1-9]\d{7,14}$/.test(phone)||!allowedCountries.includes(country)||!allowedDocs.includes(doc)||number.length<2||number.length>80||!adult)return json({error:"Vérifiez vos informations. Le titulaire doit avoir au moins 18 ans et le téléphone doit être au format international (+228…)."},400);
+ if(first.length<1||first.length>50||last.length<1||last.length>50||!email||!/^\+[1-9]\d{7,14}$/.test(phone)||!/^[A-Z]{2}$/.test(country)||unsupportedResidenceCountries.has(country)||!/^[A-Z]{2}$/.test(documentCountry)||!allowedDocs.includes(doc)||number.length<2||number.length>80||!adult)return json({error:"Vérifiez vos informations. Le titulaire doit avoir au moins 18 ans et le téléphone doit être au format international (+228…)."},400);
  if(line1.length<3||line1.length>100||city.length<2||city.length>60||state.length<2||state.length>60||/\d/.test(city)||/\d/.test(state))return json({error:"Adresse incomplète : renseignez la rue, la ville et la région/préfecture."},400);
   if(placeOfBirth.length<2||placeOfBirth.length>60||/\d/.test(placeOfBirth))return json({error:"La ville de naissance est obligatoire (2 à 60 caractères, sans chiffres)."},400);
  if(!b.documents||!validImage(b.documents.front)||(doc!=="passport"&&!validImage(b.documents.back)))return json({error:"Photos invalides : JPEG ou PNG, recto et verso (sauf passeport), 4 Mo maximum chacune."},400);
@@ -167,7 +168,7 @@ async function createCardholder(user:any,b:any){
   if(!holderId){
    const created=await callApi("/cardholders","POST",{type:"customer",first_name:first,last_name:last,email,phone,country,birth_date:birth,id_document:doc,id_number:number,documents:b.documents},"africard-holder-"+user.id);
    holderId=String(created.data.id);
-   const save=await db.from("monerails_cardholders").upsert({user_id:user.id,provider_cardholder_id:holderId,status:created.data.verification?.status||"pending",country_code:country,email,phone,first_name:first,last_name:last,birth_date:birth,id_document:doc,id_number_last4:number.slice(-4),provider_payload:{status:created.data.verification?.status||"pending",address:{line1,city,state},city,state}},{onConflict:"user_id"});
+   const save=await db.from("monerails_cardholders").upsert({user_id:user.id,provider_cardholder_id:holderId,status:created.data.verification?.status||"pending",country_code:country,email,phone,first_name:first,last_name:last,birth_date:birth,id_document:doc,id_number_last4:number.slice(-4),provider_payload:{status:created.data.verification?.status||"pending",address:{line1,city,state},city,state,document_country:documentCountry}},{onConflict:"user_id"});
    if(save.error)throw save.error;
   }
   const verifyBody:any={id_number:number,birth_date:birth,place_of_birth:placeOfBirth,address:{line1,city,state}};if(old.data?.status==="rejected")verifyBody.documents=b.documents;const v=await callApi("/cardholders/"+holderId+"/verification","POST",verifyBody,"africard-holder-verification-"+user.id);
