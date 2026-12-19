@@ -2463,7 +2463,7 @@ window.__afriFallbackAuthRouter=async function(session){
  if(get('issuerPhone'))get('issuerPhone').value=user.user_metadata?.phone||'';
  if(get('issuerCountry'))get('issuerCountry').value=user.user_metadata?.country_code||'TG';
  if(get('issuerDocumentCountry'))get('issuerDocumentCountry').value=user.user_metadata?.country_code||'TG';
- populateKycCountrySelects();
+ if(typeof populateKycCountrySelects==='function')populateKycCountrySelects();
  document.querySelectorAll('.page').forEach(page=>page.classList.remove('active'));
  get('homePage')?.classList.add('active');
  document.querySelectorAll('.navbtn').forEach(button=>button.classList.toggle('active',button.dataset.page==='home'));
@@ -3599,7 +3599,7 @@ async function openApp(user){
    const name=profile?.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Client';
    $('welcome').textContent='Bonjour, '+name+' 👋';$('avatar').textContent=name.charAt(0).toUpperCase();$('profileName').textContent=profile?.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Client';window.__afriProfileHasFullName=Boolean(profile?.full_name||user.user_metadata?.full_name);$('profilePhone').textContent=profile?.phone||user.user_metadata?.phone||'Non renseigné';afriUpdatePersonalInfo({fullName:profile?.full_name||user.user_metadata?.full_name||'',email:user.email,phone:profile?.phone||user.user_metadata?.phone||'',countryCode:profile?.country_code||user.user_metadata?.country_code||'TG',address:user.user_metadata?.address||user.user_metadata?.street_address,city:user.user_metadata?.city||user.user_metadata?.town});$('profileAvatarLarge').textContent=name.charAt(0).toUpperCase();setProfileAvatar(profile?.avatar_url||null);
    const kycStatus=profile?.kyc_status||'not_started';if(typeof setProfileKycState==='function')setProfileKycState(kycStatus);else{const kycBadge=$('profileKycBadge');if(kycBadge){const verified=kycStatus==='verified',rejected=kycStatus==='rejected'||kycStatus==='failed',submitted=!['not_started','not_created','none',''].includes(kycStatus);kycBadge.textContent=verified?'✓ Identité vérifiée':rejected?'! Vérification refusée':submitted?'! Vérification en attente':'! Vérification à effectuer';kycBadge.classList.toggle('is-verified',verified);kycBadge.classList.toggle('is-pending',submitted&&!verified)}}
-   $('countryCode').value=profile?.country_code||user.user_metadata?.country_code||'TG';if($('issuerPhone'))$('issuerPhone').value=profile?.phone||user.user_metadata?.phone||'';if($('issuerCountry'))$('issuerCountry').value=profile?.country_code||user.user_metadata?.country_code||'TG';if($('issuerDocumentCountry'))$('issuerDocumentCountry').value=profile?.country_code||user.user_metadata?.country_code||'TG';populateKycCountrySelects();
+   $('countryCode').value=profile?.country_code||user.user_metadata?.country_code||'TG';if($('issuerPhone'))$('issuerPhone').value=profile?.phone||user.user_metadata?.phone||'';if($('issuerCountry'))$('issuerCountry').value=profile?.country_code||user.user_metadata?.country_code||'TG';if($('issuerDocumentCountry'))$('issuerDocumentCountry').value=profile?.country_code||user.user_metadata?.country_code||'TG';if(typeof populateKycCountrySelects==='function')populateKycCountrySelects();
    if(profileError)console.warn('AfriCart profile:',profileError.message);
    const jobs=[
     afriWithTimeout(loadReferralDashboard(),8000,'Chargement des parrainages trop long.'),
