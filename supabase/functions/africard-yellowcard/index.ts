@@ -105,7 +105,7 @@ async function syncAggregateKyc(admin: any, userId: string) {
   const allVerified = monerails === "verified" && cryptoStatus === "verified";
   const anyRejected = monerails === "rejected" || cryptoStatus === "rejected";
   const anyNeedsReview = monerails === "needs_review" || cryptoStatus === "needs_review";
-  const aggregate = allVerified ? "verified" : anyRejected ? "rejected" : anyNeedsReview ? "needs_review" : "pending";
+  const aggregate = monerails === "verified" ? "verified" : monerails === "rejected" ? "rejected" : monerails === "needs_review" ? "needs_review" : "pending";
   const { error: profileError } = await admin.from("profiles").update({
     kyc_status: aggregate, updated_at: new Date().toISOString(),
   }).eq("id", userId);
@@ -130,6 +130,33 @@ function validProviderChannel(row: any, country: string, currency: string, direc
   return providerIsActive(row) && rowCountry === country && rowCurrency === currency &&
     ["momo", "mobilemoney"].includes(rowType) && rampOK;
 }
+async function xofRateFor(currency: string) {
+  const code=String(currency||"XOF").toUpperCase();
+  if(code==="XOF")return 1;
+  const response=await fetch("https://open.er-api.com/v6/latest/"+encodeURIComponent(code),{signal:AbortSignal.timeout(5000)});
+  if(!response.ok)throw new Error("Taux de conversion vers XOF indisponible.");
+  const data:any=await response.json();
+  const rate=Number(data?.rates?.XOF);
+  if(data?.result!=="success"||!Number.isFinite(rate)||rate<=0)throw new Error("Taux de conversion vers XOF invalide.");
+  return rate;
+}
+function quotePartnerFee(quote:any) {
+  const local=Number(quote?.partnerFeeAmountLocal??quote?.partner_fee_amount_local??quote?.fees?.partnerFeeAmountLocal??0);
+  const usd=Number(quote?.partnerFeeAmountUSD??quote?.partner_fee_amount_usd??quote?.fees?.partnerFeeAmountUSD??0);
+  return {local:Number.isFinite(local)&&local>0?local:0,usd:Number.isFinite(usd)&&usd>0?usd:0};
+}
+async function expectedCryptoFeeXof(amountLocal:number,currency:string,bps:number,minimumFeeXof:number) {
+  if(!Number.isFinite(amountLocal)||amountLocal<=0)throw new Error("Montant de base invalide pour le calcul des frais crypto.");
+  const rate=await xofRateFor(currency);
+  return {rate,feeXof:Math.max(Math.round(amountLocal*rate*bps/10000),Math.round(minimumFeeXof))};
+}
+async function actualPartnerFeeXof(quote:any,currency:string) {
+  const fee=quotePartnerFee(quote);
+  if(fee.local>0)return Math.round(fee.local*await xofRateFor(currency));
+  if(fee.usd>0)return Math.round(fee.usd*await xofRateFor("USD"));
+  return 0;
+}
+
 function dobForYellowCard(value: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
   if (!m) throw new Error("La date de naissance KYC doit être au format AAAA-MM-JJ.");
@@ -166,19 +193,32 @@ Deno.serve(async (req: Request) => {
         const orderId = sequence.slice("AFRICARD-".length);
         const { data: order, error: orderError } = await admin
           .from("crypto_exchange_orders")
-          .select("id,user_id,direction,status")
+          .select("id,user_id,direction,status,platform_fee,input_currency,output_asset")
           .eq("id", orderId)
           .eq("provider_name", "Yellow Card")
           .maybeSingle();
         if (orderError) throw orderError;
         if (order) {
           const currentStatus = String(order.status || "").toLowerCase();
-          // Un statut terminal ne doit jamais être écrasé par un ancien événement tardif.
-          if (!["completed", "failed", "cancelled", "expired"].includes(currentStatus)) {
-            const eventName = eventType;
-            const eventStatus = String(event.status || "").toLowerCase();
+          const eventName = eventType;
+          const eventStatus = String(event.status || event.data?.status || "").toLowerCase();
+          const reversalEvent = /REFUND|REVERSED|REVERSAL/.test(eventName) || ["refunded","reversed"].includes(eventStatus);
+          // Un remboursement après règlement annule également la marge AfriCard déjà comptabilisée.
+          if(currentStatus==="completed"&&reversalEvent){
+            const feeXof=Math.max(0,Math.round(Number(order.platform_fee||0)));
+            if(feeXof>0){
+              const reversal=await admin.from("africard_profit_ledger").upsert({
+                source_type:"crypto_margin",source_id:orderId,entry_type:"reversal",amount_xof:feeXof,currency:"XOF",
+                description:"Annulation de marge après remboursement Yellow Card",
+                metadata:{provider:"yellowcard",event_id:eventId,event_type:eventType,provider_reference:event.id||null}
+              },{onConflict:"source_type,source_id,entry_type"});
+              if(reversal.error)throw reversal.error;
+            }
+            const reverted=await admin.from("crypto_exchange_orders").update({status:"failed",failure_reason:"Opération remboursée ou annulée par Yellow Card.",updated_at:new Date().toISOString()}).eq("id",orderId).eq("provider_name","Yellow Card");
+            if(reverted.error)throw reverted.error;
+          } else if (!["completed", "failed", "cancelled", "expired"].includes(currentStatus)) {
             let nextStatus: string | null = null;
-            const failed = eventName.endsWith(".FAILED") || eventStatus === "failed";
+            const failed = eventName.endsWith(".FAILED") || eventStatus === "failed" || reversalEvent;
             if (failed) {
               nextStatus = "failed";
             } else if (order.direction === "buy_crypto") {
@@ -212,6 +252,17 @@ Deno.serve(async (req: Request) => {
               if (nextStatus === "failed") patch.failure_reason = String(event.error || event.errorCode || "Échec Yellow Card");
               const { error } = await admin.from("crypto_exchange_orders").update(patch).eq("id", orderId).eq("provider_name", "Yellow Card");
               if (error) throw error;
+              if(nextStatus==="completed"){
+                const feeXof=Math.max(0,Math.round(Number(order.platform_fee||0)));
+                if(feeXof>0){
+                  const credit=await admin.from("africard_profit_ledger").upsert({
+                    source_type:"crypto_margin",source_id:orderId,entry_type:"credit",amount_xof:feeXof,currency:"XOF",
+                    description:"Marge de transaction crypto Yellow Card",
+                    metadata:{provider:"yellowcard",event_id:eventId,event_type:eventType,margin_bps:order.direction==="buy_crypto"?200:150}
+                  },{onConflict:"source_type,source_id,entry_type"});
+                  if(credit.error)throw credit.error;
+                }
+              }
             }
 
             const errorText = String(event.error || event.errorCode || "").toUpperCase();
@@ -288,6 +339,7 @@ Deno.serve(async (req: Request) => {
       const firstName = String(k.firstName || k.first_name || "").trim();
       const lastName = String(k.lastName || k.last_name || "").trim();
       const country = String(k.country || "").toUpperCase();
+      const documentCountry = String(k.documentCountry || k.document_country || country).toUpperCase();
       const phone = String(k.phone || "").trim();
       const addressInput = k.address || {};
       const address = typeof addressInput === "string"
@@ -317,8 +369,9 @@ Deno.serve(async (req: Request) => {
       if (country === "NG" && (additionalIdType.toUpperCase() !== "BVN" || additionalIdNumber.length < 5 || additionalIdNumber.length > 40)) {
         return json({ error: "Pour le Nigeria, le numéro BVN et le type BVN sont également obligatoires." }, 400);
       }
+      if (!/^[A-Z]{2}$/.test(documentCountry)) return json({ error: "Le pays d’émission du document est invalide." }, 400);
       const payload = {
-        firstName, lastName, name: firstName + " " + lastName, country, phone, address,
+        firstName, lastName, name: firstName + " " + lastName, country, documentCountry, phone, address,
         dob, email, idNumber, idType,
         ...(country === "NG" ? { additionalIdType, additionalIdNumber } : {}),
       };
@@ -341,6 +394,25 @@ Deno.serve(async (req: Request) => {
     const { apiKey, secret, base, environment } = config();
     if (!apiKey || !secret) return json({ error: "API Yellow Card non configurée. Les secrets YELLOWCARD_API_KEY et YELLOWCARD_SECRET_KEY sont requis." }, 503);
 
+    if (action === "crypto-assets") {
+      const raw = await ycRequest("/business/channels/crypto");
+      const sourceRows = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : Array.isArray(raw?.assets) ? raw.assets : Array.isArray(raw?.coins) ? raw.coins : (raw?.data && typeof raw.data === "object" ? Object.entries(raw.data).map(([code,value]:[string,any])=>({code,...value})) : []);
+      const assets = sourceRows.map((row:any) => {
+        const code = String(row.coin || row.code || row.currency || row.asset || row.symbol || "").toUpperCase();
+        const rawNetworks = Array.isArray(row.networks) ? row.networks : Array.isArray(row.supportedNetworks) ? row.supportedNetworks : [];
+        const networks = rawNetworks.map((network:any) => {
+          const networkCode = String(typeof network === "string" ? network : network.code || network.network || network.name || network.networkCode || network.id || "").toUpperCase();
+          const networkName = String(typeof network === "string" ? network : network.name || network.networkName || network.label || network.code || networkCode);
+          const status = String(typeof network === "object" ? network.status || network.state || "" : "").toLowerCase();
+          return (!status || ["active","enabled","available","live"].includes(status)) && networkCode ? [networkCode,networkName] : null;
+        }).filter(Boolean);
+        const rowStatus=String(row.status||row.state||"").toLowerCase();
+        const rowActive=!rowStatus||["active","enabled","available","live"].includes(rowStatus);
+        return {code,name:String(row.name || row.displayName || row.label || code),symbol:code,networks:rowActive?networks:[]};
+      }).filter((asset:any)=>/^[A-Z0-9]{2,12}$/.test(asset.code)&&asset.networks.length>0);
+      return json({assets,provider:"Yellow Card"});
+    }
+
     if (action === "channels") {
       const country = String(body.country || "").toUpperCase();
       if (country && !/^[A-Z]{2}$/.test(country)) return json({ error: "Code pays invalide." }, 400);
@@ -362,6 +434,7 @@ Deno.serve(async (req: Request) => {
       const currency = String(body.currency || "").toUpperCase();
       const coin = String(body.coin || "").toUpperCase();
       const network = String(body.network || "").toUpperCase();
+      if(transactionType==="Sell"&&network.includes("LIGHTNING"))return json({error:"La vente BTC sur Lightning est temporairement désactivée : Yellow Card ne prend pas en charge le remboursement automatique sur ce réseau."},409);
       const channelId = String(body.channelId || "");
       const localAmount = Number(body.localAmount);
       const cryptoAmount = Number(body.cryptoAmount);
@@ -371,8 +444,17 @@ Deno.serve(async (req: Request) => {
       const quoteBody: Record<string, unknown> = { transactionType, currency, coin, network, channelId };
       if (Number.isFinite(localAmount) && localAmount > 0) quoteBody.localAmount = localAmount;
       else quoteBody.cryptoAmount = cryptoAmount;
-      const quote = await ycRequest("/business/api/quote", "POST", quoteBody);
-      return json({ quote, provider: "Yellow Card" });
+      const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
+      const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
+      const {data:policy,error:policyError}=await admin.from("crypto_exchange_margin_policy").select("buy_margin_bps,sell_margin_bps,minimum_fee_xof,live_pricing_enabled").eq("policy_key","default").maybeSingle();
+      if(policyError)throw policyError;
+      const baseLocal=Number.isFinite(localAmount)&&localAmount>0?localAmount:Number(quote?.localAmount??quote?.convertedAmount??quote?.converted_amount??0);
+      const bps=transactionType==="Buy"?Number(policy?.buy_margin_bps||0):Number(policy?.sell_margin_bps||0);
+      const fee=policy?.live_pricing_enabled&&baseLocal>0?await expectedCryptoFeeXof(baseLocal,currency,bps,Number(policy?.minimum_fee_xof||0)):null;
+      const partnerFee=quotePartnerFee(quote);
+      const actualFeeXof=fee?await actualPartnerFeeXof(quote,currency):0;
+      const feeTolerance=fee?Math.max(2,Math.round(fee.feeXof*0.03)):0;
+      return json({quote,provider:"Yellow Card",transactions_enabled:Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED")==="true",pricing:{enabled:Boolean(policy?.live_pricing_enabled),margin_bps:bps,minimum_fee_xof:Number(policy?.minimum_fee_xof||0),expected_fee_xof:fee?.feeXof??null,partner_fee_xof:actualFeeXof,partner_fee_configured:Boolean(fee&&actualFeeXof>0&&Math.abs(actualFeeXof-fee.feeXof)<=feeTolerance)}});
     }
     if (action === "create-order") {
       if (Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") !== "true") {
@@ -399,11 +481,13 @@ Deno.serve(async (req: Request) => {
       const currency = String(direction === "receive" ? order.input_currency : order.output_asset || "").toUpperCase();
       const coin = String(direction === "receive" ? order.output_asset : order.input_currency || "").toUpperCase();
       const network = String(direction === "receive" ? order.output_network : order.input_network || "").toUpperCase();
+      if(direction==="send"&&network.includes("LIGHTNING"))return json({error:"La vente BTC sur Lightning est temporairement désactivée : Yellow Card ne prend pas en charge le remboursement automatique sur ce réseau."},409);
       const cryptoAmount = Number(order.input_amount);
       const localAmount = direction === "receive" ? Number(order.input_amount) : 0;
       if (!/^[A-Z]{2}$/.test(country) || !/^[A-Z]{3}$/.test(currency) || !/^[A-Z0-9]{2,12}$/.test(coin) ||
           !/^[A-Z0-9_-]{2,20}$/.test(network) || !Number.isFinite(cryptoAmount) || cryptoAmount <= 0 ||
-          (direction === "receive" && !String(order.output_address || "").trim())) {
+          (direction === "receive" && !String(order.output_address || "").trim()) ||
+          (direction === "send" && (!String(order.sender_address || "").trim() || String(order.sender_address).length < 12 || /\s/.test(String(order.sender_address))))) {
         return json({ error: "Les informations de crypto, réseau, pays, devise, montant ou portefeuille sont incomplètes." }, 400);
       }
 
@@ -431,7 +515,19 @@ Deno.serve(async (req: Request) => {
       if (direction === "send" && (!Number.isFinite(quotedLocalAmount) || quotedLocalAmount <= 0)) {
         return json({ error: "Le devis Yellow Card ne fournit pas de montant local exploitable. Aucune commande n'a été envoyée." }, 502);
       }
-
+      const {data:marginPolicy,error:marginPolicyError}=await admin.from("crypto_exchange_margin_policy")
+        .select("buy_margin_bps,sell_margin_bps,minimum_fee_xof,live_pricing_enabled").eq("policy_key","default").maybeSingle();
+      if(marginPolicyError)throw marginPolicyError;
+      if(!marginPolicy?.live_pricing_enabled)return json({error:"La tarification AfriCard des échanges crypto n’est pas activée côté serveur."},409);
+      const marginBps=direction==="receive"?Number(marginPolicy.buy_margin_bps):Number(marginPolicy.sell_margin_bps);
+      const marginBaseLocal=direction==="receive"?localAmount:quotedLocalAmount;
+      const feeCalc=await expectedCryptoFeeXof(marginBaseLocal,currency,marginBps,Number(marginPolicy.minimum_fee_xof||0));
+      const providerPartnerFeeXof=await actualPartnerFeeXof(quote,currency);
+      const feeTolerance=Math.max(2,Math.round(feeCalc.feeXof*0.03));
+      if(providerPartnerFeeXof<=0||Math.abs(providerPartnerFeeXof-feeCalc.feeXof)>feeTolerance){
+        return json({error:"Yellow Card n’applique pas encore la commission partenaire AfriCard attendue. La transaction reste bloquée pour éviter un échange sans marge ou avec des frais incorrects.",code:"YELLOWCARD_PARTNER_FEE_MISMATCH",expected_fee_xof:feeCalc.feeXof,provider_fee_xof:providerPartnerFeeXof,margin_bps:marginBps},409);
+      }
+      const platformFeeXof=providerPartnerFeeXof;
       const sequenceId = "AFRICARD-" + order.id;
       const reservation = await admin.from("crypto_exchange_orders").update({
         status: "processing", provider_name: "Yellow Card", payment_reference: sequenceId,
@@ -439,7 +535,9 @@ Deno.serve(async (req: Request) => {
         provider_last_status: "submission_started", quote_expires_at: quote?.expiresAt || quote?.expireAt || null,
         quote_rate: Number(quote?.rate || quote?.exchangeRate || 0) || null,
         provider_fee: Number(quote?.totalFees || quote?.fee || 0) || null,
+        platform_fee: platformFeeXof,
         output_amount: Number(direction === "receive" ? quote?.cryptoAmount || quote?.outputAmount || 0 : quotedLocalAmount) || null,
+        provider_payment_details: {quote_currency:currency,partner_fee_amount_local:quotePartnerFee(quote).local,partner_fee_amount_usd:quotePartnerFee(quote).usd,platform_fee_xof:platformFeeXof,margin_bps:marginBps},
         updated_at: new Date().toISOString(),
       }).eq("id", order.id).eq("user_id", user.id).eq("status", "draft").select("id").maybeSingle();
       if (reservation.error) throw reservation.error;
@@ -483,7 +581,7 @@ Deno.serve(async (req: Request) => {
           ...(kyc.additionalIdType ? { additionalIdType: kyc.additionalIdType, additionalIdNumber: kyc.additionalIdNumber } : {}),
         },
         destination: sourceOrDestination,
-        settlementInfo: { cryptoCurrency: coin, cryptoNetwork: network, cryptoAmount },
+        settlementInfo: { cryptoCurrency: coin, cryptoNetwork: network, cryptoAmount, senderAddress: String(order.sender_address), refundToSourceAddress: true },
       };
 
       let providerResult: any;
@@ -510,6 +608,18 @@ Deno.serve(async (req: Request) => {
       const result = providerResult?.data || providerResult;
       const providerReference = String(result?.id || result?.reference || result?.paymentId || "");
       const providerStatus = String(result?.status || "processing").toLowerCase();
+      const finalPartnerFeeXof=await actualPartnerFeeXof(result,currency);
+      const finalFeeTolerance=Math.max(2,Math.round(platformFeeXof*0.03));
+      if(finalPartnerFeeXof<=0||Math.abs(finalPartnerFeeXof-platformFeeXof)>finalFeeTolerance){
+        await admin.from("crypto_exchange_orders").update({
+          status:"failed",provider_reference:providerReference||null,provider_last_status:providerStatus,
+          platform_fee:0,failure_reason:"La commission partenaire Yellow Card finale ne correspond pas au devis vérifié. Aucun détail de paiement ou dépôt n’a été communiqué.",
+          provider_payment_details:{quote_currency:currency,expected_partner_fee_xof:platformFeeXof,actual_partner_fee_xof:finalPartnerFeeXof,quote_partner_fee:quotePartnerFee(quote)},
+          updated_at:new Date().toISOString()
+        }).eq("id",order.id).eq("provider_name","Yellow Card");
+        return json({error:"La commission finale Yellow Card ne correspond pas au devis. La demande a été bloquée avant l’affichage des instructions de paiement ou de dépôt.",code:"YELLOWCARD_FINAL_PARTNER_FEE_MISMATCH"},409);
+      }
+      const confirmedPlatformFeeXof=finalPartnerFeeXof;
       const nextStatus = ["pending_approval", "awaiting_approval"].includes(providerStatus)
         ? "awaiting_payment"
         : ["failed", "cancelled", "expired"].includes(providerStatus) ? providerStatus : "processing";
@@ -523,7 +633,8 @@ Deno.serve(async (req: Request) => {
         status: nextStatus, provider_reference: providerReference || null,
         provider_deposit_address: direction === "send" ? settlement.walletAddress || null : null,
         provider_deposit_tag: direction === "send" ? settlement.walletTag || null : null,
-        provider_payment_details: paymentDetails,
+        provider_payment_details: {...(paymentDetails||{}),quote_currency:currency,partner_fee_amount_local:quotePartnerFee(result).local,partner_fee_amount_usd:quotePartnerFee(result).usd,platform_fee_xof:confirmedPlatformFeeXof,margin_bps:marginBps},
+        platform_fee: confirmedPlatformFeeXof,
         provider_expires_at: result?.expiresAt || null,
         provider_last_status: providerStatus,
         output_amount: direction === "receive"
@@ -550,6 +661,7 @@ Deno.serve(async (req: Request) => {
         deposit_address: direction === "send" ? settlement.walletAddress || null : null,
         deposit_tag: direction === "send" ? settlement.walletTag || null : null,
         expires_at: result?.expiresAt || null, quote,
+        platform_fee_xof:confirmedPlatformFeeXof,margin_bps:marginBps,
       }, 201);
     }
     if (action === "accept-order") {
