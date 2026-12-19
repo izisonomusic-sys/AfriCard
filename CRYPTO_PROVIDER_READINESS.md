@@ -141,3 +141,12 @@ AfriCard now uses one customer-facing KYC form and two provider-specific decisio
 The form's consent explicitly names both providers. The Yellow Card metadata vault stores identity fields only; document images are sent to Monerails and are not duplicated to Yellow Card because the API KYC metadata contract does not require hard copies for every transaction.
 
 The live exchange UI still saves drafts and `YELLOWCARD_TRANSACTIONS_ENABLED` remains false. Do not enable the flag until the KYB approval, Production credentials, channels, settlement webhooks, reconciliation and customer-facing order lifecycle are validated.
+
+
+## AfriCard server-side margin policy — 19 December 2026
+
+The production policy row is configured with **200 bps (2%) on buys**, **150 bps (1.5%) on sells**, and a **100 XOF minimum**. `live_pricing_enabled` is enabled so the quote endpoint calculates the required margin server-side.
+
+The Yellow Card quote must report a partner fee that matches the expected AfriCard fee (within the server's small rounding tolerance). The create-order path independently rechecks this before submitting an order and stores the verified fee in `platform_fee`. If the provider fee is missing or mismatched, the order is rejected before any transfer or payment is initiated.
+
+This pricing switch does **not** bypass the separate Yellow Card Production/KYB/webhook readiness gate. Keep `YELLOWCARD_TRANSACTIONS_ENABLED` disabled until the provider confirms the Production account, channel availability, settlement webhooks, KYC payload requirements, and treasury funding.
