@@ -2265,8 +2265,8 @@ html.afri-drawer-open{overflow:hidden!important}
 <div class="exchange-panel"><div class="exchange-panel-heading"><h3>VOUS RECEVEZ</h3><label class="exchange-type-choice" hidden><span>Moyen reçu</span><select id="exchangeReceiveType" aria-label="Type de moyen reçu"><option value="crypto">Cryptomonnaie</option><option value="mobile_money">Mobile Money</option></select></label></div>
 <div id="exchangeReceiveCrypto">
 <label class="field"><span>Cryptomonnaie à recevoir</span><select id="exchangeBuyAsset" data-required="true"><option value="USDT">USDT — Tether</option><option value="USDC">USDC — USD Coin</option><option value="PYUSD">PYUSD — PayPal USD</option></select></label>
-<label class="field"><span>Réseau blockchain</span><select id="exchangeBuyNetwork" data-required="true"></select></label>
 <div id="exchangeInlineCryptoQuote" class="exchange-inline-quote" hidden aria-live="polite"></div>
+<label class="field"><span>Réseau blockchain</span><select id="exchangeBuyNetwork" data-required="true"></select></label>
 <label class="field"><span>Adresse de votre portefeuille</span><input id="exchangeReceiveAddress" type="text" maxlength="180" placeholder="Collez votre adresse crypto personnelle" data-required="true"></label>
 <div class="exchange-hint">Seules les cryptomonnaies prises en charge par le prestataire sont proposées. Le serveur vérifie le réseau et le cours avant confirmation.</div><div class="exchange-hint">Vérifiez attentivement le réseau et l’adresse. Une transaction blockchain envoyée à une mauvaise adresse peut être irréversible.</div>
 </div>
@@ -2277,7 +2277,7 @@ html.afri-drawer-open{overflow:hidden!important}
 <div id="exchangeInlineFiatQuote" class="exchange-inline-quote" hidden aria-live="polite"></div>
 </div></div></div>
 <button class="primary full" id="exchangeContinue" type="submit">Continuer</button>
-<div class="notice" id="exchangeStatus">Aucun paiement n’est lancé à cette étape. Le taux et les frais seront calculés par le prestataire avant confirmation.</div>
+<div class="notice hidden" id="exchangeStatus" role="status" aria-live="polite"></div>
 </form>
 <section id="exchangeConvertPanel" class="exchange-convert-panel" hidden aria-label="Conversion de cryptomonnaies">
  <div class="exchange-convert-grid">
@@ -2314,7 +2314,7 @@ html.afri-drawer-open{overflow:hidden!important}
 <section id="exchangeReviewPage" class="page"><div class="exchange-review-panel">
 <div class="reference-page-head"><button type="button" class="reference-back" id="exchangeBack" aria-label="Retour">‹</button><h1>Confirmer votre échange</h1></div>
 <p class="exchange-intro">Vérifiez vos coordonnées, le montant et le portefeuille de destination avant de continuer.</p>
-<div class="section"><div id="exchangeReviewRows" class="exchange-summary"></div><div id="exchangeQuoteSummary" class="exchange-summary" hidden></div>
+<div class="section"><div id="exchangeReviewRows" class="exchange-summary"></div>
 <div class="exchange-unavailable" id="exchangeProviderNotice">Vérifiez vos informations. Aucune opération ne sera lancée avant validation du prestataire.</div>
 <button type="button" class="primary full" id="exchangePayButton">Vérifier la disponibilité</button><div id="exchangePayStatus" class="notice hidden" role="status" aria-live="polite"></div></div>
 </div></section><section id="historyPage" class="page history-page"><div class="welcome"><div><div class="eyebrow">VOTRE ACTIVITÉ</div><h1>Historique des opérations</h1><p>Retrouvez les mouvements enregistrés sur votre portefeuille AfriCart.</p></div><button type="button" class="secondary history-refresh" id="historyRefresh">↻ Actualiser</button></div><div class="section history-section"><div class="sectionhead"><h3>Toutes vos opérations</h3><span class="muted">100 dernières opérations</span></div><p id="historyStatus" class="notice" role="status" aria-live="polite">Chargement de votre historique…</p><div id="historyRows"><div class="empty">Chargement…</div></div></div></section><section id="kycPage" class="page reference-kyc-page">
@@ -3232,7 +3232,7 @@ function setExchangeDirection(mode){
  const paymentChoices=document.querySelector('#exchangeReviewPage .exchange-payment-methods');
  if(paymentChoices)paymentChoices.hidden=mode==='sell';
  const reviewConfirm=$('exchangePayButton');
- if(reviewConfirm){reviewConfirm.textContent=mode==='sell'?'Confirmer ma demande de vente':'Vérifier la disponibilité';reviewConfirm.hidden=mode==='buy';}
+ if(reviewConfirm){reviewConfirm.textContent=mode==='sell'?'Confirmer la vente':"Confirmer l'achat";reviewConfirm.hidden=false;}
  $('exchangeStatus').textContent='';
  $('exchangeStatus').className='notice hidden';
 }
@@ -3339,6 +3339,8 @@ $('exchangeForm').onsubmit=async e=>{
  if(buy&&country==='TG'&&(amount<1000||amount>1500000)){
   $('exchangeStatus').textContent='Pour le Togo, le montant d’achat doit être compris entre 1 000 et 1 500 000 XOF par transaction.';$('exchangeStatus').className='notice error';return;
  }
+ const quoteReady=await window.__afriRefreshInlineExchangeQuote?.();
+ if(!quoteReady){$('exchangeStatus').textContent='Le montant à recevoir n’a pas pu être confirmé. Vérifiez les choix et réessayez.';$('exchangeStatus').className='notice error';$('exchangeStatus').classList.remove('hidden');return}
  const countryData=westAfricaExchangeCountries.find(c=>c.code===country);
  const payload={
   user_id:currentUser.id,direction:buy?'buy_crypto':'sell_crypto',
@@ -3355,7 +3357,8 @@ $('exchangeForm').onsubmit=async e=>{
   $('exchangeReviewRows').replaceChildren();
   exchangeRow('Opération',buy?'Achat de crypto':'Vente de crypto');
   exchangeRow('Je donne',String(amount)+' '+(buy?countryData.currency:asset)+(buy?' · '+operator:' · '+network));
-  exchangeRow('Je reçois',buy?asset+' · '+network+' · '+address:countryData.currency+' · '+operator+' · '+phone);
+  exchangeRow('Je reçois',buy?asset+' · '+network+' · '+address:countryData.currency+' · '+operator);
+  exchangeRow('Numéro Mobile Money',phone);
   exchangeRow('Pays',countryData.name);
   exchangeRow(buy?'Adresse de réception':'Adresse de remboursement',buy?address:senderAddress);
   $('exchangePayStatus').classList.add('hidden');
@@ -3364,20 +3367,20 @@ $('exchangeForm').onsubmit=async e=>{
   const route=$('exchangeCustomerRoute');if(route)route.textContent=(countryData.flag||'')+' '+countryData.name+' · '+operator;
   navigate('exchangeReview');
  }catch(err){$('exchangeStatus').textContent='Impossible d’enregistrer votre demande : '+(err.message||'réessayez.');$('exchangeStatus').className='notice error'}
- finally{btn.disabled=false;btn.textContent='Continuer'}
+ finally{btn.disabled=!window.__afriInlineQuoteReady;btn.textContent=buy?"Confirmer l'achat":"Confirmer la vente"}
 };
 $('exchangeBack').onclick=()=>navigate('exchange');
 $('exchangePayButton').onclick=async()=>{
- const status=$('exchangePayStatus'),buy=window.__afriExchangeDirection==='buy',first=$('exchangeCustomerFirstName')?.value.trim()||'',last=$('exchangeCustomerLastName')?.value.trim()||'',phone=$('exchangeCustomerPhone')?.value.trim()||'';
+ const status=$('exchangePayStatus'),buy=window.__afriExchangeDirection==='buy',phone=(buy?($('exchangePhone')?.value||''):($('exchangeReceivePhone')?.value||'')).trim();
  const country=buy?$('exchangeCountry').value:$('exchangeReceiveCountry').value,operator=(buy?$('exchangeOperator').value:$('exchangeReceiveOperator').value).trim(),user=window.__afriCurrentUser,orderId=window.__afriExchangeDraftId,client=window.__afriSupabaseClient,btn=$('exchangePayButton');
- if(!first||!last||! /^\+[1-9]\d{7,14}$/.test(phone)){status.textContent='Renseignez votre nom, votre prénom et un numéro au format international (+228…).';status.className='notice error';status.classList.remove('hidden');return}
+ if(!/^\+[1-9]\d{7,14}$/.test(phone)){status.textContent='Saisissez le numéro Mobile Money au format international (+228…).';status.className='notice error';status.classList.remove('hidden');return}
  if(!user||!orderId||!client){status.textContent='Session ou demande introuvable.';status.className='notice error';status.classList.remove('hidden');return}
  btn.disabled=true;btn.textContent='Vérification du canal…';
  const call=async body=>{const {data,error}=await client.functions.invoke('africard-yellowcard',{body});if(error){let m=error.message||'Erreur Yellow Card';try{const r=error.context;if(r&&typeof r.clone==='function'){const j=await r.clone().json();m=j?.error||m}}catch{}throw new Error(m)}if(data?.error)throw new Error(data.error);return data||{}};
  const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
  const arr=(d,k)=>Array.isArray(d?.[k])?d[k]:Array.isArray(d?.data)?d.data:Array.isArray(d)?d:[];
  try{
-  const {error:ue}=await client.from('crypto_exchange_orders').update({customer_first_name:first,customer_last_name:last,mobile_money_operator:operator,mobile_money_phone:phone,payment_method:'mobile_money'}).eq('id',orderId).eq('user_id',user.id).eq('status','draft');if(ue)throw ue;
+  const {error:ue}=await client.from('crypto_exchange_orders').update({mobile_money_operator:operator,mobile_money_phone:phone,payment_method:'mobile_money'}).eq('id',orderId).eq('user_id',user.id).eq('status','draft');if(ue)throw ue;
   const dir=buy?'receive':'send',currency=String((westAfricaExchangeCountries.find(c=>c.code===country)||{}).currency||'XOF').toUpperCase(),ch=arr(await call({action:'channels',country}),'channels').find(x=>String(x.country||x.countryCode||'').toUpperCase()===country&&['momo','mobilemoney'].includes(norm(x.channelType||x.type))&&(!x.currency||String(x.currency).toUpperCase()===currency)&&(dir==='receive'?['receive','receives','collection','collections','payin','inbound'].includes(norm(x.rampType||x.transactionType||x.direction)):['send','sends','payment','payments','payout','outbound'].includes(norm(x.rampType||x.transactionType||x.direction))));
   if(!ch)throw new Error('Aucun canal Mobile Money Yellow Card actif pour ce pays et ce sens.');
   const channelId=String(ch.id||ch.channelId||''),ns=arr(await call({action:'networks',country,channelId}),'networks'),op=norm(operator),aliases=op.includes('tmoney')||op.includes('yas')?['tmoney','yas','togocel','mixx']:op.includes('flooz')?['flooz','moov']:op.includes('moov')?['moov']:op.includes('orange')?['orange']:op.includes('wave')?['wave']:op.includes('mtn')?['mtn']:op.includes('celtis')?['celtis']:[op];
@@ -3385,13 +3388,11 @@ $('exchangePayButton').onclick=async()=>{
   if(!channelId||!net)throw new Error('Réseau Mobile Money non reconnu par Yellow Card. Aucun paiement n’a été lancé.');
   btn.textContent='Vérification du devis et des frais…';
   const quoteRequest={action:'quote',transactionType:buy?'Buy':'Sell',currency,coin:buy?$('exchangeBuyAsset').value:$('exchangeSellAsset').value,network:buy?$('exchangeBuyNetwork').value:$('exchangeSellNetwork').value,channelId,...(buy?{localAmount:Number($('exchangeFiatAmount').value)}:{cryptoAmount:Number($('exchangeCryptoAmount').value)})};
-  const quoteCheck=await call(quoteRequest),preview=quoteCheck.quote||{},pricing=quoteCheck.pricing||{},previewHost=$('exchangeQuoteSummary');
-  if(previewHost){previewHost.replaceChildren();previewHost.hidden=true;}
-  if(!pricing.partner_fee_configured){status.textContent='Le devis Yellow Card est disponible, mais la commission partenaire ne correspond pas encore à la tarification AfriCard (2 % à l’achat, 1,5 % à la vente, minimum 100 FCFA). La transaction reste verrouillée : aucun paiement ni transfert crypto n’a été lancé.';status.className='notice error';status.classList.remove('hidden');btn.disabled=false;btn.textContent='Actualiser le devis';return}
+  const quoteCheck=await call(quoteRequest),pricing=quoteCheck.pricing||{};
+  if(!pricing.partner_fee_configured){status.textContent='Le devis ne peut pas être validé pour le moment. Aucun paiement ni transfert crypto n’a été lancé. Réessayez plus tard.';status.className='notice error';status.classList.remove('hidden');btn.disabled=false;btn.textContent='Actualiser le devis';return}
   btn.textContent='Transmission à Yellow Card…';
   const result=await call({action:'create-order',orderId,channelId,networkId:String(net.id||net.networkId||'')});
   if(result.status==='awaiting_payment')await call({action:'accept-order',orderId});
-  const q=result.quote||{},host=$('exchangeQuoteSummary');if(host){host.replaceChildren();host.hidden=false;const add=(a,b)=>{const r=document.createElement('div');r.className='exchange-summary-row';const x=document.createElement('span'),y=document.createElement('strong');x.textContent=a;y.textContent=b;r.append(x,y);host.append(r)};if(buy){add('Total à payer',Number($('exchangeFiatAmount').value||0).toLocaleString('fr-FR')+' '+currency);const n=Number(result.output_amount||q.cryptoAmount||0);if(n)add('Crypto estimée reçue',n.toLocaleString('fr-FR',{maximumFractionDigits:8})+' '+$('exchangeBuyAsset').value)}else{add('Crypto à envoyer',Number($('exchangeCryptoAmount').value||0).toLocaleString('fr-FR',{maximumFractionDigits:8})+' '+$('exchangeSellAsset').value);const n=Number(result.output_amount||q.localAmount||q.convertedAmount||0);if(n)add('Mobile Money estimé',n.toLocaleString('fr-FR')+' '+currency)}}
   const notice=$('exchangeProviderNotice');notice.replaceChildren();const h=document.createElement('b');h.textContent=buy?'Demande transmise à Yellow Card':'Adresse de dépôt crypto';notice.append(h);
   if(buy){const p=document.createElement('p');p.textContent='Suivez les instructions Mobile Money sur votre téléphone. La crypto ne sera confirmée qu’après validation du fournisseur.';notice.append(p);const u=result.payment_details?.redirectUrl;if(u&&/^https:\/\//i.test(u)){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le paiement sécurisé';notice.append(a)}}
   else{const addr=String(result.deposit_address||'');const p=document.createElement('p');p.textContent=addr?'Envoyez uniquement la crypto choisie sur le réseau indiqué à cette adresse :':'Adresse de dépôt non disponible. Consultez l’historique avant toute nouvelle tentative.';notice.append(p);if(addr){const c=document.createElement('code');c.textContent=addr;c.style.display='block';c.style.overflowWrap='anywhere';notice.append(c)}if(result.deposit_tag){const t=document.createElement('p');t.textContent='Tag / mémo : '+result.deposit_tag;notice.append(t)}}
@@ -4102,17 +4103,15 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
     function showInlineQuote(buy,quoteMessage,kind){const target=inlineQuoteTarget(buy);if(!target)return;target.hidden=false;target.className='exchange-inline-quote'+(kind?' '+kind:'');target.textContent=quoteMessage}
     async function refreshInlineExchangeQuote(){
       const mode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode||'buy',buy=mode==='buy',sequence=++inlineQuoteSequence;
-      const target=inlineQuoteTarget(buy),give=selections.give,receive=selections.receive;
-      if(!target)return;
-      if(!give||!receive){target.hidden=true;return}
-      const amount=Number(byId(buy?'exchangeFiatAmount':'exchangeCryptoAmount')?.value||0);
-      if(!Number.isFinite(amount)||amount<=0){target.hidden=true;return}
+      const target=inlineQuoteTarget(buy),give=selections.give,receive=selections.receive,continueButton=byId('exchangeContinue');
+      window.__afriInlineQuoteReady=false;if(continueButton)continueButton.disabled=true;
+      if(!target)return false;if(!give||!receive){target.hidden=true;return false}
+      const amount=Number(byId(buy?'exchangeFiatAmount':'exchangeCryptoAmount')?.value||0);if(!Number.isFinite(amount)||amount<=0){target.hidden=true;return false}
       const country=buy?give.country:receive.country,countryMeta=countries.find(x=>x.code===country),currency=String(countryMeta?.currency||'').toUpperCase();
-      const coin=String(byId(buy?'exchangeBuyAsset':'exchangeSellAsset')?.value||'').toUpperCase(),network=String(byId(buy?'exchangeBuyNetwork':'exchangeSellNetwork')?.value||'').toUpperCase();
-      const operator=String(buy?give.label:receive.label||'');
-      if(!/^[A-Z]{3}$/.test(currency)||!coin||!network){target.hidden=true;return}
+      const coin=String(byId(buy?'exchangeBuyAsset':'exchangeSellAsset')?.value||'').toUpperCase(),network=String(byId(buy?'exchangeBuyNetwork':'exchangeSellNetwork')?.value||'').toUpperCase(),operator=String(buy?give.label:receive.label||'');
+      if(!/^[A-Z]{3}$/.test(currency)||!coin||!network){target.hidden=true;return false}
       showInlineQuote(buy,'Calcul du montant auprès de Yellow Card…','is-loading');
-      const client=window.__afriSupabaseClient;if(!client){showInlineQuote(buy,'Le cours en direct est momentanément indisponible.','is-error');return}
+      const client=window.__afriSupabaseClient;if(!client){showInlineQuote(buy,'Le cours en direct est momentanément indisponible.','is-error');return false}
       const call=async body=>{const {data,error}=await client.functions.invoke('africard-yellowcard',{body});if(error){let detail=error.message||'Erreur du prestataire';try{const r=error.context;if(r&&typeof r.clone==='function'){const j=await r.clone().json();detail=j?.error||detail}}catch{}throw new Error(detail)}if(data?.error)throw new Error(data.error);return data||{}};
       const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
       const rows=(data,key)=>Array.isArray(data?.[key])?data[key]:Array.isArray(data?.data)?data.data:Array.isArray(data)?data:[];
@@ -4120,35 +4119,27 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
         const channels=rows(await call({action:'channels',country}),'channels');
         const channel=channels.find(x=>String(x.country||x.countryCode||'').toUpperCase()===country&&['momo','mobilemoney'].includes(norm(x.channelType||x.type))&&(!x.currency||String(x.currency).toUpperCase()===currency)&&(buy?['receive','receives','collection','collections','payin','inbound']:['send','sends','payment','payments','payout','outbound']).includes(norm(x.rampType||x.transactionType||x.direction)));
         if(!channel)throw new Error('Aucun canal Mobile Money actif pour ce pays et cette opération.');
-        const channelId=String(channel.id||channel.channelId||'');
-        const networks=rows(await call({action:'networks',country,channelId}),'networks');
-        const op=norm(operator),aliases=op.includes('tmoney')||op.includes('yas')||op.includes('mixx')?['tmoney','yas','togocel','mixx']:op.includes('flooz')||op.includes('moov')?['flooz','moov']:op.includes('orange')?['orange']:op.includes('wave')?['wave']:op.includes('mtn')?['mtn']:op.includes('celtis')?['celtis']:[op];
+        const channelId=String(channel.id||channel.channelId||''),networks=rows(await call({action:'networks',country,channelId}),'networks'),op=norm(operator);
+        const aliases=op.includes('tmoney')||op.includes('yas')||op.includes('mixx')?['tmoney','yas','togocel','mixx']:op.includes('flooz')||op.includes('moov')?['flooz','moov']:op.includes('orange')?['orange']:op.includes('wave')?['wave']:op.includes('mtn')?['mtn']:op.includes('celtis')?['celtis']:[op];
         const providerNetwork=networks.find(x=>{const networkText=norm([x.name,x.networkName,x.code,x.shortCode,x.provider,x.id].join(' '));return aliases.some(a=>a&&networkText.includes(a))})||(networks.length===1?networks[0]:null);
         if(!providerNetwork||!channelId)throw new Error('Réseau Mobile Money non reconnu par le prestataire.');
         const quote=await call({action:'quote',transactionType:buy?'Buy':'Sell',currency,coin,network,channelId,...(buy?{localAmount:amount}:{cryptoAmount:amount})});
-        if(sequence!==inlineQuoteSequence)return;
-        const pricing=quote.pricing||{},raw=quote.quote||{};
-        if(!pricing.partner_fee_configured)throw new Error('Le cours n’est pas confirmé avec les frais AfriCard. Aucun montant final ne sera affiché.');
-        if(buy){
-          const cryptoAmount=Number(raw.cryptoAmount||raw.outputAmount||raw.convertedAmount||0);
-          if(!Number.isFinite(cryptoAmount)||cryptoAmount<=0)throw new Error('Le prestataire n’a pas retourné de quantité crypto valide.');
-          showInlineQuote(true,'Vous recevrez '+cryptoAmount.toLocaleString('fr-FR',{maximumFractionDigits:8})+' '+coin,'');
-        }else{
-          const localAmount=Number(raw.localAmount||raw.convertedAmount||raw.converted_amount||0);
-          if(!Number.isFinite(localAmount)||localAmount<=0)throw new Error('Le prestataire n’a pas retourné de montant Mobile Money valide.');
-          const currencyLabel=['XOF','XAF'].includes(currency)?'FCFA':currency;
-          showInlineQuote(false,'Vous recevrez '+localAmount.toLocaleString('fr-FR',{maximumFractionDigits:0})+' '+currencyLabel,'');
-        }
-      }catch(error){if(sequence===inlineQuoteSequence)showInlineQuote(buy,error.message||'Cours indisponible. Réessayez.','is-error')}
+        if(sequence!==inlineQuoteSequence)return false;
+        const pricing=quote.pricing||{},raw=quote.quote||{};if(!pricing.partner_fee_configured)throw new Error('Le cours n’est pas confirmé. Aucun montant final ne sera affiché.');
+        if(buy){const cryptoAmount=Number(raw.cryptoAmount||raw.outputAmount||raw.convertedAmount||0);if(!Number.isFinite(cryptoAmount)||cryptoAmount<=0)throw new Error('Le prestataire n’a pas retourné de quantité crypto valide.');showInlineQuote(true,'Vous recevrez '+cryptoAmount.toLocaleString('fr-FR',{maximumFractionDigits:8})+' '+coin,'')}
+        else{const localAmount=Number(raw.localAmount||raw.convertedAmount||raw.converted_amount||0);if(!Number.isFinite(localAmount)||localAmount<=0)throw new Error('Le prestataire n’a pas retourné de montant Mobile Money valide.');const currencyLabel=['XOF','XAF'].includes(currency)?'FCFA':currency;showInlineQuote(false,'Vous recevrez '+localAmount.toLocaleString('fr-FR',{maximumFractionDigits:0})+' '+currencyLabel,'')}
+        window.__afriInlineQuoteReady=true;window.__afriInlineQuoteAt=Date.now();if(continueButton)continueButton.disabled=false;return true;
+      }catch(error){if(sequence===inlineQuoteSequence)showInlineQuote(buy,error.message||'Cours indisponible. Réessayez.','is-error');window.__afriInlineQuoteReady=false;return false}
     }
-    function scheduleInlineExchangeQuote(){clearTimeout(inlineQuoteTimer);inlineQuoteTimer=setTimeout(refreshInlineExchangeQuote,450)}
+    window.__afriRefreshInlineExchangeQuote=refreshInlineExchangeQuote;
+    function scheduleInlineExchangeQuote(){window.__afriInlineQuoteReady=false;const button=byId('exchangeContinue');if(button)button.disabled=true;clearTimeout(inlineQuoteTimer);inlineQuoteTimer=setTimeout(refreshInlineExchangeQuote,450)}
     ['exchangeFiatAmount','exchangeCryptoAmount','exchangeBuyAsset','exchangeBuyNetwork','exchangeSellAsset','exchangeSellNetwork','exchangeCountry','exchangeReceiveCountry','exchangeOperator','exchangeReceiveOperator'].forEach(id=>{const el=byId(id);if(el){el.addEventListener('input',scheduleInlineExchangeQuote);el.addEventListener('change',scheduleInlineExchangeQuote)}});
     function afterSelection(){
       shell.classList.toggle('exchange-configured',!!(selections.give&&selections.receive));
       refreshPickerButtons();closePicker();
       scheduleInlineExchangeQuote();
       if(selections.give&&selections.receive){
-        const status=byId('exchangeStatus');status.textContent='Renseignez le montant, votre numéro Mobile Money et votre adresse crypto, puis confirmez votre demande.';status.className='notice';
+        const status=byId('exchangeStatus');if(status){status.textContent='';status.className='notice hidden'}
       }
     }
     function refreshPickerButtons(){
@@ -4176,14 +4167,6 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
     refreshPickerButtons();
     form.addEventListener('submit',()=>{const paymentChoices=byId('exchangeReviewPage')?.querySelector('.exchange-payment-methods');if(paymentChoices)paymentChoices.hidden=window.__afriExchangeDirection==='sell'},true);
     const review=byId('exchangeReviewPage');
-    if(review&&!review.querySelector('.exchange-customer-details')){
-      const details=document.createElement('div');details.className='exchange-customer-details';
-      details.innerHTML='<h3>Coordonnées Mobile Money</h3><p id="exchangeCustomerRoute"></p>'+
-       '<label><span>Nom</span><input id="exchangeCustomerLastName" type="text" autocomplete="family-name" maxlength="80" placeholder="Votre nom" required></label>'+
-       '<label><span>Prénom</span><input id="exchangeCustomerFirstName" type="text" autocomplete="given-name" maxlength="80" placeholder="Votre prénom" required></label>'+
-       '<label><span>Numéro Mobile Money</span><input id="exchangeCustomerPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+228..." required></label>';
-      byId('exchangeProviderNotice').insertAdjacentElement('beforebegin',details);
-    }
     const route=byId('exchangeCustomerRoute');
     if(route){const buy=window.__afriExchangeDirection==='buy',code=buy?byId('exchangeCountry')?.value:byId('exchangeReceiveCountry')?.value;
       const op=buy?byId('exchangeOperator')?.value:byId('exchangeReceiveOperator')?.value;
@@ -4240,7 +4223,11 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
 <script src="/africard-admin-performance.js?v=africard-admin-performance-v1"></script>
 <script src="/africard-admin-crypto-margin.js?v=africard-admin-crypto-margin-v1"></script>
 <script src="/africard-admin-profit-treasury.js?v=africard-profit-treasury-v1"></script>
-<script id="africard-card-kyc-entry-v1">(()=>{const bind=()=>{const request=document.getElementById("requestCard"),start=document.getElementById("startCardIdentityVerification");if(request){request.disabled=false;request.removeAttribute("aria-disabled");request.onclick=()=>{if(typeof window.navigate==="function")window.navigate("cardVerificationIntro")}}if(start){start.onclick=()=>{if(typeof window.navigate==="function")window.navigate("kyc")}}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind,{once:true});else bind();})();</script><style id="africart-safe-theme-overrides">
+<script id="africard-card-kyc-entry-v1">(()=>{const bind=()=>{const request=document.getElementById("requestCard"),start=document.getElementById("startCardIdentityVerification");if(request){request.disabled=false;request.removeAttribute("aria-disabled");request.onclick=()=>{if(typeof window.navigate==="function")window.navigate("cardVerificationIntro")}}if(start){start.onclick=()=>{if(typeof window.navigate==="function")window.navigate("kyc")}}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind,{once:true});else bind();})();</script><style id="africart-exchange-inline-quote-compact">
+.exchange-inline-quote{margin:4px 0 8px;padding:7px 10px;min-height:32px;font-size:14px;font-weight:750;border-radius:9px}
+.exchange-inline-quote.is-loading{font-size:12px;font-weight:600}
+</style>
+<style id="africart-safe-theme-overrides">
 /* AfriCart: palette sombre graphite et vert, limitée à l’espace privé. */
 #userShell[data-theme="dark"]{background:#14231d!important;color:#e8f3ec!important}
 #userShell[data-theme="dark"] .layout,#userShell[data-theme="dark"] .page,#userShell[data-theme="dark"] .section,#userShell[data-theme="dark"] .topbar,#userShell[data-theme="dark"] .bottomnav{background:#14231d!important;color:#e8f3ec!important;border-color:#30483b!important}
