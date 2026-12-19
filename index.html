@@ -2252,15 +2252,15 @@ html.afri-drawer-open{overflow:hidden!important}
 <div class="exchange-panel"><div class="exchange-panel-heading"><h3>VOUS PAYEZ</h3><label class="exchange-type-choice"><span>Mode de paiement</span><select id="exchangeGiveType" aria-label="Type de moyen donné"><option value="mobile_money">Mobile Money</option><option value="crypto">Cryptomonnaie</option></select></label></div>
 <div id="exchangeGiveFiat">
 <label class="field"><span>Montant à payer</span><input id="exchangeFiatAmount" type="number" min="1000" step="1" placeholder="De 1 000 à 1 500 000 XOF" data-required="true"></label>
-<label class="field"><span>Pays</span><select id="exchangeCountry" data-required="true"></select></label><div class="exchange-currency-note" id="exchangeCurrencyNote">Devise locale</div><div class="exchange-hint">Pour le Togo : achat entre 1 000 et 1 500 000 XOF par transaction. Les autres pays suivent les limites du canal Yellow Card disponible.</div>
-<label class="field"><span>Opérateur Mobile Money</span><input id="exchangeOperator" type="text" maxlength="60" placeholder="Ex. Flooz, TMoney, Wave, MTN MoMo" data-required="true"></label>
+<label class="field" hidden><span>Pays</span><select id="exchangeCountry" data-required="true"></select></label><div class="exchange-currency-note" id="exchangeCurrencyNote" hidden>Devise locale</div><div class="exchange-hint">Pour le Togo : achat entre 1 000 et 1 500 000 XOF par transaction. Les autres pays suivent les limites du canal Yellow Card disponible.</div>
+<label class="field" hidden><span>Opérateur Mobile Money</span><input id="exchangeOperator" type="text" maxlength="60" placeholder="Ex. Flooz, TMoney, Wave, MTN MoMo" data-required="true"></label>
 <label class="field"><span>Numéro Mobile Money</span><input id="exchangePhone" type="tel" maxlength="24" placeholder="Numéro au format international" data-required="true"></label>
 </div>
 <div id="exchangeGiveCrypto" hidden>
 <label class="field"><span>Montant crypto à vendre</span><input id="exchangeCryptoAmount" type="number" min="0.00000001" step="any" placeholder="Ex. 25" data-required="true" disabled></label>
 <label class="field"><span>Cryptomonnaie</span><select id="exchangeSellAsset" data-required="true" disabled><option value="USDT">USDT — Tether</option><option value="USDC">USDC — USD Coin</option><option value="PYUSD">PYUSD — PayPal USD</option></select></label>
 <label class="field"><span>Réseau blockchain</span><select id="exchangeSellNetwork" data-required="true" disabled></select></label>
-<div class="exchange-hint">Catalogue étendu : les actifs visibles ne sont pas tous activés par le prestataire. Les options exécutables seront vérifiées au devis selon le pays, le réseau et les actifs autorisés. Pi Network exige une intégration officielle Pi distincte de Yellow Card.</div><label class="field"><span>Adresse de votre portefeuille source (remboursement)</span><input id="exchangeSendAddress" type="text" maxlength="180" placeholder="Adresse publique du portefeuille depuis lequel vous enverrez la crypto" data-required="true"></label><div class="exchange-hint">Saisissez l’adresse de votre portefeuille personnel, pas l’adresse de dépôt Yellow Card. En cas d’échec, Yellow Card pourra tenter de retourner les cryptos à cette adresse.</div><div class="exchange-hint">Après le devis, le prestataire fournira une adresse de dépôt temporaire. Vous enverrez vos cryptos depuis votre portefeuille source.</div><div class="exchange-hint">Pour le Togo, la contre-valeur en XOF doit être comprise entre 1 000 et 1 500 000 XOF. Elle sera contrôlée sur le devis réel Yellow Card avant toute confirmation.</div>
+<div class="exchange-hint">Seuls les actifs pris en charge par le prestataire sont proposés. L’adresse de dépôt et la référence uniques ne seront affichées qu’après création et validation de la commande. N’envoyez aucune crypto avant leur affichage.</div><label class="field"><span>Adresse de votre portefeuille source (remboursement)</span><input id="exchangeSendAddress" type="text" maxlength="180" placeholder="Adresse publique du portefeuille depuis lequel vous enverrez la crypto" data-required="true"></label><div class="exchange-hint">Saisissez l’adresse de votre portefeuille personnel, pas l’adresse de dépôt Yellow Card. En cas d’échec, Yellow Card pourra tenter de retourner les cryptos à cette adresse.</div><div class="exchange-hint">L’adresse de dépôt temporaire et la référence seront liées à cette commande. Aucun transfert ne doit être effectué avant leur affichage dans AfriCard.</div><div class="exchange-hint">Pour le Togo, la contre-valeur en XOF doit être comprise entre 1 000 et 1 500 000 XOF. Elle sera contrôlée sur le devis réel Yellow Card avant toute confirmation.</div>
 </div></div>
 <div class="exchange-panel"><div class="exchange-panel-heading"><h3>VOUS RECEVEZ</h3><label class="exchange-type-choice"><span>Moyen reçu</span><select id="exchangeReceiveType" aria-label="Type de moyen reçu"><option value="crypto">Cryptomonnaie</option><option value="mobile_money">Mobile Money</option></select></label></div>
 <div id="exchangeReceiveCrypto">
@@ -2271,8 +2271,8 @@ html.afri-drawer-open{overflow:hidden!important}
 <div class="exchange-hint">Seules les cryptomonnaies prises en charge par le prestataire sont proposées. Le serveur vérifie le réseau et le cours avant confirmation.</div><div class="exchange-hint">Vérifiez attentivement le réseau et l’adresse. Une transaction blockchain envoyée à une mauvaise adresse peut être irréversible.</div>
 </div>
 <div id="exchangeReceiveFiat" hidden>
-<label class="field"><span>Pays de réception</span><select id="exchangeReceiveCountry" data-required="true" disabled></select></label><div class="exchange-currency-note" id="exchangeReceiveCurrencyNote">Devise locale</div>
-<label class="field"><span>Opérateur Mobile Money</span><input id="exchangeReceiveOperator" type="text" maxlength="60" placeholder="Ex. Flooz, TMoney, Wave, MTN MoMo" data-required="true" disabled></label>
+<label class="field" hidden><span>Pays de réception</span><select id="exchangeReceiveCountry" data-required="true" disabled></select></label><div class="exchange-currency-note" id="exchangeReceiveCurrencyNote" hidden>Devise locale</div>
+<label class="field" hidden><span>Opérateur Mobile Money</span><input id="exchangeReceiveOperator" type="text" maxlength="60" placeholder="Ex. Flooz, TMoney, Wave, MTN MoMo" data-required="true" disabled></label>
 <label class="field"><span>Numéro de réception</span><input id="exchangeReceivePhone" type="tel" maxlength="24" placeholder="Numéro au format international" data-required="true" disabled></label>
 <div id="exchangeInlineFiatQuote" class="exchange-inline-quote" hidden aria-live="polite"></div>
 </div></div></div>
@@ -4125,7 +4125,8 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
         }else{
           const localAmount=Number(raw.localAmount||raw.convertedAmount||raw.converted_amount||0);
           if(!Number.isFinite(localAmount)||localAmount<=0)throw new Error('Le prestataire n’a pas retourné de montant Mobile Money valide.');
-          showInlineQuote(false,'Vous recevrez '+localAmount.toLocaleString('fr-FR',{maximumFractionDigits:0})+' '+currency,'');
+          const currencyLabel=['XOF','XAF'].includes(currency)?'FCFA':currency;
+          showInlineQuote(false,'Vous recevrez '+localAmount.toLocaleString('fr-FR',{maximumFractionDigits:0})+' '+currencyLabel,'');
         }
       }catch(error){if(sequence===inlineQuoteSequence)showInlineQuote(buy,error.message||'Cours indisponible. Réessayez.','is-error')}
     }
