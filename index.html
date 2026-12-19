@@ -3594,6 +3594,7 @@ async function openApp(user){
  $('adminShell').classList.add('hidden');$('userShell').classList.remove('hidden');
  void startAfriCartNotificationSync();
  try{if(localStorage.getItem('africart-notifications-enabled')==='true'&&('Notification'in window)&&Notification.permission==='granted')void setAfriPushNotifications(true).catch(error=>console.warn('AfriCard push subscription:',error))}catch{}
+ try{if(new URLSearchParams(window.location.search).get('notifications')==='1'){const panel=$('notificationPanel');if(panel){panel.classList.remove('hidden');$('notificationBtn').setAttribute('aria-expanded','true');void loadAfriCartNotifications()}}}catch{}
  const fallbackName=user.user_metadata?.full_name||user.email?.split('@')[0]||'Client';
  $('welcome').textContent='Bonjour, '+fallbackName+' 👋';$('avatar').textContent=fallbackName.charAt(0).toUpperCase();$('drawerAvatar').textContent=fallbackName.charAt(0).toUpperCase();$('drawerName').textContent=fallbackName;$('drawerContact').textContent=user.email||user.user_metadata?.phone||'Compte AfriCart';
  $('profileName').textContent=user.user_metadata?.full_name||'Non renseigné';$('profileEmail').textContent=user.email||'—';
