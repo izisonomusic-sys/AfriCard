@@ -1,5 +1,5 @@
 /* AfriCart PWA service worker: installation non bloquante et navigation avec secours rapide. */
-const CACHE_NAME = 'africart-shell-v142-exchange-picker-layout-20261219';
+const CACHE_NAME = 'africart-shell-v143-country-codes-crypto-logos-20261219';
 const CORE_SHELL = '/index.html';
 const OPTIONAL_SHELL = [
   '/', '/manifest.webmanifest', '/icon.svg',
@@ -7,7 +7,7 @@ const OPTIONAL_SHELL = [
   '/africard-kyc-date-picker.css', '/africard-kyc-date-picker.js',
   '/africard-admin-performance.css', '/africard-admin-performance.js',
   '/africard-admin-crypto-margin.css', '/africard-admin-crypto-margin.js',
-  '/africard-exchange-ui-v67.js?v=africard-exchange-ui-v69-exchange-picker-layout-20261219'
+  '/africard-exchange-ui-v67.js?v=africard-exchange-ui-v70-country-codes-crypto-logos-20261219'
 ];
 const withTimeout = (promise, ms, label) => Promise.race([
   promise,
