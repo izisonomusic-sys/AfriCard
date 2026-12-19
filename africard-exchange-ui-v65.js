@@ -116,7 +116,9 @@
     Tigo:'https://cdn.simpleicons.org/tigo/0033A0',
     HaloPesa:'https://cdn.simpleicons.org/halopesa/008C44',
     MyZaka:'https://cdn.simpleicons.org/myzaka/00A859',
-    TNM:'https://cdn.simpleicons.org/tnm/EC1C24'
+    TNM:'https://cdn.simpleicons.org/tnm/EC1C24',
+    OPay:'https://gstatic.opayweb.com/website-ng/img/opay-logo.684aa98.svg',
+    PalmPay:'https://www.palmpay.com/favicon.ico'
   };
 
   function renderSelectedLogos() {
@@ -295,6 +297,7 @@
     page.querySelectorAll('[data-exchange-mode]').forEach(button => button.addEventListener('click',()=>setTimeout(syncMode,0)));
     document.addEventListener('afri-exchange-selection-changed',renderSelectedLogos);
     renderSelectedLogos();
+    window.addEventListener('pageshow',renderSelectedLogos);
     syncMode();
 
     const banner = document.querySelector('#userShell .africart-dashboard-banner .africart-banner-image');
