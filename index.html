@@ -2967,7 +2967,7 @@ async function loadAfriCartNotifications(){
  finally{notificationLoadInFlight=false}
 }
 async function stopAfriCartNotificationSync(){if(notificationRealtimeChannel){void supabase.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null}notificationRows=[];notificationLoadInFlight=false}
-function startAfriCartNotificationSync(){
+async function startAfriCartNotificationSync(){
  if(!currentUser)return;
  await loadAfriCartNotifications();
  if(notificationRealtimeChannel){try{await supabase.removeChannel(notificationRealtimeChannel)}catch{}notificationRealtimeChannel=null}
