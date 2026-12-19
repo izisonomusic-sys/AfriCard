@@ -3385,7 +3385,7 @@ const exchangeCryptoAssets_UNUSED=[
  {code:'USDT',name:'Tether USD',logo:'₮',sendNetworks:['TRC20','CELO','SOL','POL'],receiveNetworks:['TRC20','CELO','SOL','POL'],provider:'yellowcard'},
  {code:'USDC',name:'USD Coin',logo:'◎',sendNetworks:['ERC20','XLM','SOL','BASE'],receiveNetworks:['ERC20','XLM','SOL','BASE','CELO'],provider:'yellowcard'},
  {code:'PYUSD',name:'PayPal USD',logo:'P',sendNetworks:['ERC20'],receiveNetworks:['ERC20'],provider:'yellowcard'}
-];function notice(];function notice(t,type=''){const n=$('status');n.textContent=t;n.className='notice '+type}
+];function notice(t,type=''){const n=$('status');n.textContent=t;n.className='notice '+type}
 function setMode(m){mode=m;window.__afriAuthMode=m;$('loginTab').classList.toggle('active',m==='login');$('signupTab').classList.toggle('active',m==='signup');$('nameField').classList.toggle('hidden',m!=='signup');$('phoneField').classList.toggle('hidden',m!=='signup');$('countryField').classList.toggle('hidden',m!=='signup');$('referralCodeField').classList.toggle('hidden',m!=='signup');$('confirmField').classList.toggle('hidden',m!=='signup');$('authTitle').textContent=m==='login'?'Connexion':'Créer mon compte';$('authSub').textContent=m==='login'?'Accédez à votre espace AfriCart.':'Rejoignez AfriCart en quelques instants.';$('submitBtn').textContent=m==='login'?'Se connecter':'Créer mon compte';$('password').value='';$('confirmPassword').value='';$('status').textContent='';$('status').className='notice hidden'}
 window.__afriSetAuthMode=setMode;
 $('signupReferralCode').value=new URLSearchParams(location.search).get('ref')||'';$('loginTab').onclick=()=>setMode('login');$('signupTab').onclick=()=>setMode('signup');
