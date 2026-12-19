@@ -2258,7 +2258,7 @@ html.afri-drawer-open{overflow:hidden!important}
 <label class="field"><span>Montant crypto à vendre</span><input id="exchangeCryptoAmount" type="number" min="0.00000001" step="any" placeholder="Ex. 25" data-required="true" disabled></label>
 <label class="field"><span>Cryptomonnaie</span><select id="exchangeSellAsset" data-required="true" disabled><option value="USDT">USDT</option><option value="USDC">USDC</option><option value="PYUSD">PYUSD — PayPal USD</option><option value="BTC">BTC</option><option value="BNB">BNB</option><option value="ETH">ETH</option><option value="BCH">BCH</option><option value="DOGE">DOGE</option><option value="SOL">SOL</option><option value="TRX">TRX</option><option value="XRP">XRP</option><option value="ADA">ADA</option><option value="TON">TON</option><option value="LTC">LTC</option><option value="DOT">DOT</option><option value="AVAX">AVAX</option><option value="LINK">LINK</option><option value="POL">POL</option><option value="XLM">XLM</option><option value="SHIB">SHIB</option><option value="PI">PI — Pi Network</option><option value="DAI">DAI — Dai</option><option value="ATOM">ATOM — Cosmos</option><option value="NEAR">NEAR — NEAR Protocol</option><option value="SUI">SUI — Sui</option><option value="APT">APT — Aptos</option><option value="ARB">ARB — Arbitrum</option><option value="OP">OP — Optimism</option><option value="ETC">ETC — Ethereum Classic</option><option value="FIL">FIL — Filecoin</option><option value="ALGO">ALGO — Algorand</option><option value="ICP">ICP — Internet Computer</option><option value="UNI">UNI — Uniswap</option><option value="AAVE">AAVE — Aave</option></select></label>
 <label class="field"><span>Réseau blockchain</span><select id="exchangeSellNetwork" data-required="true" disabled></select></label>
-<div class="exchange-hint">Catalogue étendu : les actifs visibles ne sont pas tous activés par le prestataire. Les options exécutables seront vérifiées au devis selon le pays, le réseau et les actifs autorisés. Pi Network exige une intégration officielle Pi distincte de Yellow Card.</div><div class="exchange-hint">Après le devis, le prestataire fournira une adresse de dépôt temporaire. Vous enverrez vos cryptos depuis votre propre portefeuille.</div><div class="exchange-hint">Pour le Togo, la contre-valeur en XOF doit être comprise entre 1 000 et 1 500 000 XOF. Elle sera contrôlée sur le devis réel Yellow Card avant toute confirmation.</div>
+<div class="exchange-hint">Catalogue étendu : les actifs visibles ne sont pas tous activés par le prestataire. Les options exécutables seront vérifiées au devis selon le pays, le réseau et les actifs autorisés. Pi Network exige une intégration officielle Pi distincte de Yellow Card.</div><label class="field"><span>Adresse de votre portefeuille source (remboursement)</span><input id="exchangeSendAddress" type="text" maxlength="180" placeholder="Adresse publique du portefeuille depuis lequel vous enverrez la crypto" data-required="true"></label><div class="exchange-hint">Saisissez l’adresse de votre portefeuille personnel, pas l’adresse de dépôt Yellow Card. En cas d’échec, Yellow Card pourra tenter de retourner les cryptos à cette adresse.</div><div class="exchange-hint">Après le devis, le prestataire fournira une adresse de dépôt temporaire. Vous enverrez vos cryptos depuis votre portefeuille source.</div><div class="exchange-hint">Pour le Togo, la contre-valeur en XOF doit être comprise entre 1 000 et 1 500 000 XOF. Elle sera contrôlée sur le devis réel Yellow Card avant toute confirmation.</div>
 </div></div>
 <div class="exchange-panel"><div class="exchange-panel-heading"><h3>VOUS RECEVEZ</h3><label class="exchange-type-choice"><span>Moyen reçu</span><select id="exchangeReceiveType" aria-label="Type de moyen reçu"><option value="crypto">Cryptomonnaie</option><option value="mobile_money">Mobile Money</option></select></label></div>
 <div id="exchangeReceiveCrypto">
@@ -3289,8 +3289,9 @@ $('exchangeForm').onsubmit=async e=>{
  const asset=buy?$('exchangeBuyAsset').value:$('exchangeSellAsset').value;
  const network=buy?$('exchangeBuyNetwork').value:$('exchangeSellNetwork').value;
  const address=buy?$('exchangeReceiveAddress').value.trim():null;
- if(!Number.isFinite(amount)||amount<=0||!country||!operator||false||!asset||!network||(buy&&address.length<12)){
-  $('exchangeStatus').textContent='Vérifiez le montant, le pays, l’opérateur, le numéro, la crypto, le réseau et l’adresse de réception.';$('exchangeStatus').className='notice error';return;
+ const senderAddress=buy?null:$('exchangeSendAddress').value.trim();
+ if(!Number.isFinite(amount)||amount<=0||!country||!operator||!asset||!network||(buy&&address.length<12)||(!buy&&(!senderAddress||senderAddress.length<12||/\\s/.test(senderAddress)))){
+  $('exchangeStatus').textContent='Vérifiez le montant, le pays, l’opérateur, le numéro, la crypto, le réseau et les adresses de réception ou de remboursement.';$('exchangeStatus').className='notice error';return;
  }
  if(buy&&country==='TG'&&(amount<1000||amount>1500000)){
   $('exchangeStatus').textContent='Pour le Togo, le montant d’achat doit être compris entre 1 000 et 1 500 000 XOF par transaction.';$('exchangeStatus').className='notice error';return;
@@ -3300,7 +3301,7 @@ $('exchangeForm').onsubmit=async e=>{
   user_id:currentUser.id,direction:buy?'buy_crypto':'sell_crypto',
   input_amount:amount,input_currency:buy?countryData.currency:asset,
   input_network:buy?null:network,output_asset:buy?asset:countryData.currency,
-  output_network:buy?network:'mobile_money',output_address:address,
+  output_network:buy?network:'mobile_money',output_address:address,sender_address:senderAddress,
   country_code:country,mobile_money_operator:operator,mobile_money_phone:null,
   status:'draft',idempotency_key:crypto.randomUUID()
  };
@@ -3313,7 +3314,7 @@ $('exchangeForm').onsubmit=async e=>{
   exchangeRow('Je donne',String(amount)+' '+(buy?countryData.currency:asset)+(buy?' · '+operator:' · '+network));
   exchangeRow('Je reçois',buy?asset+' · '+network+' · '+address:countryData.currency+' · '+operator+' · '+phone);
   exchangeRow('Pays',countryData.name);
-  exchangeRow('Adresse de réception',buy?address:'Versement Mobile Money');
+  exchangeRow(buy?'Adresse de réception':'Adresse de remboursement',buy?address:senderAddress);
   $('exchangePayStatus').classList.add('hidden');
   $('exchangeProviderNotice').textContent=buy?'Yellow Card vérifiera le canal Mobile Money et lancera l’opération après validation de votre demande.':'Yellow Card fournira les instructions de dépôt crypto puis déclenchera le versement Mobile Money après confirmation de la réception.';
   $('exchangePayButton').hidden=false;$('exchangePayButton').textContent=buy?"Confirmer l'achat":'Confirmer la vente';
