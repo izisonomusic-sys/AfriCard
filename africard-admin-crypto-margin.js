@@ -61,7 +61,7 @@
       if(Number(d.period_completed_non_xof_count||0)>0)notes.push(Number(d.period_completed_non_xof_count)+' opération(s) hors XOF non incluses dans le total FCFA');
       $('adminCryptoMarginFootnote').textContent=notes.length?notes.join(' · '):'Les brouillons, échecs et opérations non confirmées ne sont jamais comptés comme bénéfices réalisés. Les gains estimés restent distincts des gains confirmés.';
       if(policy.live_pricing_enabled===false)status('Marges enregistrées : achat '+pct(policy.buy_margin_bps)+' · vente '+pct(policy.sell_margin_bps)+' · minimum '+xof(policy.minimum_fee_xof)+'. Le calcul de prix client en direct reste désactivé.', 'notice');
-      else status('Barème crypto chargé.', 'success');
+      else status('Tarification serveur active : achat '+pct(policy.buy_margin_bps)+' · vente '+pct(policy.sell_margin_bps)+' · minimum '+xof(policy.minimum_fee_xof)+'. Yellow Card doit confirmer ces frais dans chaque devis ; sinon l’ordre reste verrouillé.', 'success');
     } catch(error) {
       status('Impossible de charger les marges crypto : '+(error.message||error),'error');
       if(body)body.innerHTML='<tr><td colspan="7">Données crypto indisponibles.</td></tr>';
@@ -76,7 +76,7 @@
       const {data,error}=await db.rpc('admin_update_crypto_margin_policy',{p_buy_margin_bps:Math.round(buy*100),p_sell_margin_bps:Math.round(sell*100),p_minimum_fee_xof:Math.round(minimum)});
       if(error)throw error;
       setPolicy(data||{buy_margin_bps:buy*100,sell_margin_bps:sell*100,minimum_fee_xof:minimum});
-      status('Barème enregistré : achat '+buy.toLocaleString('fr-FR')+' % · vente '+sell.toLocaleString('fr-FR')+' % · minimum '+xof(minimum)+'. Le prix client n’est pas activé automatiquement.','success');
+      status('Barème enregistré : achat '+buy.toLocaleString('fr-FR')+' % · vente '+sell.toLocaleString('fr-FR')+' % · minimum '+xof(minimum)+'. Le serveur appliquera le barème uniquement si le devis Yellow Card confirme la commission exacte ; sinon la transaction reste bloquée.','success');
       await load();
     } catch(error) {status('Enregistrement refusé : '+(error.message||error),'error');}
     finally {if(button){button.disabled=false;button.textContent='Enregistrer les marges';}}
