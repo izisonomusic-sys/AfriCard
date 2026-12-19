@@ -42,13 +42,23 @@ try{
  else if(type==="cardholder.kyc_updated"){
  const st=String(o.verification?.status||o.status||"pending");
  const mapped=st==="verified"?"verified":st==="rejected"?"rejected":st==="in_review"?"in_review":"pending";
- const holder=await db.from("monerails_cardholders").select("user_id").eq("provider_cardholder_id",String(o.id||"")).maybeSingle();
+ const holder=await db.from("monerails_cardholders").select("user_id,first_name,last_name,phone,country_code,provider_payload").eq("provider_cardholder_id",String(o.id||"")).maybeSingle();
  if(holder.error)throw holder.error;
- const saved=await db.from("monerails_cardholders").update({status:mapped,provider_reason:o.verification?.reason||null,provider_payload:{status:mapped,reason:o.verification?.reason||null,event_id:eventId},updated_at:new Date().toISOString()}).eq("provider_cardholder_id",String(o.id||""));
+ const saved=await db.from("monerails_cardholders").update({status:mapped,provider_reason:o.verification?.reason||null,provider_payload:{...((holder.data?.provider_payload&&typeof holder.data.provider_payload==="object")?holder.data.provider_payload:{}),status:mapped,reason:o.verification?.reason||null,event_id:eventId,cardholder_id:String(o.id||"")},updated_at:new Date().toISOString()}).eq("provider_cardholder_id",String(o.id||""));
  if(saved.error)throw saved.error;
  if(holder.data?.user_id){
   const providerSave=await db.from("user_provider_kyc").upsert({user_id:holder.data.user_id,provider:"monerails",status:mapped,provider_reference:String(o.id||""),provider_reason:o.verification?.reason||null,verified_at:mapped==="verified"?new Date().toISOString():null,updated_at:new Date().toISOString()},{onConflict:"user_id,provider"});if(providerSave.error)throw providerSave.error;
   const cryptoInit=await db.from("user_provider_kyc").upsert({user_id:holder.data.user_id,provider:"crypto",status:"not_started",updated_at:new Date().toISOString()},{onConflict:"user_id,provider",ignoreDuplicates:true});if(cryptoInit.error)throw cryptoInit.error;
+  if(mapped==="verified"){
+   const profile=await db.from("profiles").select("full_name,phone,country_code").eq("id",holder.data.user_id).maybeSingle();
+   if(profile.error)throw profile.error;
+   const patch:any={updated_at:new Date().toISOString()};
+   const verifiedName=[holder.data.first_name,holder.data.last_name].map((v:any)=>String(v||"").trim()).filter(Boolean).join(" ");
+   if(!String(profile.data?.full_name||"").trim()&&verifiedName)patch.full_name=verifiedName;
+   if(!String(profile.data?.phone||"").trim()&&holder.data.phone)patch.phone=holder.data.phone;
+   if(!String(profile.data?.country_code||"").trim()&&holder.data.country_code)patch.country_code=holder.data.country_code;
+   if(Object.keys(patch).length>1){const savedProfile=await db.from("profiles").update(patch).eq("id",holder.data.user_id);if(savedProfile.error)throw savedProfile.error;}
+  }
   await syncAggregateKyc(db,holder.data.user_id);
  }
 }
@@ -153,11 +163,11 @@ async function createCardholder(user:any,b:any){
   if(!holderId){
    const created=await callApi("/cardholders","POST",{type:"customer",first_name:first,last_name:last,email,phone,country,birth_date:birth,id_document:doc,id_number:number,documents:b.documents},"africard-holder-"+user.id);
    holderId=String(created.data.id);
-   const save=await db.from("monerails_cardholders").upsert({user_id:user.id,provider_cardholder_id:holderId,status:created.data.verification?.status||"pending",country_code:country,email,phone,first_name:first,last_name:last,birth_date:birth,id_document:doc,id_number_last4:number.slice(-4),provider_payload:{status:created.data.verification?.status||"pending"}},{onConflict:"user_id"});
+   const save=await db.from("monerails_cardholders").upsert({user_id:user.id,provider_cardholder_id:holderId,status:created.data.verification?.status||"pending",country_code:country,email,phone,first_name:first,last_name:last,birth_date:birth,id_document:doc,id_number_last4:number.slice(-4),provider_payload:{status:created.data.verification?.status||"pending",address:{line1,city,state},city,state}},{onConflict:"user_id"});
    if(save.error)throw save.error;
   }
   const verifyBody:any={id_number:number,birth_date:birth,address:{line1,city,state}};if(String(b.place_of_birth||"").trim())verifyBody.place_of_birth=String(b.place_of_birth).trim();if(old.data?.status==="rejected")verifyBody.documents=b.documents;const v=await callApi("/cardholders/"+holderId+"/verification","POST",verifyBody,"africard-holder-verification-"+user.id);
-  await db.from("monerails_cardholders").update({status:v.data?.verification?.status||"in_review",provider_reason:v.data?.verification?.reason||null,country_code:country,email,phone,first_name:first,last_name:last,birth_date:birth,id_document:doc,id_number_last4:number.slice(-4),provider_payload:{status:v.data?.verification?.status||"in_review",reason:v.data?.verification?.reason||null},updated_at:new Date().toISOString()}).eq("user_id",user.id);
+  await db.from("monerails_cardholders").update({status:v.data?.verification?.status||"in_review",provider_reason:v.data?.verification?.reason||null,country_code:country,email,phone,first_name:first,last_name:last,birth_date:birth,id_document:doc,id_number_last4:number.slice(-4),provider_payload:{status:v.data?.verification?.status||"in_review",reason:v.data?.verification?.reason||null,address:{line1,city,state},city,state},updated_at:new Date().toISOString()}).eq("user_id",user.id);
   const finalStatus=v.data?.verification?.status||"in_review";
   const providerStatus=finalStatus==="verified"?"verified":finalStatus==="rejected"?"rejected":finalStatus==="in_review"?"in_review":"pending";
   const providerSave=await db.from("user_provider_kyc").upsert({user_id:user.id,provider:"monerails",status:providerStatus,provider_reference:holderId,provider_reason:v.data?.verification?.reason||null,consent_at:new Date().toISOString(),verified_at:providerStatus==="verified"?new Date().toISOString():null,updated_at:new Date().toISOString()},{onConflict:"user_id,provider"});if(providerSave.error)throw providerSave.error;
