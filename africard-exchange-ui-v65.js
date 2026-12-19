@@ -60,6 +60,7 @@
     #exchangePage .exchange-panel .field:has(#exchangePhone),
     #exchangePage .exchange-panel .field:has(#exchangeReceivePhone),
     #exchangePage .exchange-panel .field:has(#exchangeFiatAmount) { display:block!important; }
+    #exchangePage .exchange-panel .exchange-hint { display:none!important; }
     #exchangePage .exchange-picker-button .picker-icon { display:grid;place-items:center;overflow:hidden; }
     #exchangePage .exchange-picker-button .picker-icon img {
       display:block;width:28px;height:28px;max-width:100%;max-height:100%;object-fit:contain;
@@ -189,6 +190,11 @@
 
     const cryptoAmountField = byId('exchangeCryptoAmount')?.closest('.field');
     const cryptoAmountInput = byId('exchangeCryptoAmount');
+    [['exchangePhone','Numéro'],['exchangeReceivePhone','Numéro'],['exchangeBuyNetwork','Réseau'],['exchangeSellNetwork','Réseau'],['exchangeReceiveAddress','Adresse de réception'],['exchangeSendAddress','Adresse de votre portefeuille source']].forEach(([id,label]) => {
+      const field = byId(id)?.closest('label');
+      const title = field?.querySelector('span');
+      if (title) title.textContent = label;
+    });
     if (giveHeading && giveButton && cryptoAmountField && cryptoAmountField.parentElement !== giveHeading) {
       giveHeading.insertBefore(cryptoAmountField, giveButton);
       cryptoAmountField.classList.add('exchange-give-crypto-amount-v65');
