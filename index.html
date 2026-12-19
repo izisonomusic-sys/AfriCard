@@ -3131,6 +3131,9 @@ async function refreshNumberOrder(id){try{await numberApi({action:'status',order
 async function finishNumberOrder(id){try{await numberApi({action:'finish',order_id:id});await loadNumberOrders()}catch(e){numberStatus(e.message,'error')}}
 document.querySelectorAll('[data-number-tab]').forEach(b=>b.onclick=async()=>{document.querySelectorAll('[data-number-tab]').forEach(x=>x.classList.toggle('active',x===b));$('myNumberOrders').classList.toggle('hidden',b.dataset.numberTab!=='orders');$('myNumberMessages').classList.toggle('hidden',b.dataset.numberTab!=='messages');if(b.dataset.numberTab==='messages'){try{await Promise.all(cachedNumberOrders.filter(o=>['waiting_sms','pending'].includes(o.status)).map(o=>numberApi({action:'status',order_id:o.id})));await loadNumberOrders()}catch(e){numberStatus(e.message,'error')}}});
 $('refreshNumberOrders').onclick=loadNumberOrders;
+let afriNumberSmsPollTimer=null;
+function startAfriNumberSmsPolling(){if(afriNumberSmsPollTimer)return;afriNumberSmsPollTimer=setInterval(async()=>{if(!currentUser||!$('numbersPage')?.classList.contains('active')||$('myNumberMessages')?.classList.contains('hidden'))return;const waiting=cachedNumberOrders.filter(order=>['waiting_sms','pending'].includes(String(order.status||'').toLowerCase()));if(!waiting.length)return;await Promise.allSettled(waiting.map(order=>numberApi({action:'status',order_id:order.id})));await loadNumberOrders()},15000)}
+startAfriNumberSmsPolling();
 
 /* AfriCart Exchange: multi-country draft flow; live settlement waits for provider credentials */
 const westAfricaExchangeCountries=[
