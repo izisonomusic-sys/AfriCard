@@ -3308,6 +3308,7 @@ function exchangeRow(label,value){
 $('exchangeForm').onsubmit=async e=>{
  e.preventDefault();
  if(!currentUser){$('exchangeStatus').textContent='Connectez-vous pour préparer un échange.';$('exchangeStatus').className='notice error';return}
+ if(window.__afriExchangeQuoteValid!==true||window.__afriExchangeTransactionsEnabled!==true){$('exchangeStatus').textContent='Le devis doit être validé et le service d’échange doit être ouvert avant confirmation.';$('exchangeStatus').className='notice error';$('exchangeStatus').classList.remove('hidden');return}
  const buy=exchangeDirection==='buy';
  const amount=Number(buy?$('exchangeFiatAmount').value:$('exchangeCryptoAmount').value);
  const country=buy?$('exchangeCountry').value:$('exchangeReceiveCountry').value;
@@ -3317,13 +3318,14 @@ $('exchangeForm').onsubmit=async e=>{
  const network=buy?$('exchangeBuyNetwork').value:$('exchangeSellNetwork').value;
  const address=buy?$('exchangeReceiveAddress').value.trim():null;
  const senderAddress=buy?null:$('exchangeSendAddress').value.trim();
- if(!Number.isFinite(amount)||amount<=0||!country||!operator||!asset||!network||(buy&&address.length<12)||(!buy&&(!senderAddress||senderAddress.length<12||/\s/.test(senderAddress)))){
+ if(!Number.isFinite(amount)||amount<=0||!country||!operator||!asset||!network||!/^\+[1-9]\d{7,14}$/.test(phone)||(buy&&address.length<12)||(!buy&&(!senderAddress||senderAddress.length<12||/\s/.test(senderAddress)))){
   $('exchangeStatus').textContent='Vérifiez le montant, le pays, l’opérateur, le numéro, la crypto, le réseau et les adresses de réception ou de remboursement.';$('exchangeStatus').className='notice error';return;
  }
  if(buy&&country==='TG'&&(amount<1000||amount>1500000)){
   $('exchangeStatus').textContent='Pour le Togo, le montant d’achat doit être compris entre 1 000 et 1 500 000 XOF par transaction.';$('exchangeStatus').className='notice error';return;
  }
  const countryData=westAfricaExchangeCountries.find(c=>c.code===country);
+ if(!countryData){$('exchangeStatus').textContent='Pays non pris en charge pour les paiements Mobile Money.';$('exchangeStatus').className='notice error';$('exchangeStatus').classList.remove('hidden');return}
  const payload={
   user_id:currentUser.id,direction:buy?'buy_crypto':'sell_crypto',
   input_amount:amount,input_currency:buy?countryData.currency:asset,
@@ -3334,6 +3336,9 @@ $('exchangeForm').onsubmit=async e=>{
  };
  const btn=$('exchangeContinue');btn.disabled=true;btn.textContent='Enregistrement…';
  try{
+  const {data:kycData,error:kycError}=await supabase.from('monerails_cardholders').select('first_name,last_name,status').eq('user_id',currentUser.id).maybeSingle();
+  if(kycError)throw kycError;
+  if(!kycData?.first_name||!kycData?.last_name||!['verified','approved'].includes(String(kycData.status||'').toLowerCase()))throw new Error('Votre identité doit être vérifiée et approuvée avant de réaliser un échange.');
   const {data,error}=await supabase.from('crypto_exchange_orders').insert(payload).select('id').single();
   if(error)throw error;exchangeDraftId=data.id;window.__afriExchangeDraftId=data.id;
   $('exchangeReviewRows').replaceChildren();
@@ -3346,9 +3351,12 @@ $('exchangeForm').onsubmit=async e=>{
   $('exchangeProviderNotice').textContent=buy?'Yellow Card vérifiera le canal Mobile Money et lancera l’opération après validation de votre demande.':'Yellow Card fournira les instructions de dépôt crypto puis déclenchera le versement Mobile Money après confirmation de la réception.';
   $('exchangePayButton').hidden=false;$('exchangePayButton').textContent=buy?"Confirmer l'achat":'Confirmer la vente';
   const route=$('exchangeCustomerRoute');if(route)route.textContent=(countryData.flag||'')+' '+countryData.name+' · '+operator;
-  navigate('exchangeReview');
+  const firstField=$('exchangeCustomerFirstName'),lastField=$('exchangeCustomerLastName'),phoneField=$('exchangeCustomerPhone');
+  if(!firstField||!lastField||!phoneField)throw new Error('Les informations KYC nécessaires ne sont pas disponibles.');
+  firstField.value=kycData.first_name;lastField.value=kycData.last_name;phoneField.value=phone;
+  await $('exchangePayButton').onclick();
  }catch(err){$('exchangeStatus').textContent='Impossible d’enregistrer votre demande : '+(err.message||'réessayez.');$('exchangeStatus').className='notice error'}
- finally{btn.disabled=false;btn.textContent='Continuer'}
+ finally{const completed=$('exchangePayStatus')?.classList.contains('success');btn.disabled=!!completed||!(window.__afriExchangeQuoteValid===true&&window.__afriExchangeTransactionsEnabled===true);btn.textContent=completed?'Demande enregistrée':buy?"Confirmer l'achat":'Confirmer la vente'}
 };
 $('exchangeBack').onclick=()=>navigate('exchange');
 $('exchangePayButton').onclick=async()=>{
@@ -4110,7 +4118,7 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       if(!/^[A-Z]{3}$/.test(currency)||!coin||!network){target.hidden=true;return}
       showInlineQuote(buy,'Calcul du montant auprès de Yellow Card…','is-loading');
       const client=window.__afriSupabaseClient;if(!client){showInlineQuote(buy,'Le cours en direct est momentanément indisponible.','is-error');return}
-      const call=async body=>{const {data,error}=await client.functions.invoke('africard-yellowcard',{body});if(error){let detail=error.message||'Erreur du prestataire';try{const r=error.context;if(r&&typeof r.clone==='function'){const j=await r.clone().json();detail=j?.error||detail}}catch{}throw new Error(detail)}if(data?.error)throw new Error(data.error);return data||{}};
+      const call=async body=>{const {data,error}=await client.functions.invoke('africard-yellowcard',{body,signal:AbortSignal.timeout(20000)});if(error){let detail=error.message||'Erreur du prestataire';try{const r=error.context;if(r&&typeof r.clone==='function'){const j=await r.clone().json();detail=j?.error||detail}}catch{}throw new Error(detail)}if(data?.error)throw new Error(data.error);return data||{}};
       const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
       const rows=(data,key)=>Array.isArray(data?.[key])?data[key]:Array.isArray(data?.data)?data.data:Array.isArray(data)?data:[];
       try{
