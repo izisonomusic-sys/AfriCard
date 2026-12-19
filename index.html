@@ -4203,13 +4203,27 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
           logo.onload=()=>{icon.replaceChildren(logo);logo.style.width='34px';logo.style.height='34px';logo.style.maxWidth='34px';logo.style.maxHeight='34px';logo.style.objectFit='contain';logo.style.filter='none'};
           logo.onerror=()=>{if(fallbackLogo&&logo.src!==fallbackLogo){logo.src=fallbackLogo;return}icon.textContent=({Orange:'ORANGE',MTN:'MTN',Wave:'WAVE',Moov:'MOOV',Airtel:'AIRTEL',OPay:'OPay',PalmPay:'PalmPay',Free:'FREE',Telecel:'TELECEL',Yas:'YAS',Celtiis:'CELTIIS',Tigo:'TIGO',HaloPesa:'HALOPESA',MyZaka:'MYZAKA',TNM:'TNM'}[p.logo]||p.logo.toUpperCase())};
           icon.appendChild(logo)
-        }const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');name.textContent=p.logo==='TMoney'?'Mixx by Yas':p.name;sub.textContent=(c.flag||'')+' '+p.country+' · '+(c.currency||'');copy.append(name,sub);b.append(icon,copy);b.onclick=()=>chooseProvider(p);items.appendChild(b)});
+        }const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');const providerTitle=p.logo==='TMoney'?'Mixx by Yas':p.name;const countryTitle=c.name||p.countryName||p.country;name.textContent=(providerTitle+' '+countryTitle).toUpperCase();sub.textContent=(c.currency||p.currency||'XOF').toUpperCase();copy.append(name,sub);b.append(icon,copy);b.onclick=()=>chooseProvider(p);items.appendChild(b)});
         if(!rows.length){const empty=document.createElement('div');empty.className='exchange-picker-empty';empty.textContent=activeCountry==='ALL'?'Aucun opérateur Mobile Money actif dans les pays actuellement pris en charge.':'Aucun opérateur Mobile Money actif pour ce pays et ce sens.';items.appendChild(empty)}
       }else{
         countryList.hidden=true;section.textContent='CRYPTOMONNAIES';
         const q=search.value.trim().toLowerCase();
-        const rows=assets.filter(a=>(modeFor(activeSide,'crypto')==='buy'?a.receiveNetworks:a.sendNetworks).length>0&&(a.code+' '+a.name).toLowerCase().includes(q));
-        rows.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';const icon=document.createElement('span');icon.className='picker-coin crypto-logo crypto-logo-'+a.code.toLowerCase().replace(/[^a-z0-9]/g,'');const logo=document.createElement('img');logo.alt='Logo '+a.code;logo.loading='lazy';logo.decoding='async';const fallbackCryptoLogo='https://assets.coincap.io/assets/icons/'+String(a.code||'').toLowerCase()+'@2x.png';logo.src=a.logoUrl||fallbackCryptoLogo;logo.onerror=()=>{if(fallbackCryptoLogo&&logo.src!==fallbackCryptoLogo){logo.src=fallbackCryptoLogo;return}logo.remove();icon.textContent=a.symbol||a.code};icon.appendChild(logo);const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');name.textContent=a.name+' · '+a.symbol;const assetNetworks=modeFor(activeSide,'crypto')==='buy'?a.receiveNetworks:a.sendNetworks;sub.textContent=assetNetworks.map(n=>n[1]).join(' · ');copy.append(name,sub);b.append(icon,copy);b.onclick=()=>chooseAsset(a);items.appendChild(b)});
+        const rows=assets.flatMap(a=>{
+          const networks=modeFor(activeSide,'crypto')==='buy'?a.receiveNetworks:a.sendNetworks;
+          return networks.map(network=>({asset:a,network}));
+        }).filter(row=>(row.asset.code+' '+row.asset.name+' '+row.network[0]+' '+row.network[1]).toLowerCase().includes(q));
+        rows.forEach(({asset:a,network:n})=>{
+          const b=document.createElement('button');b.type='button';b.className='exchange-picker-item';
+          const icon=document.createElement('span');icon.className='picker-coin crypto-logo crypto-logo-'+a.code.toLowerCase().replace(/[^a-z0-9]/g,'');
+          const logo=document.createElement('img');logo.alt='Logo '+a.code;logo.loading='lazy';logo.decoding='async';
+          const fallbackCryptoLogo='https://assets.coincap.io/assets/icons/'+String(a.code||'').toLowerCase()+'@2x.png';
+          logo.src=a.logoUrl||fallbackCryptoLogo;logo.onerror=()=>{if(fallbackCryptoLogo&&logo.src!==fallbackCryptoLogo){logo.src=fallbackCryptoLogo;return}logo.remove();icon.textContent=a.symbol||a.code};icon.appendChild(logo);
+          const copy=document.createElement('span'),name=document.createElement('b'),sub=document.createElement('small');
+          const networkName=String(n[1]||n[0]||'').trim();
+          const networkSuffix=/BEP20|BSC|ERC20|TRC20|TRON|TON|SOLANA|POLYGON|ARBITRUM|OPTIMISM/i.test(networkName)?' ('+networkName+')':'';
+          name.textContent=(a.name+networkSuffix).toUpperCase();sub.textContent='USD';
+          copy.append(name,sub);b.append(icon,copy);b.onclick=()=>chooseAsset(a,n[0],networkName);items.appendChild(b);
+        });
         if(!rows.length){const empty=document.createElement('div');empty.className='exchange-picker-empty';empty.textContent='Aucune cryptomonnaie trouvée.';items.appendChild(empty)}
       }
     }
@@ -4223,13 +4237,14 @@ if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},300
       const currencyNote=byId(activeSide==='give'?'exchangeCurrencyNote':'exchangeReceiveCurrencyNote');if(currencyNote)currencyNote.textContent='Devise locale : '+p.currency;
       afterSelection();
     }
-    function chooseAsset(a){
+    function chooseAsset(a,networkCode,networkName){
       const opposite=activeSide==='give'?'receive':'give';
       const expectedMode=modeFor(activeSide,'crypto');
       const activeMode=document.querySelector('[data-exchange-mode].active')?.dataset.exchangeMode;
       if(activeMode!==expectedMode){const tab=document.querySelector('[data-exchange-mode="'+expectedMode+'"]');if(tab)tab.click();selections[opposite]=null}
-      updateUnderlying(activeSide,'crypto',a.code,'',null,null);
-      selections[activeSide]={type:'crypto',label:a.code,asset:a.code,symbol:a.symbol,logoUrl:a.logoUrl};
+      updateUnderlying(activeSide,'crypto',a.code,networkCode||'',null,null);
+      const networkSuffix=networkName&&/BEP20|BSC|ERC20|TRC20|TRON|TON|SOLANA|POLYGON|ARBITRUM|OPTIMISM/i.test(networkName)?' ('+networkName+')':'';
+      selections[activeSide]={type:'crypto',label:a.code+networkSuffix,asset:a.code,network:networkCode||'',networkName:networkName||'',symbol:a.symbol,logoUrl:a.logoUrl};
       afterSelection();
     }
     function afterSelection(){
@@ -4501,14 +4516,14 @@ body{position:static!important}
 #exchangePage .exchange-customer-details label{display:none!important}
 </style>
 
-<script src="/africard-exchange-ui-v67.js?v=africard-exchange-ui-v71-all-operators-20261219"></script><style id="africard-exchange-picker-final-layout-v1">
+<script src="/africard-exchange-ui-v67.js?v=africard-exchange-ui-v72-network-rows-20261219"></script><style id="africard-exchange-picker-final-layout-v1">
 /* Exchange picker: rules are scoped to the modal itself because it is mounted outside the page content. */
 .exchange-picker-modal .exchange-picker-country-list{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;width:100%!important;max-height:none!important;height:auto!important;overflow-x:auto!important;overflow-y:hidden!important;padding:6px 2px 13px!important;scrollbar-width:thin!important;-webkit-overflow-scrolling:touch!important;white-space:nowrap!important}
-.exchange-picker-modal .exchange-picker-country-list .exchange-country-chip{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:auto!important;min-width:max-content!important;min-height:42px!important;padding:9px 13px!important;border:1px solid #d5e2f4!important;border-radius:24px!important;background:#fff!important;color:#24466f!important;white-space:nowrap!important;font-size:12px!important;font-weight:800!important}
-.exchange-picker-modal .exchange-picker-country-list .exchange-country-chip.active{background:#145de8!important;border-color:#145de8!important;color:#fff!important}
+.exchange-picker-modal .exchange-picker-country-list .exchange-country-chip{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:auto!important;min-width:max-content!important;min-height:42px!important;padding:9px 13px!important;border:1px solid #dce8e0!important;border-radius:24px!important;background:#fff!important;color:#244c3d!important;white-space:nowrap!important;font-size:12px!important;font-weight:800!important}
+.exchange-picker-modal .exchange-picker-country-list .exchange-country-chip.active{background:#16c995!important;border-color:#16c995!important;color:#073d2d!important}
 .exchange-picker-modal .exchange-country-chip .country-flag{display:inline-grid!important;place-items:center!important;font-size:20px!important;line-height:1!important}
 .exchange-picker-modal .exchange-picker-items{display:flex!important;flex-direction:column!important;gap:0!important;width:100%!important}
-.exchange-picker-modal .exchange-picker-items .exchange-picker-item{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;width:100%!important;min-height:64px!important;padding:10px 8px!important;gap:13px!important;border:0!important;border-bottom:1px solid #e8eef6!important;border-radius:0!important;background:#fff!important;text-align:left!important}
+.exchange-picker-modal .exchange-picker-items .exchange-picker-item{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;width:100%!important;min-height:64px!important;padding:10px 8px!important;gap:13px!important;border:0!important;border-bottom:1px solid #edf2ee!important;border-radius:0!important;background:#fff!important;text-align:left!important}
 .exchange-picker-modal .exchange-picker-item .provider-logo,.exchange-picker-modal .exchange-picker-item .crypto-logo{display:grid!important;flex:0 0 46px!important;place-items:center!important;width:46px!important;height:46px!important;min-width:46px!important;overflow:hidden!important;border-radius:50%!important}
 .exchange-picker-modal .exchange-picker-item .provider-logo img,.exchange-picker-modal .exchange-picker-item .crypto-logo img{display:block!important;width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;object-fit:contain!important;opacity:1!important;filter:none!important}
 .exchange-picker-modal .exchange-picker-item>span:nth-child(2){display:grid!important;gap:4px!important;min-width:0!important}
