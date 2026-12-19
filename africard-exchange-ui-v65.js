@@ -98,6 +98,8 @@
   `;
   document.head.appendChild(style);
 
+  const allowedKycCountries = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CV CW CX CY CZ DE DJ DM DO DZ EC EE EH ER ES ET FI FJ FK FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IN IO IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RS RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+
   const logoFallbacks = {
     Yas:'https://cb2mixx.yas.tg/android-chrome-512x512.png',
     Moov:'https://moov-africa.tg/favicon.ico',
@@ -212,7 +214,7 @@
     const documentCountry = byId('issuerDocumentCountry');
     if (residence) {
       const current = residence.value || 'TG';
-      const codes = typeof kycIsoCountryCodes !== 'undefined' && Array.isArray(kycIsoCountryCodes) ? kycIsoCountryCodes : [];
+      const codes = typeof kycIsoCountryCodes !== 'undefined' && Array.isArray(kycIsoCountryCodes) && kycIsoCountryCodes.length ? kycIsoCountryCodes : allowedKycCountries;
       if (codes.length) {
         const display = new Intl.DisplayNames(['fr'],{type:'region'});
         const flag = code => String.fromCodePoint(...code.toUpperCase().split('').map(ch => 127397 + ch.charCodeAt(0)));
@@ -229,10 +231,17 @@
       const help = label?.querySelector('small');
       if (help) help.remove();
     }
+    const syncHiddenDocumentCountry = () => {
+      if (!documentCountry || !residence) return;
+      const code = residence.value || 'TG';
+      documentCountry.replaceChildren(new Option(code, code));
+      documentCountry.value = code;
+    };
     if (documentCountry) {
-      if (residence && !documentCountry.value) documentCountry.value = residence.value || 'TG';
+      syncHiddenDocumentCountry();
       const label = documentCountry.closest('label');
       if (label) label.hidden = true;
+      residence?.addEventListener('change', syncHiddenDocumentCountry);
     }
     const documentTypeLabel = byId('issuerDocumentType')?.closest('label')?.querySelector('span');
     if (documentTypeLabel) documentTypeLabel.textContent = "Type de pièce d'identité";
@@ -241,7 +250,7 @@
     if (kycForm && !kycForm.dataset.afriCountrySyncV65) {
       kycForm.dataset.afriCountrySyncV65 = 'yes';
       kycForm.addEventListener('submit', () => {
-        if (residence && documentCountry) documentCountry.value = residence.value || 'TG';
+        syncHiddenDocumentCountry();
       }, true);
     }
     const review = byId('issuerKycReview');
