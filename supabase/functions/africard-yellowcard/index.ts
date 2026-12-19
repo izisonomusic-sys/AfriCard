@@ -355,6 +355,29 @@ Deno.serve(async (req: Request) => {
     const { apiKey, secret, base, environment } = config();
     if (!apiKey || !secret) return json({ error: "API Yellow Card non configurée. Les secrets YELLOWCARD_API_KEY et YELLOWCARD_SECRET_KEY sont requis." }, 503);
 
+    if (action === "crypto-assets") {
+      const raw = await ycRequest("/custody/vaults/config");
+      const sourceRows = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data :
+        Array.isArray(raw?.assets) ? raw.assets :
+        (raw?.data && typeof raw.data === "object" ? Object.entries(raw.data).map(([code,value]:[string,any])=>({code,...value})) : []);
+      const assets = sourceRows.map((row:any) => {
+        const code = String(row.code || row.coin || row.currency || row.asset || row.symbol || "").toUpperCase();
+        const rawNetworks = row.networks && typeof row.networks === "object"
+          ? (Array.isArray(row.networks) ? row.networks : Object.entries(row.networks).map(([networkCode,config]:[string,any])=>({networkCode,...(config||{})})))
+          : [];
+        const networks = rawNetworks.map((network:any) => {
+          const networkCode = String(network.network || network.networkCode || network.code || network.name || "").toUpperCase();
+          const networkName = String(network.name || network.networkName || network.label || networkCode);
+          const activities = Array.isArray(network.activities) ? network.activities.map((v:any)=>String(v).toUpperCase()) : [];
+          const enabled = network.enabled === true || String(network.enabled).toLowerCase() === "true";
+          const active = enabled && activities.includes("SEND") && activities.includes("RECEIVE");
+          return active && networkCode ? [networkCode,networkName] : null;
+        }).filter(Boolean);
+        return {code,name:String(row.name || row.displayName || row.label || code),symbol:code,networks};
+      }).filter((asset:any)=>/^[A-Z0-9]{2,12}$/.test(asset.code)&&["USDT","USDC","PYUSD"].includes(asset.code)&&asset.networks.length>0);
+      return json({assets,provider:"Yellow Card"});
+    }
+
     if (action === "channels") {
       const country = String(body.country || "").toUpperCase();
       if (country && !/^[A-Z]{2}$/.test(country)) return json({ error: "Code pays invalide." }, 400);
@@ -388,7 +411,7 @@ Deno.serve(async (req: Request) => {
       const quoteRaw = await ycRequest("/business/api/quote", "POST", quoteBody);
       const quote = quoteRaw?.data || quoteRaw?.quote || quoteRaw;
       const pricing = await calculateQuotePricing(admin, transactionType, quote, Number.isFinite(localAmount) && localAmount > 0 ? localAmount : 0);
-      return json({ quote, pricing, provider: "Yellow Card" });
+      return json({ quote, pricing, provider: "Yellow Card", transactions_enabled: Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") === "true" });
     }
     if (action === "create-order") {
       if (Deno.env.get("YELLOWCARD_TRANSACTIONS_ENABLED") !== "true") {
