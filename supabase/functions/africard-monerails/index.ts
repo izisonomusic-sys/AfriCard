@@ -50,13 +50,15 @@ try{
   const providerSave=await db.from("user_provider_kyc").upsert({user_id:holder.data.user_id,provider:"monerails",status:mapped,provider_reference:String(o.id||""),provider_reason:o.verification?.reason||null,verified_at:mapped==="verified"?new Date().toISOString():null,updated_at:new Date().toISOString()},{onConflict:"user_id,provider"});if(providerSave.error)throw providerSave.error;
   const cryptoInit=await db.from("user_provider_kyc").upsert({user_id:holder.data.user_id,provider:"crypto",status:"not_started",updated_at:new Date().toISOString()},{onConflict:"user_id,provider",ignoreDuplicates:true});if(cryptoInit.error)throw cryptoInit.error;
   if(mapped==="verified"){
-   const profile=await db.from("profiles").select("full_name,phone,country_code").eq("id",holder.data.user_id).maybeSingle();
+   const profile=await db.from("profiles").select("full_name,phone,country_code,email").eq("id",holder.data.user_id).maybeSingle();
    if(profile.error)throw profile.error;
    const patch:any={updated_at:new Date().toISOString()};
    const verifiedName=[holder.data.first_name,holder.data.last_name].map((v:any)=>String(v||"").trim()).filter(Boolean).join(" ");
    if(!String(profile.data?.full_name||"").trim()&&verifiedName)patch.full_name=verifiedName;
    if(!String(profile.data?.phone||"").trim()&&holder.data.phone)patch.phone=holder.data.phone;
-   if(!String(profile.data?.country_code||"").trim()&&holder.data.country_code)patch.country_code=holder.data.country_code;
+   const profileCountry=String(profile.data?.country_code||"").trim().toUpperCase();
+   if((!profileCountry||profileCountry==="TG")&&holder.data.country_code)patch.country_code=holder.data.country_code;
+   if(!String(profile.data?.email||"").trim()&&holder.data.email)patch.email=holder.data.email;
    if(Object.keys(patch).length>1){const savedProfile=await db.from("profiles").update(patch).eq("id",holder.data.user_id);if(savedProfile.error)throw savedProfile.error;}
   }
   await syncAggregateKyc(db,holder.data.user_id);
