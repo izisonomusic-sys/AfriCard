@@ -2038,6 +2038,54 @@ html.afri-drawer-open{overflow:hidden!important}
 #userShell .exchange-picker-item>span:nth-child(2) b{font-size:11px!important;line-height:1.2!important}
 #userShell .exchange-picker-item>span:nth-child(2) small{font-size:9px!important}
 </style>
+<style id="africart-exchange-convert-picker-v161">
+#userShell #exchangePage .exchange-asset-menu:not([hidden]){
+ position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:0!important;
+ transform:translateX(-50%)!important;width:min(100%,620px)!important;max-height:78dvh!important;
+ overflow-y:auto!important;overscroll-behavior:contain!important;z-index:150!important;
+ display:block!important;background:#fff!important;border:1px solid #e2e9e7!important;
+ border-bottom:0!important;border-radius:23px 23px 0 0!important;
+ padding:17px 15px calc(22px + env(safe-area-inset-bottom))!important;
+ box-shadow:0 -12px 38px rgba(13,42,49,.18)!important;
+}
+#userShell #exchangePage .exchange-asset-menu:not([hidden])::before{
+ content:"Sélectionner une cryptomonnaie";display:block;padding:2px 5px 13px;
+ color:#19344b;font-size:16px;font-weight:850;line-height:1.3;
+}
+#userShell #exchangePage .exchange-asset-option{
+ display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;
+ min-height:57px!important;padding:9px 11px!important;margin:0 0 4px!important;
+ border:1px solid transparent!important;border-radius:13px!important;background:#fff!important;
+ color:#233b52!important;text-align:left!important;cursor:pointer!important;
+}
+#userShell #exchangePage .exchange-asset-option[aria-selected="true"]{
+ background:#edf4ff!important;border-color:#e2ecff!important;color:#1760c7!important;
+}
+#userShell #exchangePage .exchange-convert-asset-logo{
+ width:38px!important;height:38px!important;min-width:38px!important;flex:0 0 38px!important;
+ display:grid!important;place-items:center!important;overflow:hidden!important;border-radius:50%!important;
+ background:#f4f7f8!important;border:1px solid #e8edef!important;
+ color:#61747c!important;font-size:10px!important;font-weight:850!important;
+}
+#userShell #exchangePage .exchange-convert-asset-logo img{
+ width:32px!important;height:32px!important;max-width:32px!important;max-height:32px!important;
+ object-fit:contain!important;display:block!important;
+}
+#userShell #exchangePage .exchange-asset-option-copy{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+#userShell #exchangePage .exchange-asset-option-copy b{font-size:14px!important;line-height:1.25!important;font-weight:850!important;color:inherit!important}
+#userShell #exchangePage .exchange-asset-option-copy small{font-size:11px!important;line-height:1.2!important;color:#8795a2!important;font-weight:700!important}
+#userShell #exchangePage .exchange-live-quote-buy{
+ display:block!important;margin:9px 0 11px!important;padding:10px 12px!important;
+ border:1px solid #cce8d7!important;border-radius:12px!important;background:#f0faf4!important;
+ color:#176348!important;font-size:15px!important;font-weight:850!important;line-height:1.4!important;
+ min-height:45px!important;
+}
+#userShell #exchangePage .exchange-live-quote-buy::before{
+ content:"ESTIMATION DE RÉCEPTION";display:block;margin-bottom:4px;
+ color:#6b8c7c;font-size:9px;font-weight:850;letter-spacing:.7px;
+}
+#userShell #exchangePage .exchange-live-quote[hidden]{display:none!important}
+</style>
 </head><body>
 <section id="publicView" class="public-view"><header class="public-nav public-landing-part"><div class="brand">Afri<span>Cart</span></div><div class="public-links"><button type="button" class="secondary" id="publicLogin" onclick="return window.__afriOpenAuthNow('login')">Connexion</button><button type="button" class="primary" id="publicSignup" onclick="return window.__afriOpenAuthNow('signup')">Créer un compte</button></div></header><main class="public-hero public-landing-part"><div class="hero-copy"><div class="eyebrow">LE COMPAGNON FINANCIER PENSÉ POUR L’AFRIQUE</div><h1>Votre argent,<br><em>plus simple. Plus libre.</em></h1><p>Portefeuille, paiements Mobile Money, cartes virtuelles, numéros virtuels et échanges de cryptomonnaies : retrouvez vos services financiers dans un seul espace.</p><div class="hero-actions"><button type="button" class="primary" id="heroSignup" onclick="return window.__afriOpenAuthNow('signup')">Créer mon compte</button><button type="button" class="hero-login" id="heroLogin" onclick="return window.__afriOpenAuthNow('login')">J’ai déjà un compte →</button></div><div class="hero-proof"><span>✓ Portefeuille en XOF</span><span>✓ Achat et vente crypto</span><span>✓ Services selon disponibilité locale</span></div></div><div class="hero-visual africart-banner-frame"><img class="africart-banner-image" src="/assets/africart-home-banner.webp?v=africart-dashboard-banner-v67-20261219" alt="AfriCart — votre passerelle financière en Afrique" loading="eager" fetchpriority="high" decoding="async"></div></main><section class="public-stats public-landing-part" id="publicStats"><div class="stats-grid"><article class="stat-card"><strong>12 500+</strong><span>Utilisateurs — exemple</span></article><article class="stat-card"><strong>16</strong><span>Pays ciblés — objectif</span></article><article class="stat-card"><strong>30+</strong><span>Opérateurs et moyens locaux ciblés</span></article><article class="stat-card"><strong>85 000+</strong><span>Transactions — simulation</span></article><article class="stat-card"><strong>2,4 M$</strong><span>Volume crypto & fiat — simulation</span></article><article class="stat-card"><strong>8+</strong><span>Actifs numériques envisagés</span></article><article class="stat-card"><strong>24 h/24</strong><span>Accès à votre espace en ligne</span></article><article class="stat-card"><strong>XOF</strong><span>Devise locale prise en charge dans les parcours concernés</span></article></div></section><section class="public-features public-landing-part" id="publicFeatures"><div class="eyebrow">LES SERVICES AFRICART</div><h2>Tous vos services financiers, dans un seul espace.</h2><div class="feature-grid"><article><span>▤</span><h3>Portefeuille & dépôts</h3><p>Préparez vos dépôts, consultez votre solde et suivez les mouvements de votre portefeuille en XOF.</p></article><article><span>⇄</span><h3>Achat et vente de cryptos</h3><p>Consultez les devis d’achat et de vente de cryptomonnaies, avec les frais et le montant net affichés avant confirmation.</p></article><article><span>▣</span><h3>Cartes virtuelles</h3><p>Retrouvez vos cartes, suivez leur statut et accédez aux options de recharge selon les possibilités de l’émetteur.</p></article><article><span>▣</span><h3>Numéros virtuels</h3><p>Découvrez les offres de numéros virtuels et suivez vos commandes depuis votre espace personnel.</p></article><article><span>♧</span><h3>Parrainage</h3><p>Invitez vos proches avec votre code de parrainage et suivez les commissions éligibles.</p></article><article><span>◉</span><h3>Paiements locaux</h3><p>Des parcours adaptés aux moyens de paiement disponibles dans chaque pays et auprès des partenaires connectés.</p></article><article id="publicSecurity"><span>⌑</span><h3>Sécurité du compte</h3><p>Gérez vos informations personnelles, votre mot de passe et votre vérification d’identité.</p></article><article><span>▧</span><h3>Historique des opérations</h3><p>Retrouvez le suivi de vos demandes, dépôts, recharges et échanges dans votre espace.</p></article><article><span>◌</span><h3>Fiat et actifs numériques</h3><p>Une expérience conçue pour rapprocher les monnaies locales et les actifs numériques.</p></article></div></section><section class="public-cta public-landing-part"><div><h2>Prêt à découvrir AfriCart ?</h2><p>Créez votre espace et retrouvez vos services au même endroit.<br>La disponibilité de chaque opération dépend du pays et des partenaires activés.</p></div><button type="button" class="primary" id="publicCtaSignup" onclick="return window.__afriOpenAuthNow('signup')">Commencer gratuitement</button></section><footer class="public-footer public-landing-part"><div class="footer-main"><div class="footer-brand"><div class="brand">Afri<span>Cart</span></div><p>Une plateforme financière conçue pour rapprocher portefeuille, cartes, paiements locaux et actifs numériques en Afrique.</p><div class="footer-status"><i></i> Services disponibles progressivement selon les partenaires</div></div><div class="footer-col"><h4>Découvrir</h4><a href="#publicFeatures">Nos services</a><a href="#publicStats">AfriCart en chiffres</a><a href="#publicView">Accueil</a></div><div class="footer-col"><h4>Votre espace</h4><a href="#publicView" id="footerLogin" onclick="return window.__afriOpenAuthNow('login')">Connexion</a><a href="#publicView" id="footerSignup" onclick="return window.__afriOpenAuthNow('signup')">Créer un compte</a><a href="#publicFeatures">Cartes, wallet & échanges</a></div><div class="footer-col"><h4>Assistance</h4><span>Retrouvez les coordonnées du support dans votre profil AfriCart après connexion.</span></div></div><div class="footer-bottom"><span>© 2026 AfriCart. Tous droits réservés.</span><span>Conçu pour l’Afrique · XOF</span></div></footer></section><section id="authView" class="auth-shell hidden"><div class="auth-intro"><div class="brand">Afri<span>Cart</span></div><div class="eyebrow" style="margin-top:42px">Votre espace financier africain</div><h1>Votre argent.<br>Votre liberté.</h1><p>Un espace simple pour suivre votre portefeuille, vos cartes et vos opérations. Créez votre compte pour commencer.</p></div>
 <div class="panel"><h2 id="authTitle">Connexion</h2><p class="muted" id="authSub">Accédez à votre espace AfriCart.</p><button type="button" class="google-signin" id="googleSignInBtn"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.01 13.22l7.98 6.19C11.88 13.72 17.47 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.91c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.39 38.08 46.98 31.93 46.98 24.55z"/><path fill="#FBBC05" d="M9.99 28.59A14.4 14.4 0 0 1 9.2 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.58 10.78l7.41-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.88 2.3-8.17 2.3-6.53 0-12.12-4.22-14.01-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
@@ -3960,7 +4008,7 @@ const biometricConfigureButton=$('biometricConfigure');if(biometricConfigureButt
 $('settingsPasswordForm').onsubmit=async e=>{e.preventDefault();const status=$('settingsPasswordStatus'),btn=$('settingsPasswordSave'),current=$('settingsCurrentPassword').value,next=$('settingsNewPassword').value,confirm=$('settingsConfirmPassword').value;status.classList.remove('hidden');if(next.length<8){status.textContent='Le nouveau mot de passe doit contenir au moins 8 caractères.';status.className='notice error';return}if(next!==confirm){status.textContent='Les deux nouveaux mots de passe ne correspondent pas.';status.className='notice error';return}if(!currentUser?.email){status.textContent='Adresse e-mail du compte introuvable.';status.className='notice error';return}btn.disabled=true;btn.textContent='Vérification…';try{const checked=await supabase.auth.signInWithPassword({email:currentUser.email,password:current});if(checked.error)throw new Error('Mot de passe actuel incorrect.');const changed=await supabase.auth.updateUser({password:next});if(changed.error)throw changed.error;$('settingsPasswordForm').reset();status.textContent='Mot de passe modifié avec succès.';status.className='notice success'}catch(error){status.textContent='Modification impossible : '+(error.message||'réessayez.');status.className='notice error'}finally{btn.disabled=false;btn.textContent='Changer le mot de passe'}};
 const removedProfileEditForm=$('profileEditForm');if(removedProfileEditForm)removedProfileEditForm.onsubmit=e=>{e.preventDefault();return false};
 
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const version='africart-pwa-v146-exchange-reference-screen-20261219';navigator.serviceWorker.addEventListener('controllerchange',()=>{window.__afriSwControllerReady=true;let alreadyReloaded=false;try{alreadyReloaded=sessionStorage.getItem('__afri_sw_reload')===version;if(!alreadyReloaded)sessionStorage.setItem('__afri_sw_reload',version)}catch{}if(!alreadyReloaded){const editing=document.activeElement?.matches?.('input,textarea,select,[contenteditable="true"]');if(!editing)setTimeout(()=>window.location.reload(),250);else window.__afriUpdateAvailable=true}});const reg=await navigator.serviceWorker.register('/sw.js?v='+version,{updateViaCache:'none'});reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)w.postMessage({type:'SKIP_WAITING'})})});await reg.update();if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'})}catch(e){console.warn('PWA update:',e)}})}
+/* Service-worker registration is centralized in the single updater at the end of this document. */
 let bootSession=null,sessionRestoreTimedOut=false;/* Les événements Auth sont mémorisés pendant le retour OAuth. */supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){window.__afriBootAuthEventSession=null;window.__afriAuthViewRequested=false;if(authBootstrapReady)queueMicrotask(()=>syncAuthSession(null));return}if(['SIGNED_IN','INITIAL_SESSION','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){window.__afriBootAuthEventSession=session||null;if(authBootstrapReady&&session?.user)queueMicrotask(()=>syncAuthSession(session))}});try{const callbackUrl=new URL(window.location.href);const oauthError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');if(oauthError)throw new Error(oauthError);window.__afriBootStage='restoring-auth-session';const sessionResult=await Promise.race([supabase.auth.getSession().then(result=>({kind:'resolved',result})),window.__afriPendingSessionReady.then(result=>({kind:'resolved',result})),new Promise(resolve=>setTimeout(()=>resolve({kind:'timeout'}),15000))]);if(sessionResult.kind==='timeout'){sessionRestoreTimedOut=true;bootSession=window.__afriBootAuthEventSession||null;console.warn('AfriCard : restauration de session lente ; aucune déconnexion automatique ne sera effectuée.')}else{const restored=sessionResult.result;if(restored?.error)throw restored.error;bootSession=restored?.data?.session||window.__afriBootAuthEventSession||null;}if(bootSession&&callbackUrl.searchParams.has('code')){callbackUrl.searchParams.delete('code');callbackUrl.searchParams.delete('state');history.replaceState(history.state,'',callbackUrl.pathname+callbackUrl.search+callbackUrl.hash)}}catch(sessionError){console.error('AfriCart session restore:',sessionError);bootSession=window.__afriBootAuthEventSession||null;if(!bootSession){document.documentElement.classList.remove('auth-pending');$('authView').classList.add('hidden');$('publicView').classList.remove('hidden');const notice=document.createElement('div');notice.className='notice error';notice.textContent="La session n'a pas pu être restaurée automatiquement : "+(sessionError?.message||'session introuvable')+". Vous pouvez vous connecter depuis l’accueil. Vos données sont conservées.";$('publicView').prepend(notice)}}authBootstrapReady=true;window.__afriDashboardUiReady=true;window.__afriBootStage='dashboard-ui-ready';const initialAuthSession=bootSession||window.__afriBootAuthEventSession||null;if(initialAuthSession)await syncAuthSession(initialAuthSession);else if(!sessionRestoreTimedOut)await syncAuthSession(null);window.__afriAuthBootComplete=true;clearTimeout(window.__afriAuthBootWatchdog);
 const restoreAfriSessionOnReturn=async()=>{if(!authBootstrapReady||document.visibilityState==='hidden')return;try{const result=await supabase.auth.getSession();if(result.error)throw result.error;if(result.data?.session?.user)await syncAuthSession(result.data.session)}catch(error){console.warn('AfriCard session restore on return:',error)}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void restoreAfriSessionOnReturn()});
@@ -4377,14 +4425,13 @@ body{position:static!important}
  const format=(value,decimals=8)=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:decimals}).format(value);
  let quoteTimer=null,quoteSequence=0,lastQuoteKey='';
  function insertQuoteBoxes(){
-  const quoteValue=byId('exchangeReceiveQuoteValue');if(quoteValue&&quoteValue.textContent.trim()==='0')quoteValue.textContent='';
-  const buyNetwork=byId('exchangeBuyNetwork')?.closest('.field');
+  const buyAddress=byId('exchangeReceiveAddress')?.closest('.field');
   const sellPhone=byId('exchangeReceivePhone')?.closest('.field');
-  if(buyNetwork&&!byId('exchangeLiveQuoteBuy')){
-   const box=document.createElement('div');box.id='exchangeLiveQuoteBuy';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;byId('exchangeReceiveQuoteValue')?.appendChild(box);
+  if(buyAddress&&!byId('exchangeLiveQuoteBuy')){
+   const box=document.createElement('div');box.id='exchangeLiveQuoteBuy';box.className='exchange-live-quote exchange-live-quote-buy';box.setAttribute('aria-live','polite');box.setAttribute('role','status');box.hidden=false;box.textContent='Saisissez le montant pour calculer votre estimation.';buyAddress.insertAdjacentElement('beforebegin',box);
   }
   if(sellPhone&&!byId('exchangeLiveQuoteSell')){
-   const box=document.createElement('div');box.id='exchangeLiveQuoteSell';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;byId('exchangeReceiveQuoteValue')?.appendChild(box);
+   const box=document.createElement('div');box.id='exchangeLiveQuoteSell';box.className='exchange-live-quote';box.setAttribute('aria-live','polite');box.hidden=true;sellPhone.insertAdjacentElement('beforebegin',box);
   }
  }
  function activeBox(buy){return byId(buy?'exchangeLiveQuoteBuy':'exchangeLiveQuoteSell')}
@@ -4689,7 +4736,7 @@ body{position:static!important}
 #userShell #profilePage #profileKycIcon.profile-green{background:#e8f8ee!important;color:#16834b!important;border-color:#c9efd8!important}
 @media(max-width:380px){#userShell #exchangePage .exchange-panel{padding:10px 11px!important}#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount) input,#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount) input{font-size:21px!important}#userShell #exchangePage .exchange-picker-button{min-width:98px!important}}
 </style>
-<script id="africart-pwa-auto-update-v153">
+<script id="africart-pwa-auto-update-v161">
 (()=> {
   if (!('serviceWorker' in navigator)) return;
   const hadController = !!navigator.serviceWorker.controller;
@@ -4699,7 +4746,7 @@ body{position:static!important}
     reloaded = true;
     window.location.reload();
   });
-  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v160-crypto-quote-pending-20261219', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v161-exchange-quote-and-refresh-fix-20261220', { updateViaCache: 'none' })
     .then(registration => {
       registration.update().catch(() => {});
       if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
