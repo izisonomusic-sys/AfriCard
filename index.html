@@ -3026,7 +3026,7 @@ async function setAfriPushNotifications(enabled){
  }
  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
  if(permission!=='granted')throw new Error('Autorisez les notifications dans les paramètres du navigateur pour recevoir les alertes.');
- await navigator.serviceWorker.register('/sw.js?v=africart-pwa-v161-exchange-quote-and-refresh-fix-20261220',{updateViaCache:'none'});
+ await navigator.serviceWorker.register('/sw.js?v=africart-pwa-v162-no-forced-reload-20261220',{updateViaCache:'none'});
  const ready=await navigator.serviceWorker.ready;
  const expectedKey=afriBase64UrlToBytes(AFRICARD_VAPID_PUBLIC_KEY);
  let subscription=await ready.pushManager.getSubscription();
