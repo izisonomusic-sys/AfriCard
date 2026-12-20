@@ -4010,7 +4010,27 @@ const removedProfileEditForm=$('profileEditForm');if(removedProfileEditForm)remo
 
 /* Service-worker registration is centralized in the single updater at the end of this document. */
 let bootSession=null,sessionRestoreTimedOut=false;/* Les événements Auth sont mémorisés pendant le retour OAuth. */supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){window.__afriBootAuthEventSession=null;window.__afriAuthViewRequested=false;if(authBootstrapReady)queueMicrotask(()=>syncAuthSession(null));return}if(['SIGNED_IN','INITIAL_SESSION','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){window.__afriBootAuthEventSession=session||null;if(authBootstrapReady&&session?.user)queueMicrotask(()=>syncAuthSession(session))}});try{const callbackUrl=new URL(window.location.href);const oauthError=callbackUrl.searchParams.get('error_description')||callbackUrl.searchParams.get('error');if(oauthError)throw new Error(oauthError);window.__afriBootStage='restoring-auth-session';const sessionResult=await Promise.race([supabase.auth.getSession().then(result=>({kind:'resolved',result})),window.__afriPendingSessionReady.then(result=>({kind:'resolved',result})),new Promise(resolve=>setTimeout(()=>resolve({kind:'timeout'}),15000))]);if(sessionResult.kind==='timeout'){sessionRestoreTimedOut=true;bootSession=window.__afriBootAuthEventSession||null;console.warn('AfriCard : restauration de session lente ; aucune déconnexion automatique ne sera effectuée.')}else{const restored=sessionResult.result;if(restored?.error)throw restored.error;bootSession=restored?.data?.session||window.__afriBootAuthEventSession||null;}if(bootSession&&callbackUrl.searchParams.has('code')){callbackUrl.searchParams.delete('code');callbackUrl.searchParams.delete('state');history.replaceState(history.state,'',callbackUrl.pathname+callbackUrl.search+callbackUrl.hash)}}catch(sessionError){console.error('AfriCart session restore:',sessionError);bootSession=window.__afriBootAuthEventSession||null;if(!bootSession){document.documentElement.classList.remove('auth-pending');$('authView').classList.add('hidden');$('publicView').classList.remove('hidden');const notice=document.createElement('div');notice.className='notice error';notice.textContent="La session n'a pas pu être restaurée automatiquement : "+(sessionError?.message||'session introuvable')+". Vous pouvez vous connecter depuis l’accueil. Vos données sont conservées.";$('publicView').prepend(notice)}}authBootstrapReady=true;window.__afriDashboardUiReady=true;window.__afriBootStage='dashboard-ui-ready';const initialAuthSession=bootSession||window.__afriBootAuthEventSession||null;if(initialAuthSession)await syncAuthSession(initialAuthSession);else if(!sessionRestoreTimedOut)await syncAuthSession(null);window.__afriAuthBootComplete=true;clearTimeout(window.__afriAuthBootWatchdog);
-const restoreAfriSessionOnReturn=async()=>{if(!authBootstrapReady||document.visibilityState==='hidden')return;try{const result=await supabase.auth.getSession();if(result.error)throw result.error;if(result.data?.session?.user)await syncAuthSession(result.data.session)}catch(error){console.warn('AfriCard session restore on return:',error)}};
+/* Un seul contrôle de session par retour dans la PWA : pageshow et visibilitychange
+   peuvent se déclencher ensemble sur Android. Ne jamais relancer le dashboard
+   si la session de l'utilisateur est déjà active. */
+let afriReturnRestorePromise=null,afriLastReturnRestoreAt=0;
+const restoreAfriSessionOnReturn=async()=>{
+ if(!authBootstrapReady||document.visibilityState==='hidden')return;
+ const now=Date.now();
+ if(afriReturnRestorePromise)return afriReturnRestorePromise;
+ if(now-afriLastReturnRestoreAt<1800)return;
+ afriLastReturnRestoreAt=now;
+ afriReturnRestorePromise=(async()=>{
+  try{
+   const result=await supabase.auth.getSession();
+   if(result.error)throw result.error;
+   const session=result.data?.session;
+   if(session?.user&&activeAuthUserId!==session.user.id)await syncAuthSession(session);
+  }catch(error){console.warn('AfriCard session restore on return:',error)}
+  finally{afriReturnRestorePromise=null}
+ })();
+ return afriReturnRestorePromise;
+};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void restoreAfriSessionOnReturn()});
 window.addEventListener('pageshow',()=>{void restoreAfriSessionOnReturn()});
 if(sessionRestoreTimedOut)setTimeout(()=>{void restoreAfriSessionOnReturn()},3000);
