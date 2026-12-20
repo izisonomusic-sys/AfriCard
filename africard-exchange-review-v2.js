@@ -103,8 +103,8 @@ const showReview=m=>{
  const feeValue=addRow(host,'Frais prestataire',q?'Inclus dans la cotation sécurisée':'En attente de la cotation API','afriReviewFeeRow');feeValue.id='afriReviewFeeValue';
  const quoteValue=addRow(host,'Montant net estimé',q?fmt(q.amountOut,8)+' '+String(q.asset||coin):'En attente de la cotation API','afriReviewQuoteRow');quoteValue.id='afriReviewQuoteValue';
  const notice=$('exchangeProviderNotice');if(notice)notice.textContent='Récapitulatif uniquement. Aucun paiement Mobile Money, transfert crypto ni ordre fournisseur ne sera lancé ici. La création de commande restera verrouillée jusqu’à la configuration et l’activation autorisée de l’API.';
- const pay=$('exchangePayButton');if(pay){pay.disabled=true;pay.textContent='API fournisseur à connecter';pay.onclick=null;}
- const status=$('exchangePayStatus');if(status){status.textContent='Votre demande n’a pas été envoyée au fournisseur. Vérifiez les informations ci-dessus.';status.className='notice';status.classList.remove('hidden');}
+ const pay=$('exchangePayButton');if(pay){pay.disabled=false;pay.textContent='Finaliser la transaction';pay.onclick=null;}
+ const status=$('exchangePayStatus');if(status){status.textContent='Récapitulatif prêt. En mode test, le parcours s’arrête ici : l’API fournisseur n’est pas connectée et aucune transaction réelle ne sera envoyée.';status.className='notice';status.classList.remove('hidden');}
  updateQuoteSummary();if(typeof window.navigate==='function')window.navigate('exchangeReview');return true;
 };
 ensureFeedback();
@@ -113,6 +113,12 @@ form.addEventListener('submit',event=>{event.preventDefault();event.stopImmediat
 document.addEventListener('afri-exchange-selection-changed',()=>{ensureFeedback();updateButton();});
 document.querySelectorAll('[data-exchange-mode]').forEach(b=>b.addEventListener('click',()=>setTimeout(updateButton,0)));
 window.addEventListener('afri-exchange-quote-updated',updateQuoteSummary);
+const finalizeTestButton=$('exchangePayButton');
+if(finalizeTestButton)finalizeTestButton.addEventListener('click',event=>{
+ event.preventDefault();event.stopImmediatePropagation();
+ const status=$('exchangePayStatus');
+ if(status){status.textContent='Test terminé : la récapitulation est prête. L’API fournisseur n’est pas connectée ; aucun paiement Mobile Money, ordre crypto ou transfert réel n’a été lancé.';status.className='notice';status.classList.remove('hidden');}
+});
 window.addEventListener('pageshow',updateButton);
 const back=$('exchangeBack');if(back)back.addEventListener('click',()=>setTimeout(updateButton,0));
 const style=document.createElement('style');style.id='africart-exchange-address-validation-v2';
