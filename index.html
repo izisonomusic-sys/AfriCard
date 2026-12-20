@@ -3026,7 +3026,7 @@ async function setAfriPushNotifications(enabled){
  }
  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
  if(permission!=='granted')throw new Error('Autorisez les notifications dans les paramètres du navigateur pour recevoir les alertes.');
- await navigator.serviceWorker.register('/sw.js?v=africart-pwa-v146-exchange-reference-screen-20261219',{updateViaCache:'none'});
+ await navigator.serviceWorker.register('/sw.js?v=africart-pwa-v161-exchange-quote-and-refresh-fix-20261220',{updateViaCache:'none'});
  const ready=await navigator.serviceWorker.ready;
  const expectedKey=afriBase64UrlToBytes(AFRICARD_VAPID_PUBLIC_KEY);
  let subscription=await ready.pushManager.getSubscription();
@@ -4489,7 +4489,7 @@ body{position:static!important}
    syncButton();setTimeout(()=>{if(window.__afriExchangeLiveQuote?.key===key)scheduleQuote()},Math.max(1000,expiresAt-Date.now()-3000));
   }catch(_){
    if(seq!==quoteSequence)return;
-   window.__afriExchangeLiveQuote={valid:false};window.dispatchEvent(new CustomEvent('afri-exchange-quote-updated',{detail:window.__afriExchangeLiveQuote}));box.hidden=false;box.textContent='Montant indisponible pour le moment.';syncButton();
+   window.__afriExchangeLiveQuote={valid:false};window.dispatchEvent(new CustomEvent('afri-exchange-quote-updated',{detail:window.__afriExchangeLiveQuote}));box.hidden=false;box.textContent='Estimation indisponible : cotation API à configurer.';syncButton();
   }
  }
  function scheduleQuote(){clearTimeout(quoteTimer);quoteSequence++;lastQuoteKey='';window.__afriExchangeLiveQuote={valid:false};syncButton();quoteTimer=setTimeout(refreshQuote,450)}
