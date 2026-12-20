@@ -4736,17 +4736,11 @@ body{position:static!important}
 #userShell #profilePage #profileKycIcon.profile-green{background:#e8f8ee!important;color:#16834b!important;border-color:#c9efd8!important}
 @media(max-width:380px){#userShell #exchangePage .exchange-panel{padding:10px 11px!important}#userShell #exchangePage .exchange-panel .field:has(#exchangeFiatAmount) input,#userShell #exchangePage .exchange-panel .field:has(#exchangeCryptoAmount) input{font-size:21px!important}#userShell #exchangePage .exchange-picker-button{min-width:98px!important}}
 </style>
-<script id="africart-pwa-auto-update-v161">
+<script id="africart-pwa-auto-update-v162">
 (()=> {
   if (!('serviceWorker' in navigator)) return;
-  const hadController = !!navigator.serviceWorker.controller;
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController || reloaded) return;
-    reloaded = true;
-    window.location.reload();
-  });
-  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v161-exchange-quote-and-refresh-fix-20261220', { updateViaCache: 'none' })
+  /* Mise à jour silencieuse : le changement de contrôleur ne doit jamais recharger la page. */
+  navigator.serviceWorker.register('/sw.js?v=africart-pwa-v162-no-forced-reload-20261220', { updateViaCache: 'none' })
     .then(registration => {
       registration.update().catch(() => {});
       if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
